@@ -42,6 +42,13 @@ test("start notes tell what was skipped or guessed", () => {
   assert.deepEqual(startNotes({ skipped: [], rfp_guessed: false, notice_pdf: true }), []);
 });
 
+test("start notes explain why summary-only RFP needs upload", () => {
+  const notes = startNotes({ skipped: [], rfp_guessed: false, notice_pdf: false, rfp_summary_only: true,
+    rfp_summary_candidates: ["제안요청서 요약본.pdf"] });
+  assert.match(notes[0], /자동 검토를 시작하지 않았어요/);
+  assert.match(notes[0], /제안요청서 요약본.pdf/);
+});
+
 test("a filter reason splits into a head line and a detail line", async () => {
   const { splitReason } = await import("./notices.ts");
   assert.deepEqual(splitReason("마감 임박(2026-10-28)"), ["마감 임박", "(2026-10-28)"]);

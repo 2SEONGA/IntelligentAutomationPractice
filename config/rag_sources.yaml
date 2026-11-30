@@ -11,3 +11,6 @@ cases:
   - notice_no: R26BK01751619
     notice_order: "000"
     title_alias: "임상연구정보검색시스템(CDW) 구축"
+  - notice_no: R26BK01862081
+    notice_order: "000"
+    title_alias: "2027~2028년 에듀넷 서비스 유지관리 및 위탁 운영"

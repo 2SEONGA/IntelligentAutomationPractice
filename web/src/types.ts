@@ -136,7 +136,15 @@ export type NoticeList = {
   notices: Notice[]; counts: Record<NoticeVerdict | "started", number>; runs: CollectRun[]; notice_available: boolean;
 };
 export type CollectSummary = { collected: number; total: number; by_verdict: Record<NoticeVerdict, number>; at: string; skipped_non_ict: number; pruned: number };
-type StartInfo = { notice_pdf: boolean; skipped: string[]; rfp_guessed: boolean };
+type StartInfo = {
+  notice_pdf: boolean;
+  skipped: string[];
+  rfp_guessed: boolean;
+  rfp_attachment_name: string | null;
+  rfp_selection_reason: string | null;
+  rfp_summary_only: boolean;
+  rfp_summary_candidates: string[];
+};
 export type StartResult = ({ job_id: string } & StartInfo) | ({ needs_upload: true; folder_id: string } & StartInfo);
 
 export type Dashboard = {
