@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SectionMessage, SegmentedControl, SegmentedControlItem, TextButton, Typography } from "@montage-ui/core";
+import { SectionMessage, SegmentedControl, SegmentedControlItem, Typography } from "@montage-ui/core";
 import { saveChecklist } from "../../api";
 import type { Checklist, ChecklistItem, ChecklistValue, RunDetail } from "../../types";
 import PageLink from "../PageLink";
@@ -37,7 +37,6 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
         <span className="row" style={{ gap: 6 }}>
           <StatusBadge label="수정됨" />
           <Typography variant="caption1" color="semantic.foreground.neutral.secondary">AI 판정: {item.ai ?? "미정"}</Typography>
-          <TextButton size="small" color="assistive" disabled={saving || !editable} onClick={() => set(item, item.ai)}>AI 값으로</TextButton>
         </span>
       )}
     </div>

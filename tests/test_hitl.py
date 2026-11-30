@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from langgraph.graph import START, END, StateGraph
 from bid_review.models import RFPAnalysisResult, CapabilityMatchingResult
+from bid_review.project_scale import review_project_scale
 from bid_review.rag.hitl_review import pause_for_human_review, route_after_human_review
 from bid_review.rag.hitl_runtime import start_review, review_status, resume_review
 from bid_review.rag.report_nodes import generate_t4_report
@@ -180,6 +181,41 @@ class HITLTests(unittest.TestCase):
         first = self.start()
         with self.assertRaises(ValueError):
             self.resume(first, corrections={"budget_krw": {"value": 123}})
+
+    def test_human_confirmed_budget_replaces_automatic_value_before_t2(self):
+        """사업금액 원문 확인 건은 사유만으로 재개할 수 없고, 직접 입력값을 T2 전 State에 반영한다."""
+        rfp = RFPAnalysisResult().model_dump(mode="json")
+        automatic = {"value": 111_000_000, "source_page": 1, "source_excerpt": "자동 추출 사업금액 111,000,000원",
+                     "confidence": "low", "score": 0.4, "source_document": "rfp_pdf", "page_type": "body_page",
+                     "invalid_reason": None}
+        rfp["basic_info"]["budget_krw"] = deepcopy(automatic)
+        rfp["basic_info_candidates"]["budget_krw"] = [deepcopy(automatic)]
+        rfp["project_summary"]["budget_krw"] = automatic["value"]
+        state = {
+            "rfp": rfp,
+            "verification": {"status": "human_review", "categories": {
+                "amount": {"claims": [{"field": "budget_krw", "status": "human_review"}]},
+            }},
+            "review_history": [],
+        }
+        base_response = {"action": "approve", "reviewer": "테스트 담당자", "note": "원문 확인", "corrections": {}}
+        with patch("bid_review.rag.hitl_review.interrupt", return_value=base_response):
+            with self.assertRaisesRegex(ValueError, "사업금액 원문 확인"):
+                pause_for_human_review(state)
+
+        response = {**base_response, "confirmed_budget_krw": 987_654_321}
+        with patch("bid_review.rag.hitl_review.interrupt", return_value=response):
+            update = pause_for_human_review(state)
+        self.assertEqual(update["decision"], "human_approved_for_continuation")
+        self.assertEqual(update["review_history"][0]["changes"]["budget_krw"]["before"]["value"], 111_000_000)
+        self.assertEqual(update["rfp"]["basic_info"]["budget_krw"]["value"], 987_654_321)
+        self.assertEqual(update["rfp"]["project_summary"]["budget_krw"], 987_654_321)
+        self.assertEqual(update["human_budget_override"], {"value": 987_654_321, "label": "담당자 직접 입력"})
+        self.assertEqual(update["review_history"][0]["changes"]["budget_krw"]["after"]["value"], 987_654_321)
+        self.assertEqual(route_after_human_review(update), "company_match")
+        scale = review_project_scale(RFPAnalysisResult.model_validate(update["rfp"]), 500_000_000)
+        self.assertEqual(scale.amount_krw, 987_654_321)
+        self.assertEqual(scale.status, "기준 충족")
 
     def test_identity_cannot_be_edited(self):
         first = self.start()

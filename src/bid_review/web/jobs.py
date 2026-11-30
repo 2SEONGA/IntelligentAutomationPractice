@@ -78,9 +78,15 @@ class JobManager:
             job = Job(id=output_dir.name, output_dir=output_dir, on_finish=on_finish)
             self._jobs[job.id] = job
             self._current = job
+        # run_web.py가 현재 서버에만 src를 넣는다. 새 검토는 별도 Python 프로세스이므로
+        # editable 설치 여부와 무관하게 같은 소스 패키지를 찾도록 명시적으로 전달한다.
+        source_root = str(PROJECT_ROOT / "src")
+        existing_pythonpath = os.environ.get("PYTHONPATH")
+        child_env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1",
+                     "PYTHONPATH": source_root if not existing_pythonpath else source_root + os.pathsep + existing_pythonpath}
         process = subprocess.Popen(
             self.command_builder(output_dir, options), cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"},
+            text=True, encoding="utf-8", errors="replace", env=child_env,
         )
         threading.Thread(target=self._pump, args=(job, process), daemon=True).start()
         return job

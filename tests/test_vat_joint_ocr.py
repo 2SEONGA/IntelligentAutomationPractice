@@ -159,6 +159,24 @@ def test_t15_api_crosscheck_vat_exception() -> None:
         verification.search_keyword = original
 
 
+def test_t15_collapses_duplicate_amount_and_schedule_candidates() -> None:
+    """같은 표 셀을 여러 방식으로 읽어도 핵심정보 검증 화면에는 같은 사실을 한 번만 보인다."""
+    rfp = RFPAnalysisResult()
+    amount = RFPFieldCandidate(value=6_371_823_000, source_page=4,
+                               source_excerpt="사업예산: 6,371,823,000원 (부가가치세 포함, 총액)",
+                               source_document="notice_pdf", score=110, page_type="table_heavy_page")
+    period = RFPFieldCandidate(value="2027.1.1. ~ 2027.12.31.", source_page=4,
+                               source_excerpt="사업기간: 2027.1.1. ~ 2027.12.31.",
+                               source_document="notice_pdf", score=110, page_type="table_heavy_page")
+    rfp.basic_info_candidates.budget_krw = [amount.model_copy(deep=True) for _ in range(5)]
+    rfp.basic_info_candidates.contract_period = [period.model_copy(deep=True) for _ in range(5)]
+    verifier = verification.T15Verifier.__new__(verification.T15Verifier)
+    amounts = verifier._verify_amounts(rfp, "doc", None, None, "not_attempted", None)
+    schedules = verifier._verify_schedule(rfp, "doc", None, None, "not_attempted", None)
+    assert len([claim for claim in amounts.claims if claim.field == "budget_krw"]) == 1
+    assert len([claim for claim in schedules.claims if claim.field == "contract_period"]) == 1
+
+
 def test_ocr_fallback_replaces_broken_page() -> None:
     """OCR 엔진이 있으면 OCR 텍스트가 더 나은 쪽을 OCR 텍스트로 대체한다."""
     original = (ocr.engine_available, ocr.ocr_page)

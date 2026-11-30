@@ -72,6 +72,7 @@ class WorkflowBody(BaseModel):
 class CoreReviewBody(BaseModel):
     action: Literal["analyze", "approve_and_run_t2", "reject"]
     reason: str = ""
+    confirmed_budget_krw: int | None = None
 
 
 def _env() -> dict[str, str]:
@@ -451,6 +452,7 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
         prior = runs.load_core_review(path.parent, path)
         try:
             from ..rag import hitl_runtime
+            from ..rag.hitl_review import budget_confirmation_required
         except ImportError as exc:
             raise HTTPException(503, "LangGraph 의존성을 사용할 수 없습니다. 프로젝트 가상환경 설치를 확인하세요.") from exc
         try:
@@ -464,9 +466,14 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
                 paused = prior.get("hitl") or {}
                 if not paused.get("thread_id") or not paused.get("interrupt_id"):
                     raise runs.Conflict("이전 방식으로 저장된 검토입니다. 검증을 다시 실행해 주세요.", status)
+                if approve and budget_confirmation_required(prior.get("verification")):
+                    amount = body.confirmed_budget_krw
+                    if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+                        raise HTTPException(400, "사업금액 원문 확인이 필요합니다. 확인한 사업금액(원)을 입력하세요.")
                 snapshot = hitl_runtime.resume_review(paused["thread_id"], paused["interrupt_id"], {
                     "action": "approve" if approve else "reject", "reviewer": role,
-                    "note": body.reason.strip(), "corrections": {}})
+                    "note": body.reason.strip(), "corrections": {},
+                    "confirmed_budget_krw": body.confirmed_budget_krw})
             else:
                 if prior and prior.get("decision") == "human_approved_company_matching_complete":
                     raise runs.Conflict("T2 분석까지 끝난 실행입니다. 새 검토 실행을 만들어 주세요.", status)
