@@ -1,5 +1,4 @@
 """체크리스트 자동 판정 검사: `python tests/test_checklist.py`."""
-import glob
 import json
 from pathlib import Path
 import sys
@@ -112,11 +111,12 @@ def test_overrides() -> None:
     assert items_by_id(items)["K2"]["value"] == "확인 필요", "원본 목록은 바뀌지 않아야 함"
 
 
-def test_real_cdw_output() -> None:
-    folder = Path(sorted(glob.glob(str(ROOT / "outputs/offline/002_*")))[0])
-    report = json.loads(max(folder.glob("입찰검토보고서_*.json")).read_text(encoding="utf-8"))
-    rfp = json.loads((folder / "debug/01_rfp_analysis.json").read_text(encoding="utf-8"))
-    capability = json.loads((folder / "debug/02_capability_matching.json").read_text(encoding="utf-8"))
+def test_cdw_scale_reference_data() -> None:
+    """Git에서 제외된 과거 실행 산출물 없이 CDW 규모·보류 규칙을 고정 입력으로 검증한다."""
+    report = {"project_scale": {"amount_krw": 1_070_500_000}}
+    rfp = {"basic_info": {"procuring_entity": {"value": "원광대학교 광주한방병원"}},
+           "project_summary": {"project_name": "CDW 구축 사업", "buyer": "원광대학교 광주한방병원", "scope": "임상데이터 관리"}}
+    capability = {"eligibility_matches": [], "staffing_matches": []}
     awards = json.loads((ROOT / "data/market/itcen_group_awards_3y.json").read_text(encoding="utf-8"))["awards"]
     items = evaluate(report, rfp, capability, CHECKLIST, awards)
     by_id = items_by_id(items)
