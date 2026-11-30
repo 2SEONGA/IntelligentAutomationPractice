@@ -18,8 +18,8 @@ def build_market_result(
     if not checked_at.strip():
         raise ValueError("검색 확인 시각 checked_at이 필요합니다.")
 
-    result = MarketResearchResult()
     status = retrieval_status.strip()
+    result = MarketResearchResult(similar_projects_search_status=status or None)
     if not status.startswith("found ") and status != "none_above_threshold":
         result.unknown_items.append(f"T3 검색 미완료 또는 실패: {status or '상태 없음'}")
         return result
