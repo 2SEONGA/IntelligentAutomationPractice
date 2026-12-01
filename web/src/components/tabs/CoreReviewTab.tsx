@@ -255,7 +255,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
           ))}
         </div>
       )}
-      {review?.hitl?.thread_id && <StateHistory key={run.id} runId={run.id} />}
+      {review?.hitl?.thread_id && <StateHistory key={`${run.id}-${audit?.history?.length ?? 0}`} runId={run.id} />}
     </div>
   );
 }
