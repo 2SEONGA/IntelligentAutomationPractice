@@ -191,3 +191,17 @@ export type StateHistoryEntry = {
   added_keys: string[];
   changed_keys: string[];
 };
+
+/** 장기 메모리(M52): 같은 수요기관의 다른 실행에서 남긴 담당자 검토. 참고용. */
+export type ReviewMemory = {
+  run_id: string;
+  at: string;
+  buyer: string;
+  project_name: string | null;
+  notice_no: string | null;
+  action: "approve" | "edit" | "reject";
+  note: string;
+  changed_fields: Record<string, unknown>;
+  confirmed_budget_krw: number | null;
+  issues: string[];
+};

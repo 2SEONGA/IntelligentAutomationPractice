@@ -9,6 +9,7 @@ from typing import Any, Literal
 from langgraph.types import interrupt
 
 from ..models import Evidence, RFPAnalysisResult, RFPFieldCandidate
+from . import review_memory
 
 EDITABLE = {
     "budget_krw", "estimated_price_krw", "contract_period", "proposal_deadline",
@@ -87,8 +88,10 @@ def validate_review_response(response: Any, state: dict[str, Any]) -> dict[str, 
 
 
 def pause_for_human_review(state: dict[str, Any]) -> dict[str, Any]:
-    # 재개하면 이 Node의 처음부터 실행된다. audit 기록은 interrupt 뒤에서 한 번만 만든다.
+    # 재개하면 이 Node의 처음부터 실행된다. audit 기록·메모리 저장은 interrupt 뒤에서 한 번만 한다.
+    store = review_memory.current_store()
     response = interrupt({
+        "past_reviews": review_memory.recall(store, (review_memory.scope_of(state) or (None,))[0], exclude_run=state.get("run_id")),
         "kind": "bid_review", "run_id": state.get("run_id"),
         "notice_no": state.get("notice_no"), "notice_order": state.get("notice_order"),
         "verification": state.get("verification", {}),
@@ -169,6 +172,7 @@ def pause_for_human_review(state: dict[str, Any]) -> dict[str, Any]:
                       report=None, report_details=None, report_validation={}, t4_status="blocked")
     history.append(audit)
     update["review_history"] = history
+    review_memory.remember(store, state, audit, answer.get("confirmed_budget_krw") if answer["action"] == "approve" else None)
     return update
 
 

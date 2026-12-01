@@ -544,6 +544,24 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
         except ValueError as exc:
             raise HTTPException(404, str(exc)) from None
 
+    @app.get("/api/runs/{run_id}/review-memory")
+    def review_memory(run_id: str) -> dict:
+        """장기 메모리(M52): 같은 수요기관(없으면 같은 공고)의 다른 실행에서 남긴 담당자 검토 메모. 참고용이며 판정에 쓰지 않는다."""
+        try:
+            path = runs.decode_run_id(run_id)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from None
+        saved = runs.load_core_review(path.parent, path) or {}
+        try:
+            from ..rag import hitl_runtime
+            from ..rag.review_memory import scope_of
+        except ImportError as exc:
+            raise HTTPException(503, "LangGraph 의존성을 사용할 수 없습니다. 프로젝트 가상환경 설치를 확인하세요.") from exc
+        scope = scope_of(saved)
+        thread_id = (saved.get("hitl") or {}).get("thread_id")
+        return {"scope": scope[1] if scope else None,
+                "memories": hitl_runtime.recall_memories(scope[0], exclude_run=thread_id) if scope else []}
+
     @app.get("/api/runs/{run_id}/files/{name}")
     def get_file(run_id: str, name: str) -> Response:
         if name == "checklist.json":  # the full evaluation (AI values, overrides, summary), not just the overrides file

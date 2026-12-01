@@ -16,17 +16,19 @@ from typing import Any
 from uuid import uuid4
 
 from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.store.sqlite import SqliteStore
 from langgraph.types import Command
 
 from ..settings import PROJECT_ROOT
+from . import review_memory
 from .hitl_review import validate_review_response
 
 DEFAULT_DB = PROJECT_ROOT / "outputs/langgraph_checkpoints/reviews.sqlite3"
 
 
-def _factory(checkpointer):
+def _factory(checkpointer, store=None):
     from .workflow import create_bid_review_graph
-    return create_bid_review_graph(checkpointer=checkpointer)
+    return create_bid_review_graph(checkpointer=checkpointer, store=store)
 
 
 def _config(thread_id: str) -> dict[str, Any]:
@@ -71,13 +73,29 @@ def _exclusive(lock_file):
 
 
 @contextmanager
+def _memory_store(db_path: Path):
+    """thread를 넘어 남는 담당자 검토 메모리(M52). checkpoint DB 옆 별도 파일."""
+    with SqliteStore.from_conn_string(str(db_path.with_name("review_memory.sqlite3"))) as store:
+        store.setup()
+        yield store
+
+
+def recall_memories(scope, *, exclude_run=None, db_path=DEFAULT_DB) -> list[dict[str, Any]]:
+    """웹 화면용: 같은 범위(수요기관 또는 공고번호)의 과거 검토 메모(참고용). 그래프를 열지 않고 store만 읽는다."""
+    path = Path(db_path).expanduser().resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _memory_store(path) as store:
+        return review_memory.recall(store, scope, exclude_run=exclude_run)
+
+
+@contextmanager
 def _open(db_path, graph_factory):
     path = Path(db_path).expanduser().resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     # 이 실행기를 통한 동시 재개를 직렬화한다. 다른 thread의 오래된 응답도 별도로 검사한다.
     with path.with_suffix(path.suffix + ".lock").open("a+") as lock, _exclusive(lock):
-        with SqliteSaver.from_conn_string(str(path)) as saver:
-            yield graph_factory(saver)
+        with SqliteSaver.from_conn_string(str(path)) as saver, _memory_store(path) as store:
+            yield graph_factory(saver, store=store)
 
 
 def _snapshot(graph, thread_id: str) -> dict[str, Any]:

@@ -1,6 +1,6 @@
 import type {
   Approvals, Artifact, BatchState, Checklist, ChecklistValue, CollectSummary, Criteria, Dashboard, Decision, Decisions, JobEvent,
-  NoticeList, RunDetail, RunSummary, StartResult, StateHistoryEntry, Status, Workflow,
+  NoticeList, RunDetail, RunSummary, ReviewMemory, StartResult, StateHistoryEntry, Status, Workflow,
 } from "./types";
 import type { Role } from "./role";
 import type { CriteriaValues } from "./criteria";
@@ -44,7 +44,9 @@ export const updateCoreReview = (
 );
 export const getStateHistory = (id: string) =>
   call<{ thread_id: string; entries: StateHistoryEntry[] }>(`/api/runs/${id}/state-history`);
-export const startRun =(form: FormData) => call<{ job_id: string }>("/api/runs", { method: "POST", body: form });
+export const getReviewMemory = (id: string) =>
+  call<{ scope: string | null; memories: ReviewMemory[] }>(`/api/runs/${id}/review-memory`);
+export const startRun = (form: FormData) => call<{ job_id: string }>("/api/runs", { method: "POST", body: form });
 export const saveChecklist = (id: string, overrides: Record<string, ChecklistValue>) =>
   call<Checklist>(`/api/runs/${id}/checklist`, send("PUT", { overrides }));
 export const saveDecision = (id: string, decision: string, reason: string) =>
