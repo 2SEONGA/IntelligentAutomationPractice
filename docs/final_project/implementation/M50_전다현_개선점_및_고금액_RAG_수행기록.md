@@ -190,16 +190,14 @@ config/rag_sources.yaml
 PYTHONPATH=src .venv/bin/python tests/test_notices.py
 
 # 웹 단위 테스트
-cd web && npm test
+cd web && npm test && cd ..
 
-# RFP·공고문 영구 RAG 코퍼스와 키워드 인덱스 재생성
-cd ..
-PYTHONPATH=src .venv/bin/python scripts/build_rag_corpus.py
-PYTHONPATH=src .venv/bin/python scripts/build_rag_search_index.py
-
-# 의미 검색 인덱스 갱신: OpenAI 임베딩 API 호출
-PYTHONPATH=src .venv/bin/python scripts/build_semantic_index.py
+# RFP·공고문 RAG 코퍼스·키워드·의미 검색 색인 생성
+# .env의 OPENAI_API_KEY 필요, OpenAI 임베딩 API 비용 발생
+.venv/bin/python scripts/setup_rag.py --semantic
 ```
+
+Windows에서는 마지막 명령을 `\.venv\Scripts\python.exe scripts\setup_rag.py --semantic`으로 실행한다. 키워드 검색만 필요하거나 OpenAI 키가 없으면 `--semantic`을 뺀다. 스크립트가 코퍼스·키워드 색인을 순서대로 만들고, `--semantic`일 때만 의미 검색 색인까지 갱신한다.
 
 ### 유의사항
 
