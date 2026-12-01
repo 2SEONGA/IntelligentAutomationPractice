@@ -562,7 +562,12 @@ def write_local_corpus(
     with chunks_path.open("w", encoding="utf-8") as handle:
         for chunk in chunks:
             handle.write(json.dumps(chunk, ensure_ascii=False, sort_keys=True) + "\n")
-    manifest["chunks_file"] = str(chunks_path.relative_to(PROJECT_ROOT))
+    try:
+        manifest["chunks_file"] = str(chunks_path.relative_to(PROJECT_ROOT))
+    except ValueError:
+        # Reusable setup/diagnostic tools may deliberately write to a temporary
+        # directory outside this checkout.
+        manifest["chunks_file"] = str(chunks_path)
     (output_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
