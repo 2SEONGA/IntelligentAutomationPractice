@@ -173,6 +173,17 @@ class HITLTests(unittest.TestCase):
         self.assertEqual(scope_of({"case_identity": {"notice_no": "R26BK01762350"}}),
                          ("notice:R26BK01762350", "같은 공고 · R26BK01762350"))
         self.assertIsNone(scope_of({}))
+        # namespace에 쓸 수 없는 '.'이 든 기관명도 저장·조회된다. 저장 실패는 검토를 막지 않는다.
+        from langgraph.store.memory import InMemoryStore
+        from bid_review.rag import review_memory
+        store, dotted = InMemoryStore(), {"rfp": {"basic_info": {"procuring_entity": {"value": "(주)A.B"}}}, "run_id": "x"}
+        review_memory.remember(store, dotted, {"at": "t", "action": "approve", "note": "점", "changes": {}})
+        self.assertEqual([m["note"] for m in review_memory.recall(store, "(주)A.B")], ["점"])
+        class Broken:
+            def put(self, *args): raise RuntimeError("db down")
+            def search(self, *args, **kwargs): raise RuntimeError("db down")
+        review_memory.remember(Broken(), dotted, {"at": "t", "action": "approve", "note": "", "changes": {}})
+        self.assertEqual(review_memory.recall(Broken(), "(주)A.B"), [])
         # 기억은 참고용: 두 번째 실행의 판정 흐름은 그대로(반려 → T2 미실행)
         self.assertEqual(review_status("mem2", db_path=self.db, graph_factory=build_test_graph)["state"]["decision"], "human_rejected")
 

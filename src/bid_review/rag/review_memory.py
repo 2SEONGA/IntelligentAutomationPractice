@@ -7,11 +7,19 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
+import logging
 from typing import Any
 from uuid import uuid4
 
 NAMESPACE = "review_memory"
 RECALL_LIMIT = 5
+log = logging.getLogger(__name__)
+
+
+def _namespace(scope: str) -> tuple[str, str]:
+    """Store namespace 라벨에는 '.'을 쓸 수 없다(기관명 "(주)A.B" 등). 해시로 만들고 원래 이름은 값에만 둔다."""
+    return NAMESPACE, hashlib.sha256(scope.encode("utf-8")).hexdigest()[:32]
 
 
 def current_store():
@@ -49,7 +57,7 @@ def remember(store, state: dict[str, Any], audit: dict[str, Any], confirmed_budg
     if store is None or scope is None:
         return
     basic = (state.get("rfp") or {}).get("basic_info") or {}
-    store.put((NAMESPACE, scope[0]), uuid4().hex, {
+    value = {
         "run_id": state.get("run_id"), "at": audit["at"], "buyer": buyer,
         "saved_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
         "project_name": _value(basic.get("project_name")),
@@ -60,14 +68,23 @@ def remember(store, state: dict[str, Any], audit: dict[str, Any], confirmed_budg
         # "amount: retrieve_more — 긴 설명"에서 앞의 항목·상태만 남긴다
         "issues": [str(reason).split(" — ")[0][:80] for reason in
                    (state.get("routing_reasons") or (state.get("verification") or {}).get("routing_reasons") or [])[:5]],
-    })
+        "scope": scope[0],
+    }
+    try:  # 메모리는 참고용이다. 저장 실패가 담당자 검토 재개를 막으면 안 된다.
+        store.put(_namespace(scope[0]), uuid4().hex, value)
+    except Exception:
+        log.exception("담당자 검토 메모리 저장 실패(검토는 계속 진행)")
 
 
 def recall(store, scope: str | None, *, exclude_run: str | None = None, limit: int = RECALL_LIMIT) -> list[dict[str, Any]]:
     """같은 범위(scope_of의 키)의 다른 실행에서 남긴 검토 메모, 최신순."""
     if store is None or not scope:
         return []
-    items = [item.value for item in store.search((NAMESPACE, scope), limit=100)
-             if item.value.get("run_id") != exclude_run]
+    try:
+        found = store.search(_namespace(scope), limit=100)
+    except Exception:
+        log.exception("담당자 검토 메모리 조회 실패(빈 목록으로 진행)")
+        return []
+    items = [item.value for item in found if item.value.get("run_id") != exclude_run]
     # 검토 시각(at)과 store의 updated_at은 초 단위라 겹칠 수 있어 저장 시각(마이크로초)으로 정렬한다.
     return sorted(items, key=lambda value: value.get("saved_at") or "", reverse=True)[:limit]
