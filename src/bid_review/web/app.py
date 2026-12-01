@@ -72,6 +72,7 @@ class WorkflowBody(BaseModel):
 class CoreReviewBody(BaseModel):
     action: Literal["analyze", "approve_and_run_t2", "reject"]
     reason: str = ""
+    confirmed_budget_krw: int | None = None
 
 
 def _env() -> dict[str, str]:
@@ -293,10 +294,26 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
         folder = _new_folder()
         fetched = notices.fetch_attachments(nid, folder)
         _check_options(body.mode)
-        rfp_name = next((a["name"] for a in entry["attachments"] if a["kind"] in ("rfp", "pdf")), None) if fetched["rfp"] else None
+        rfp_attachment = fetched.get("rfp_attachment")
+        rfp_name = rfp_attachment["name"] if rfp_attachment else None
         notice_attachment = fetched.get("notice_attachment") or (
             next((a for a in entry["attachments"] if a["kind"] == "notice"), None) if fetched["notice"] else None)
         notice_name = notice_attachment["name"] if notice_attachment else None
+        rfp_path = folder / "rfp.pdf"
+        if rfp_attachment and rfp_path.is_file():
+            rfp_bytes = rfp_path.read_bytes()
+            (folder / "rfp_attachment.json").write_text(json.dumps({
+                "notice_id": nid,
+                "notice_no": entry.get("bidNtceNo"),
+                "notice_order": entry.get("bidNtceOrd"),
+                "attachment_name": rfp_name,
+                "source_url": rfp_attachment.get("url"),
+                "selection_reason": fetched.get("rfp_selection_reason"),
+                "downloaded_at": datetime.now(runs.KST).isoformat(timespec="seconds"),
+                "local_file": rfp_path.name,
+                "sha256": hashlib.sha256(rfp_bytes).hexdigest(),
+                "source_note": "원문 단서가 있는 첨부를 우선 선택했습니다. 요약·개요 파일만 있으면 자동 검토를 시작하지 않습니다.",
+            }, ensure_ascii=False, indent=2), encoding="utf-8")
         notice_path = runs.notice_file(folder)
         if notice_attachment and notice_path:
             notice_bytes = notice_path.read_bytes()
@@ -314,7 +331,10 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
         _write_upload(folder, project_name=entry["bidNtceNm"], rfp_name=rfp_name or entry["bidNtceNm"], notice_name=notice_name, mode=body.mode,
                       notice_id=nid)
         notices.attach_case(nid, folder.name)
-        info = {"notice_pdf": fetched["notice"], "skipped": fetched["skipped"], "rfp_guessed": fetched["rfp_guessed"]}
+        info = {"notice_pdf": fetched["notice"], "skipped": fetched["skipped"], "rfp_guessed": fetched["rfp_guessed"],
+                "rfp_attachment_name": rfp_name, "rfp_selection_reason": fetched.get("rfp_selection_reason"),
+                "rfp_summary_only": fetched.get("rfp_summary_only", False),
+                "rfp_summary_candidates": fetched.get("rfp_summary_candidates", [])}
         if not fetched["rfp"]:
             return {"needs_upload": True, "folder_id": folder.name, **info}
         return {**start_job(folder, {"mode": body.mode, "notice": fetched["notice"]}), **info}
@@ -451,6 +471,7 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
         prior = runs.load_core_review(path.parent, path)
         try:
             from ..rag import hitl_runtime
+            from ..rag.hitl_review import budget_confirmation_required
         except ImportError as exc:
             raise HTTPException(503, "LangGraph 의존성을 사용할 수 없습니다. 프로젝트 가상환경 설치를 확인하세요.") from exc
         try:
@@ -464,9 +485,14 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
                 paused = prior.get("hitl") or {}
                 if not paused.get("thread_id") or not paused.get("interrupt_id"):
                     raise runs.Conflict("이전 방식으로 저장된 검토입니다. 검증을 다시 실행해 주세요.", status)
+                if approve and budget_confirmation_required(prior.get("verification")):
+                    amount = body.confirmed_budget_krw
+                    if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+                        raise HTTPException(400, "사업금액 원문 확인이 필요합니다. 확인한 사업금액(원)을 입력하세요.")
                 snapshot = hitl_runtime.resume_review(paused["thread_id"], paused["interrupt_id"], {
                     "action": "approve" if approve else "reject", "reviewer": role,
-                    "note": body.reason.strip(), "corrections": {}})
+                    "note": body.reason.strip(), "corrections": {},
+                    "confirmed_budget_krw": body.confirmed_budget_krw})
             else:
                 if prior and prior.get("decision") == "human_approved_company_matching_complete":
                     raise runs.Conflict("T2 분석까지 끝난 실행입니다. 새 검토 실행을 만들어 주세요.", status)

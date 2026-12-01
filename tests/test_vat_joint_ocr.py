@@ -14,6 +14,7 @@ from bid_review.settings import load_settings  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 WATER_RFP = ROOT / "data/input/AI 영상 기반 상수도관 노후도 분석 및 GIS 연동 소프트웨어 개발 용역.pdf"
 WATER_NOTICE = ROOT / "data/notice_attachments/R26BK01762350-000/notice.pdf"
+CDW_RFP = ROOT / "data/input/AI의료 기술 개발 고도화 관련 임상연구정보검색시스템(CDW) 구축.pdf"
 UNIV_RFP = ROOT / "data/input/통합정보시스템 고도화 구축 용역.pdf"
 UNIV_NOTICE = ROOT / "data/notice_attachments/R26BK01747679-000/notice.pdf"
 EXTRACTOR = RFPExtractor(load_settings())
@@ -159,6 +160,24 @@ def test_t15_api_crosscheck_vat_exception() -> None:
         verification.search_keyword = original
 
 
+def test_t15_collapses_duplicate_amount_and_schedule_candidates() -> None:
+    """같은 표 셀을 여러 방식으로 읽어도 핵심정보 검증 화면에는 같은 사실을 한 번만 보인다."""
+    rfp = RFPAnalysisResult()
+    amount = RFPFieldCandidate(value=6_371_823_000, source_page=4,
+                               source_excerpt="사업예산: 6,371,823,000원 (부가가치세 포함, 총액)",
+                               source_document="notice_pdf", score=110, page_type="table_heavy_page")
+    period = RFPFieldCandidate(value="2027.1.1. ~ 2027.12.31.", source_page=4,
+                               source_excerpt="사업기간: 2027.1.1. ~ 2027.12.31.",
+                               source_document="notice_pdf", score=110, page_type="table_heavy_page")
+    rfp.basic_info_candidates.budget_krw = [amount.model_copy(deep=True) for _ in range(5)]
+    rfp.basic_info_candidates.contract_period = [period.model_copy(deep=True) for _ in range(5)]
+    verifier = verification.T15Verifier.__new__(verification.T15Verifier)
+    amounts = verifier._verify_amounts(rfp, "doc", None, None, "not_attempted", None)
+    schedules = verifier._verify_schedule(rfp, "doc", None, None, "not_attempted", None)
+    assert len([claim for claim in amounts.claims if claim.field == "budget_krw"]) == 1
+    assert len([claim for claim in schedules.claims if claim.field == "contract_period"]) == 1
+
+
 def test_ocr_fallback_replaces_broken_page() -> None:
     """OCR 엔진이 있으면 OCR 텍스트가 더 나은 쪽을 OCR 텍스트로 대체한다."""
     original = (ocr.engine_available, ocr.ocr_page)
@@ -241,8 +260,8 @@ def test_ocr_attempt_limit_counts_attempts_and_logs_decisions() -> None:
 
 
 def test_structural_pages_are_not_ocr_false_positives() -> None:
-    """표지 그림자 글자·목차 점선·빈 제출 서식의 반복은 정상이다. 시연 RFP 3건에서 OCR 필요 쪽이 없어야 한다."""
-    for path in sorted((ROOT / "data/input").glob("*.pdf")):
+    """표지 그림자 글자·목차 점선·빈 제출 서식의 반복은 정상이다. 기존 시연 RFP 3건에서 OCR 필요 쪽이 없어야 한다."""
+    for path in (WATER_RFP, CDW_RFP, UNIV_RFP):
         flagged = [a.page_number for a in analyze(path).page_analysis if a.ocr_required]
         assert flagged == [], (path.name, flagged)
     assert EXTRACTOR._ocr_reason("통통통통합합합합정정정정보보보보", "body_page", []) is not None  # 본문이면 여전히 깨짐으로 본다

@@ -15,11 +15,29 @@ EDITABLE = {
     "bid_deadline", "proposal_submission_start", "joint_venture_deadline", "joint_venture_policy",
 }
 
+# 사업금액 자체의 값·VAT·총액 범위·공고 금액 대조가 미확정인 경우만 직접 입력을 요구한다.
+# 다른 항목(참가자격·일정 등) 때문에 열린 담당자 검토에는 기존 승인 흐름을 유지한다.
+BUDGET_CLAIM_FIELDS = {"budget_krw", "g2b_crosscheck_budget_krw"}
+
+
+def budget_confirmation_required(verification: Any) -> bool:
+    """T1.5가 사업금액 원문 확인을 요구하는지 판별한다."""
+    if not isinstance(verification, dict):
+        return False
+    amount = (verification.get("categories") or {}).get("amount") or {}
+    claims = amount.get("claims") or []
+    return any(
+        isinstance(claim, dict)
+        and claim.get("field") in BUDGET_CLAIM_FIELDS
+        and claim.get("status") != "confirmed"
+        for claim in claims
+    )
+
 
 def validate_review_response(response: Any, state: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(response, dict):
         raise ValueError("검토 응답은 JSON 객체여야 합니다.")
-    if set(response) - {"action", "reviewer", "note", "corrections"}:
+    if set(response) - {"action", "reviewer", "note", "corrections", "confirmed_budget_krw"}:
         raise ValueError("검토 응답에 허용되지 않은 항목이 있습니다.")
     action = response.get("action")
     if action not in {"approve", "edit", "reject"}:
@@ -34,6 +52,14 @@ def validate_review_response(response: Any, state: dict[str, Any]) -> dict[str, 
         raise ValueError("corrections는 edit에서만 사용할 수 있는 객체입니다.")
     if action == "edit" and not changes:
         raise ValueError("edit에는 최소 한 개의 수정 항목이 필요합니다.")
+    confirmed_budget = response.get("confirmed_budget_krw")
+    needs_budget = budget_confirmation_required(state.get("verification"))
+    if action == "approve" and needs_budget:
+        if (isinstance(confirmed_budget, bool) or not isinstance(confirmed_budget, int)
+                or confirmed_budget <= 0):
+            raise ValueError("사업금액 원문 확인이 필요합니다. 확인한 사업금액(원)을 입력하세요.")
+    elif confirmed_budget is not None:
+        raise ValueError("사업금액 직접 입력은 사업금액 원문 확인이 필요한 경우에만 사용할 수 있습니다.")
     if set(changes) - EDITABLE:
         raise ValueError("공고번호·문서 경로 등 실행 식별 정보는 수정할 수 없습니다.")
     clean = {}
@@ -56,7 +82,8 @@ def validate_review_response(response: Any, state: dict[str, Any]) -> dict[str, 
             raise ValueError(f"{field}: 해당 근거 문서가 이번 실행 입력에 없습니다.")
         clean[field] = candidate.model_dump(mode="json")
     return {"action": action, "reviewer": response["reviewer"].strip(),
-            "note": response["note"].strip(), "corrections": clean}
+            "note": response["note"].strip(), "corrections": clean,
+            "confirmed_budget_krw": confirmed_budget}
 
 
 def pause_for_human_review(state: dict[str, Any]) -> dict[str, Any]:
@@ -68,6 +95,7 @@ def pause_for_human_review(state: dict[str, Any]) -> dict[str, Any]:
         "basic_info": (state.get("rfp") or {}).get("basic_info", {}),
         "instructions": "승인은 후속 분석 진행 승인입니다. 자격 충족·최종 Go 결정이 아닙니다.",
         "allowed_actions": ["approve", "edit", "reject"], "editable_fields": sorted(EDITABLE),
+        "budget_confirmation_required": budget_confirmation_required(state.get("verification")),
     })
     answer = validate_review_response(response, state)
     history = deepcopy(state.get("review_history") or [])
@@ -76,6 +104,34 @@ def pause_for_human_review(state: dict[str, Any]) -> dict[str, Any]:
              "verification_status": (state.get("verification") or {}).get("status"), "changes": {}}
     update: dict[str, Any] = {"reviewer": answer["reviewer"], "review_note": answer["note"]}
     if answer["action"] == "approve":
+        confirmed_budget = answer.get("confirmed_budget_krw")
+        if confirmed_budget is not None:
+            rfp = deepcopy(state["rfp"])
+            previous = deepcopy(rfp["basic_info"]["budget_krw"])
+            candidate = {
+                "value": confirmed_budget,
+                # 직접 입력값은 원문 발췌를 가장하지 않는다. 기존 화면·보고서에서 출처를 명확히 구분한다.
+                "source_page": None,
+                "source_excerpt": f"담당자 직접 입력: {confirmed_budget:,}원",
+                "confidence": "high",
+                "score": 1.0,
+                "source_document": previous.get("source_document") or "rfp_pdf",
+                "page_type": None,
+                "invalid_reason": None,
+            }
+            audit["changes"]["budget_krw"] = {"before": previous, "after": deepcopy(candidate)}
+            rfp["basic_info"]["budget_krw"] = candidate
+            candidates = rfp.setdefault("basic_info_candidates", {}).setdefault("budget_krw", [])
+            for old in candidates:
+                old["invalid_reason"] = "담당자 직접 입력으로 미선택; 변경 이력 참조"
+            candidates.append(candidate)
+            rfp["project_summary"]["budget_krw"] = confirmed_budget
+            rfp["project_summary"]["budget_original_text"] = candidate["source_excerpt"]
+            rfp = RFPAnalysisResult.model_validate(rfp).model_dump(mode="json")
+            update.update(
+                rfp=rfp,
+                human_budget_override={"value": confirmed_budget, "label": "담당자 직접 입력"},
+            )
         update.update(review_decision="approved", decision="human_approved_for_continuation")
     elif answer["action"] == "reject":
         update.update(review_decision="rejected", decision="human_rejected",

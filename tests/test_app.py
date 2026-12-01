@@ -172,7 +172,8 @@ def test_core_review_pauses_and_resumes_saved_run() -> None:
     staff = {"X-Role": "staff"}
     rfp = RFPAnalysisResult().model_dump(mode="json")
     paused = {"thread_id": "web-x", "status": "paused", "interrupts": [{"id": "int-1", "value": {}}], "task_errors": [],
-              "state": {"rfp": rfp, "verification": {"status": "human_review"}, "notice_no": "R26BK01762350",
+              "state": {"rfp": rfp, "verification": {"status": "human_review", "categories": {
+                  "amount": {"claims": [{"field": "budget_krw", "status": "human_review"}]}}}, "notice_no": "R26BK01762350",
                         "routing_reasons": ["amount: retrieve_more"]}}
     done = {"thread_id": "web-x", "status": "completed", "interrupts": [], "task_errors": [],
             "state": {"rfp": rfp, "verification": {"status": "human_review"},
@@ -197,11 +198,16 @@ def test_core_review_pauses_and_resumes_saved_run() -> None:
                       headers=staff).status_code == 409, "옛 보고서에서는 진행 불가"
         assert c.post(f"/api/runs/{pending_id}/core-review", json={"action": "approve_and_run_t2", "reason": " "},
                       headers=staff).status_code == 400
-        approved = c.post(f"/api/runs/{pending_id}/core-review", json={"action": "approve_and_run_t2", "reason": "금액 확인"},
+        # 사업금액 원문 확인 건은 사유만으로 진행할 수 없다.
+        assert c.post(f"/api/runs/{pending_id}/core-review", json={"action": "approve_and_run_t2", "reason": "금액 확인"},
+                      headers=staff).status_code == 400
+        approved = c.post(f"/api/runs/{pending_id}/core-review", json={"action": "approve_and_run_t2", "reason": "금액 확인",
+                                                                          "confirmed_budget_krw": 123_000_000},
                           headers=staff)
         assert approved.status_code == 200, approved.text
         assert resume.call_args.args[:2] == ("web-x", "int-1")
-        assert resume.call_args.args[2] == {"action": "approve", "reviewer": "staff", "note": "금액 확인", "corrections": {}}
+        assert resume.call_args.args[2] == {"action": "approve", "reviewer": "staff", "note": "금액 확인", "corrections": {},
+                                            "confirmed_budget_krw": 123_000_000}
         final_id = approved.json()["run_id"]
         assert final_id != pending_id and approved.json()["result"]["decision"] == "human_approved_company_matching_complete"
         assert start.call_count == 1, "승인은 새 실행을 시작하지 않는다"

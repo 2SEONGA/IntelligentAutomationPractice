@@ -11,12 +11,26 @@ export function noticeAction(notice: NoticeLike, staff: boolean): NoticeAction {
   return notice.verdict === "검토 대상" ? "start" : notice.verdict === "확인 필요" ? "review" : null;
 }
 
-type StartInfo = { skipped: string[]; rfp_guessed: boolean; notice_pdf: boolean };
+type StartInfo = {
+  skipped: string[];
+  rfp_guessed: boolean;
+  notice_pdf: boolean;
+  rfp_attachment_name?: string | null;
+  rfp_selection_reason?: string | null;
+  rfp_summary_only?: boolean;
+  rfp_summary_candidates?: string[];
+};
 
 /** Things the user should know after "검토 시작" (spec 4.4: skipped files are reported on screen). */
 export function startNotes(info: StartInfo): string[] {
   const notes: string[] = [];
   if (info.skipped.length) notes.push(`받지 못한 첨부: ${info.skipped.join(", ")} (받을 수 없는 형식이거나 내려받지 못했어요)`);
+  if (info.rfp_summary_only) {
+    const files = info.rfp_summary_candidates?.join(", ") || "요약·개요 문서";
+    notes.push(`원문 제안요청서를 찾지 못해 자동 검토를 시작하지 않았어요. ${files}만 확인되어 원문 RFP를 업로드해 주세요.`);
+  } else if (info.rfp_attachment_name && info.rfp_selection_reason) {
+    notes.push(`검토 근거 파일: ${info.rfp_attachment_name} (${info.rfp_selection_reason})`);
+  }
   if (info.rfp_guessed) notes.push("파일 이름에 단서가 없는 PDF를 RFP로 썼어요. 결과 화면에서 RFP가 맞는지 확인하세요.");
   return notes;
 }

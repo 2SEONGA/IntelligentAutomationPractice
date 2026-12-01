@@ -1,0 +1,16 @@
+{
+  "notice_no": "R26BK01862081",
+  "notice_order": "000",
+  "api_operation": "user_provided_document",
+  "api_source_url": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01862081&bidPbancOrd=000",
+  "retrieved_at": "2026-12-01T04:31:15+09:00",
+  "notice": {
+    "name": "재공고서(국가SW, 장기, 유지관리, 기술협약, 온라인(발표)평가).pdf",
+    "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01862081&bidPbancOrd=000&fileType=&fileSeq=2&prcmBsneSeCd=03",
+    "document_kind": "공고서 (사용자 제공 PDF)",
+    "sha256": "4a60c765847bb54ba18096cf5c6b6a72fb0c79030dcb5bd863c0cdf76e01bcc3",
+    "size": 595722
+  },
+  "source_note": "사용자가 제공한 공고문 PDF를 원본으로 보관함. 공고 상세 레코드에 같은 이름의 공식 PDF 첨부 링크가 있어 그 링크를 함께 기록했으며, 제공본과 공식 첨부본의 바이트 동일성은 별도 확인하지 않음.",
+  "saved_at": "2026-12-01T04:31:15+09:00"
+}

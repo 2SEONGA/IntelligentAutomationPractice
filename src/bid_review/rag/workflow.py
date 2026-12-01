@@ -83,6 +83,7 @@ class BidReviewState(TypedDict, total=False):
     live_award_lookup: dict[str, Any] | None  # 남은 업무 5번 A안(실험, market_mode="live_awards"일 때만)
     agent23_evaluation: dict[str, Any]
     human_override: dict[str, Any] | None  # 승인 감사 기록 — State에 없으면 LangGraph가 노드 반환값을 버림
+    human_budget_override: dict[str, Any] | None  # 담당자 직접 입력 사업금액 표시·감사 기록
     market: dict[str, Any] | None
     report: dict[str, Any] | None
     t4_status: str

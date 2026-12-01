@@ -1,6 +1,5 @@
 """실행 목록·저장소 검사 (임시 폴더 사용): `python tests/test_runs.py`."""
 import base64
-import glob
 import json
 from pathlib import Path
 import shutil
@@ -13,23 +12,33 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from bid_review.web import runs  # noqa: E402
 
-CDW = Path(sorted(glob.glob(str(ROOT / "outputs/offline/002_*")))[0])
 OLD, NEW = "입찰검토보고서_2026-10-20_003022_4676a9", "입찰검토보고서_2026-10-27_201230_a0cb81"
+SAMPLE_PDF = "AI의료 기술 개발 고도화 관련 임상연구정보검색시스템(CDW) 구축.pdf"
+SAMPLE_REPORT = {"decision_status": "보류", "final_decision": "미결정", "project_scale": {"amount_krw": 1_070_500_000}}
+SAMPLE_RFP = {
+    "basic_info": {"procuring_entity": {"value": "원광대학교 광주한방병원"}},
+    "project_summary": {"project_name": "CDW 구축 사업", "buyer": "원광대학교 광주한방병원", "scope": "임상데이터 관리",
+                        "evidence": [{"document": SAMPLE_PDF}]},
+}
+SAMPLE_CAPABILITY = {"eligibility_matches": [], "staffing_matches": []}
+SAMPLE_MARKET = {"research_status": "시장조사 미실행"}
 
 
 def sandbox() -> Path:
-    """임시 outputs/data/input을 만들고 runs 모듈이 그곳을 보게 한다."""
+    """저장소에 없는 실행 산출물 대신, 최소 고정 fixture로 임시 실행 폴더를 만든다."""
     tmp = Path(tempfile.mkdtemp())
     folder = tmp / "outputs/offline/002_임상연구정보검색시스템(CDW)"
-    shutil.copytree(CDW / "debug", folder / "debug")
-    shutil.copy(CDW / "crew_execution_manifest.json", folder)
-    newest = max(CDW.glob("입찰검토보고서_*.json"))
+    debug = folder / "debug"
+    debug.mkdir(parents=True)
+    for name, value in (("01_rfp_analysis.json", SAMPLE_RFP), ("02_capability_matching.json", SAMPLE_CAPABILITY),
+                        ("03_market_research.json", SAMPLE_MARKET)):
+        (debug / name).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    (folder / "crew_execution_manifest.json").write_text(json.dumps({"mode": "offline"}), encoding="utf-8")
     for stem in (OLD, NEW):  # 같은 폴더에 날짜가 다른 보고서 2개
-        for suffix in (".json", ".md"):
-            shutil.copy(newest.with_suffix(suffix), folder / f"{stem}{suffix}")
-    pdf_name = json.loads((folder / "debug/01_rfp_analysis.json").read_text(encoding="utf-8"))["project_summary"]["evidence"][0]["document"]
+        (folder / f"{stem}.json").write_text(json.dumps(SAMPLE_REPORT, ensure_ascii=False), encoding="utf-8")
+        (folder / f"{stem}.md").write_text("# CDW fixture\n", encoding="utf-8")
     (tmp / "data/input").mkdir(parents=True)
-    (tmp / "data/input" / unicodedata.normalize("NFD", pdf_name)).write_bytes(b"%PDF-1.4 test")  # macOS NFD 이름
+    (tmp / "data/input" / unicodedata.normalize("NFD", SAMPLE_PDF)).write_bytes(b"%PDF-1.4 test")  # macOS NFD 이름
     runs.OUTPUTS, runs.INPUT_DIR = tmp / "outputs", tmp / "data/input"
     return tmp
 

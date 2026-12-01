@@ -328,6 +328,8 @@ class MarketObservation(BaseModel):
 
 class MarketResearchResult(BaseModel):
     similar_projects: list[SimilarProject] = Field(default_factory=list)
+    # T3 화면에서 '기준 이상 후보 없음'과 '검색 불가'를 구분하는 검색 실행 상태.
+    similar_projects_search_status: str | None = None
     market_observations: list[MarketObservation] = Field(default_factory=list)
     unknown_items: list[str] = Field(default_factory=list)
 

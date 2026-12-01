@@ -22,6 +22,7 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
   const report = run.report;
   const summary = run.checklist.summary;
   const amount = report.project_scale?.amount_krw ?? null;
+  const humanEnteredAmount = run.core_review?.human_budget_override?.value === amount;
   const ratio = amountRatio(amount);
   const tone = toneOf(report.decision_status);
   return (
@@ -38,6 +39,7 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
         </Card>
         <Card label="사업금액">
           <Typography display="block" variant="title2" weight="bold">{amount == null ? "원문 확인 필요" : eok(amount)}</Typography>
+          {humanEnteredAmount && <Typography variant="caption1" color="semantic.foreground.neutral.secondary">담당자 직접 입력</Typography>}
           {ratio != null && (
             <>
               <div className="bar"><i style={{ width: `${ratio}%` }} /></div>

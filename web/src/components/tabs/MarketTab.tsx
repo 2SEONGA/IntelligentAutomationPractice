@@ -1,5 +1,6 @@
 import { Typography } from "@montage-ui/core";
 import Empty from "../Empty";
+import { similarProjectTitle } from "../../market";
 
 export default function MarketTab({ market }: { market: Record<string, any> }) {
   const projects: any[] = market.similar_projects ?? [];
@@ -16,7 +17,9 @@ export default function MarketTab({ market }: { market: Record<string, any> }) {
         </div>
       )}
       <div className="panel stack" style={{ gap: 12 }}>
-        <Typography display="block" variant="headline2" weight="bold">유사 과거 사업 {projects.length}건</Typography>
+        <Typography display="block" variant="headline2" weight="bold">
+          {similarProjectTitle(projects.length, market.similar_projects_search_status)}
+        </Typography>
         <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">
           T3 과거 사업 색인에서 찾은 사업과 연결된 낙찰정보예요(실시간 조회 아님).
         </Typography>

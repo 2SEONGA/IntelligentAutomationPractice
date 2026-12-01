@@ -182,7 +182,8 @@ def test_download_skips_non_pdf() -> None:
     folder = Path(tempfile.mkdtemp())
     result = notices.fetch_attachments("G7-000", folder, session=session)
     assert result == {"rfp": False, "notice": True, "skipped": ["제안요청서.pdf"], "rfp_guessed": False,
-                      "notice_attachment": stored["attachments"][0]}
+                      "rfp_attachment": None, "rfp_selection_reason": None, "rfp_summary_only": False,
+                      "rfp_summary_candidates": [], "notice_attachment": stored["attachments"][0]}
     assert (folder / "notice.pdf").read_bytes() == PDF and not (folder / "rfp.pdf").exists()
 
 
@@ -194,6 +195,35 @@ def test_first_plain_pdf_becomes_rfp() -> None:
     folder = Path(tempfile.mkdtemp())
     fetched = notices.fetch_attachments("H8-000", folder, session=session)
     assert fetched["rfp"] is True and fetched["rfp_guessed"] is True, "이름 단서 없는 PDF를 RFP로 쓴 건 알려야 함"
+
+
+def test_rfp_original_is_preferred_over_summary_even_when_listed_later() -> None:
+    """문서구분이 RFP인 요약본이 API 응답 앞에 있어도 원문을 골라야 한다."""
+    sandbox()
+    attached = item("S1", "정보시스템", ntceSpecFileNm1="제안요청서 요약본.pdf", ntceSpecDocUrl1="https://www.g2b.go.kr/f/summary",
+                    ntceSpecFileNm2="제안요청서.pdf", ntceSpecDocUrl2="https://www.g2b.go.kr/f/original")
+    session = FakeSession({"정보시스템": [attached]}, files={"https://www.g2b.go.kr/f/summary": PDF,
+                                                              "https://www.g2b.go.kr/f/original": PDF + b" original"})
+    notices.collect(30, ["정보시스템"], session=session, now=NOW)
+    folder = Path(tempfile.mkdtemp())
+    fetched = notices.fetch_attachments("S1-000", folder, session=session)
+    assert fetched["rfp"] is True
+    assert fetched["rfp_attachment"]["name"] == "제안요청서.pdf"
+    assert fetched["rfp_selection_reason"] == "파일명에 제안요청서 단서가 있어 원문 후보로 우선 선택"
+    assert folder.joinpath("rfp.pdf").read_bytes().endswith(b"original")
+
+
+def test_summary_only_requires_manual_rfp_upload() -> None:
+    """요약·개요 PDF만 있으면 그 문서로 보류 판단을 시작하지 않는다."""
+    sandbox()
+    attached = item("S2", "정보시스템", ntceSpecFileNm1="제안요청서 요약본.pdf", ntceSpecDocUrl1="https://www.g2b.go.kr/f/summary")
+    session = FakeSession({"정보시스템": [attached]}, files={"https://www.g2b.go.kr/f/summary": PDF})
+    notices.collect(30, ["정보시스템"], session=session, now=NOW)
+    folder = Path(tempfile.mkdtemp())
+    fetched = notices.fetch_attachments("S2-000", folder, session=session)
+    assert fetched["rfp"] is False and fetched["rfp_summary_only"] is True
+    assert fetched["rfp_summary_candidates"] == ["제안요청서 요약본.pdf"]
+    assert not (folder / "rfp.pdf").exists(), "요약본은 분석 입력으로 저장하지 않음"
 
 
 def test_missing_key() -> None:

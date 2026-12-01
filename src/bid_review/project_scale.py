@@ -10,7 +10,10 @@ def review_project_scale(rfp: RFPAnalysisResult, minimum_krw: int) -> ProjectSca
     amount = rfp.project_summary.budget_krw
     candidates = rfp.basic_info_candidates.budget_krw
     distinct = {c.value for c in candidates if isinstance(c.value, int) and c.invalid_reason is None}
-    located = bool(field.source_page and field.source_excerpt and field.value == amount)
+    # 담당자 직접 입력은 원문 쪽수·발췌를 별도로 수집하지 않는 웹 검토 흐름의 명시적 확정값이다.
+    # 페이지 근거가 없다는 이유로 확정 금액을 다시 자동 추출값처럼 취급하지 않는다.
+    human_confirmed = field.source_excerpt.startswith("담당자 직접 입력:")
+    located = bool(field.value == amount and (human_confirmed or (field.source_page and field.source_excerpt)))
     if minimum_krw == 0:
         status, reason = "기준 미설정", "내부 최소 사업금액 기준이 설정되지 않았습니다."
     elif len(distinct) > 1:

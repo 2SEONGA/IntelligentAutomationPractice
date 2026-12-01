@@ -79,6 +79,16 @@ def test_busy_and_done() -> None:
     assert manager.current() is None and job.status == "done"
 
 
+def test_child_process_can_import_project_package_without_editable_install() -> None:
+    """웹 서버의 sys.path와 달리 하위 실행도 src 패키지를 찾아야 한다."""
+    manager = JobManager(fake(
+        "import bid_review, pathlib\n"
+        f"pathlib.Path(OUT, {REPORT!r}).write_text('{{}}', encoding='utf-8')\n"
+    ), [])
+    job = manager.start(output_dir(), {})
+    assert collect(manager, job.id)[-1]["type"] == "done"
+
+
 def test_failure_releases_lock() -> None:
     manager = JobManager(FAILURE, [])
     job = manager.start(output_dir(), {})

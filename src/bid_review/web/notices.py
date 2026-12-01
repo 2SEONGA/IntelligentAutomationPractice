@@ -39,6 +39,10 @@ ATTACHMENT_DEADLINE_SECONDS = 300
 MAX_REDIRECTS = 5
 # Seen in real G2B attachment names: (입찰)공고문, (재)공고서, 입찰공고서
 NOTICE_TERMS = ("공고문", "공고서", "입찰공고")
+# 자동 검토의 근거는 원문이어야 한다. '제안요청서 요약본'처럼 제안요청서라는
+# 단어를 포함해도 요약·개요 문서는 원문 후보보다 항상 뒤로 보낸다.
+RFP_ORIGINAL_TERMS = ("제안요청", "과업", "RFP")
+RFP_SUMMARY_TERMS = ("요약", "개요", "SUMMARY", "BRIEF")
 # 공고문은 PDF 외에 HWP 5.0·HWPX도 받는다(QA #3). 파일 앞부분(magic)으로 형식을 확인한다.
 # 검토 폴더에 저장하는 이름은 runs.NOTICE_FILES(notice.pdf/.hwpx/.hwp)와 같은 순서다.
 NOTICE_MAGIC = {".pdf": b"%PDF-", ".hwpx": b"PK\x03\x04", ".hwp": b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"}
@@ -79,11 +83,50 @@ def classify(names: list[str]) -> dict[str, str]:
         pdf = n.lower().endswith(".pdf")
         if notice_suffix(n) and any(t in n for t in NOTICE_TERMS):
             kinds[name] = "notice"
-        elif pdf and any(t in n.upper() for t in ("제안요청", "과업", "RFP")):
+        elif pdf and any(t in n.upper() for t in RFP_ORIGINAL_TERMS):
             kinds[name] = "rfp"
         else:
             kinds[name] = "pdf" if pdf else "other"
     return kinds
+
+
+def _rfp_name(name: str) -> str:
+    """첨부파일명을 비교 가능한 형태로 정규화한다."""
+    return unicodedata.normalize("NFC", str(name or "")).upper().replace(" ", "")
+
+
+def _is_rfp_summary_attachment(attachment: dict) -> bool:
+    return any(term in _rfp_name(attachment.get("name", "")) for term in RFP_SUMMARY_TERMS)
+
+
+def _rfp_attachment_priority(attachment: dict) -> tuple[int, int]:
+    """낮을수록 신뢰할 수 있는 원문 후보.
+
+    API의 document kind만으로는 요약본과 원문을 구별할 수 없으므로, 파일명
+    단서를 우선한다. 같은 등급은 API가 전달한 첨부 순서를 유지한다.
+    """
+    name = _rfp_name(attachment.get("name", ""))
+    if _is_rfp_summary_attachment(attachment):
+        return (3, 0)
+    if "제안요청" in name:
+        return (0, 0)
+    if "과업" in name:
+        return (1, 0)
+    if "RFP" in name:
+        return (2, 0)
+    # 기존 동작을 유지하는 최후 후보. UI에서 rfp_guessed로 분명히 알린다.
+    return (2, 1)
+
+
+def _rfp_selection_reason(attachment: dict) -> str:
+    name = _rfp_name(attachment.get("name", ""))
+    if "제안요청" in name:
+        return "파일명에 제안요청서 단서가 있어 원문 후보로 우선 선택"
+    if "과업" in name:
+        return "파일명에 과업 문서 단서가 있어 원문 후보로 우선 선택"
+    if "RFP" in name:
+        return "파일명에 RFP 단서가 있어 원문 후보로 우선 선택"
+    return "파일명에 원문 단서가 없는 PDF를 최후 후보로 선택"
 
 
 def _attachments(item: dict) -> list[dict]:
@@ -485,15 +528,29 @@ def fetch_attachments(nid: str, folder: Path, session=None) -> dict:
     session = session or requests.Session()
     entry = load_notices()["notices"][nid]
     pdfs = [a for a in entry["attachments"] if a["kind"] != "other"]
-    rfp_candidates = [a for a in pdfs if a["kind"] == "rfp"] + [a for a in pdfs if a["kind"] == "pdf"]
+    rfp_candidates = [a for a in pdfs if a["kind"] in ("rfp", "pdf")]
+    # API 첨부 순서가 아니라 원문 단서 순서로 고른다. 특히 '제안요청서 요약본'이
+    # 실제 제안요청서보다 먼저 등록됐더라도 자동 검토의 근거가 되지 않게 한다.
+    rfp_candidates = sorted(enumerate(rfp_candidates), key=lambda item: (_rfp_attachment_priority(item[1]), item[0]))
+    rfp_candidates = [attachment for _, attachment in rfp_candidates]
     # 공고문: PDF가 있으면 PDF, 없으면 HWPX·HWP. 저장 이름은 notice.pdf / notice.hwpx / notice.hwp.
     notices_found = sorted((a for a in pdfs if a["kind"] == "notice"),
                            key=lambda a: list(NOTICE_MAGIC).index(notice_suffix(a["name"]) or ".pdf"))
-    result = {"rfp": False, "notice": False, "skipped": [], "rfp_guessed": False}
-    for attachment in rfp_candidates:  # first downloadable real PDF wins
+    summary_candidates = [a for a in rfp_candidates if _is_rfp_summary_attachment(a)]
+    original_candidates = [a for a in rfp_candidates if not _is_rfp_summary_attachment(a)]
+    result = {"rfp": False, "notice": False, "skipped": [], "rfp_guessed": False,
+              "rfp_attachment": None, "rfp_selection_reason": None,
+              "rfp_summary_only": bool(summary_candidates) and not original_candidates,
+              "rfp_summary_candidates": [a["name"] for a in summary_candidates]}
+    # 요약·개요 파일만 있으면 자동 판단을 중단하고 원문 업로드를 요청한다. 요약본을
+    # 근거로 보류/Go/No-Go를 내리는 것보다, 원문 미확보를 명시하는 편이 안전하다.
+    download_candidates = original_candidates if result["rfp_summary_only"] else rfp_candidates
+    for attachment in download_candidates:  # first downloadable real PDF wins
         if _download(session, attachment, folder / "rfp.pdf"):
             result["rfp"] = True
             result["rfp_guessed"] = attachment["kind"] == "pdf"  # no 제안요청/과업/RFP hint in the name
+            result["rfp_attachment"] = attachment
+            result["rfp_selection_reason"] = _rfp_selection_reason(attachment)
             break
         result["skipped"].append(attachment["name"])
     for attachment in notices_found:

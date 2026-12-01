@@ -19,12 +19,18 @@ const isNotice = (citation: any) => NOTICE_FILES.includes(citation.source_path) 
 
 export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props) {
   const [reason, setReason] = useState("");
+  const [confirmedBudget, setConfirmedBudget] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const review = run.core_review as Record<string, any> | null;
   const audit = run.core_review_audit as Record<string, any> | null;
   const verification = review?.verification as Record<string, any> | undefined;
   const awaitingReview = review?.decision === "human_review_required";
+  const budgetConfirmationRequired = (verification?.categories?.amount?.claims ?? []).some((claim: any) =>
+    ["budget_krw", "g2b_crosscheck_budget_krw"].includes(claim.field) && claim.status !== "confirmed",
+  );
+  const confirmedBudgetKrw = /^[1-9]\d*$/.test(confirmedBudget) ? Number(confirmedBudget) : null;
+  const hasValidConfirmedBudget = confirmedBudgetKrw != null && Number.isSafeInteger(confirmedBudgetKrw);
   const noticeFile = run.files.notice ?? run.files.notice_pdf ?? null;  // 실제 저장된 공고문(PDF가 아니면 HWPX·HWP)
   const canEdit = role === "staff" && run.is_current && ["검토 완료", "보완 요청"].includes(run.workflow.status);
 
@@ -32,8 +38,9 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
     setBusy(true);
     setError("");
     try {
-      const saved = await updateCoreReview(run.id, action, reason);
+      const saved = await updateCoreReview(run.id, action, reason, action === "approve_and_run_t2" ? confirmedBudgetKrw ?? undefined : undefined);
       setReason("");
+      setConfirmedBudget("");
       // 검증·승인은 새 보고서를 만든다(승인 → T4 보고서). 그 보고서로 이동한다.
       if (saved.run_id && saved.run_id !== run.id && onOpenRun) onOpenRun(saved.run_id);
       else onChanged();
@@ -43,6 +50,29 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
       setBusy(false);
     }
   };
+
+  const reviewPanel = (
+    <div className="panel stack" style={{ gap: 12 }}>
+      <Typography variant="headline2" weight="bold">담당자 검토</Typography>
+      <Typography variant="body2">승인해도 자동 검증 상태를 확인 완료로 바꾸지 않습니다. 검토 사유를 남기고 T2 분석을 진행합니다.</Typography>
+      {budgetConfirmationRequired && (
+        <label className="stack" style={{ gap: 6 }}>
+          <Typography variant="label2" weight="bold">확인한 사업금액(원) · 직접 입력</Typography>
+          <input type="text" inputMode="numeric" pattern="[0-9]*" value={confirmedBudget}
+            placeholder="예: 1200000000" aria-label="확인한 사업금액(원) 직접 입력"
+            onChange={(e) => setConfirmedBudget(e.target.value.replace(/\s/g, ""))} />
+          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">VAT 포함 사업금액을 원 단위로 입력하세요. 쉼표 없이 숫자만 입력할 수 있습니다.</Typography>
+        </label>
+      )}
+      <TextArea minRows={3} maxLength={1000} value={reason} placeholder="미확인 항목을 확인했거나 수용한 근거를 입력하세요 (필수)"
+        onChange={(e) => setReason(e.target.value)} />
+      <div className="row">
+        <Button color="negative" variant="outlined" disabled={!reason.trim() || busy} loading={busy} onClick={() => act("reject")}>T2 진행 반려</Button>
+        <span className="grow" />
+        <Button color="primary" disabled={!reason.trim() || busy || (budgetConfirmationRequired && !hasValidConfirmedBudget)} loading={busy} onClick={() => act("approve_and_run_t2")}>검토 승인 후 T2 실행</Button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="stack">
@@ -110,7 +140,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
             <div key={`${attachment.name}-${index}`}>
               <Typography variant="body2">{attachment.name} · {attachment.document_kind ?? attachment.kind} · {attachment.metadata_source ?? "목록 응답"}</Typography>
               {typeof attachment.url === "string" && attachment.url.startsWith("https://") ? (
-                <a href={attachment.url} target="_blank" rel="noopener noreferrer">첨부 원문 열기</a>
+                <a className="page-link" href={attachment.url} target="_blank" rel="noopener noreferrer">첨부 원문 열기</a>
               ) : <Typography variant="caption1">유효한 HTTPS 링크가 없습니다.</Typography>}
             </div>
           ))}
@@ -206,22 +236,11 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
               </div>
             </details>
           )}
+          {key === "amount" && canEdit && awaitingReview && budgetConfirmationRequired && reviewPanel}
         </div>
       ))}
 
-      {canEdit && awaitingReview && (
-        <div className="panel stack" style={{ gap: 12 }}>
-          <Typography variant="headline2" weight="bold">담당자 검토</Typography>
-          <Typography variant="body2">승인해도 자동 검증 상태를 확인 완료로 바꾸지 않습니다. 검토 사유를 남기고 T2 분석을 진행합니다.</Typography>
-          <TextArea minRows={3} maxLength={1000} value={reason} placeholder="미확인 항목을 확인했거나 수용한 근거를 입력하세요 (필수)"
-            onChange={(e) => setReason(e.target.value)} />
-          <div className="row">
-            <Button color="negative" variant="outlined" disabled={!reason.trim() || busy} loading={busy} onClick={() => act("reject")}>T2 진행 반려</Button>
-            <span className="grow" />
-            <Button color="primary" disabled={!reason.trim() || busy} loading={busy} onClick={() => act("approve_and_run_t2")}>검토 승인 후 T2 실행</Button>
-          </div>
-        </div>
-      )}
+      {canEdit && awaitingReview && !budgetConfirmationRequired && reviewPanel}
       {audit && audit.history?.length > 0 && (
         <div className="panel stack" style={{ gap: 8 }}>
           <Typography variant="headline2" weight="bold">검토 이력</Typography>

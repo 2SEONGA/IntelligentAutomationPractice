@@ -383,6 +383,17 @@ def _candidate_claim(
     )
 
 
+def _deduplicate_candidates(candidates: list[RFPFieldCandidate], key, rank) -> list[RFPFieldCandidate]:
+    """같은 사실을 표 추출 조각마다 반복 검증하지 않도록 대표 후보 하나만 남긴다."""
+    unique: dict[object, RFPFieldCandidate] = {}
+    for candidate in candidates:
+        fingerprint = key(candidate)
+        current = unique.get(fingerprint)
+        if current is None or rank(candidate) > rank(current):
+            unique[fingerprint] = candidate
+    return list(unique.values())
+
+
 class T15Verifier:
     """Run field-specific deterministic checks before any company matching."""
 
@@ -455,6 +466,19 @@ class T15Verifier:
                 item for item in getattr(rfp.basic_info_candidates, field)
                 if item.value is not None and item.invalid_reason is None
             ]
+            # 같은 금액이 표 셀 병합·텍스트 추출 양쪽에서 반복될 수 있다. 금액 종류별로
+            # 한 번만 검증하되, VAT/총액 문구가 있는 후보와 더 짧은 원문 행을 우선한다.
+            candidates = _deduplicate_candidates(
+                candidates,
+                key=lambda item: item.value,
+                rank=lambda item: (
+                    item.score,
+                    vat.vat_basis(item.source_excerpt) != "unknown",
+                    bool(re.search(r"총액|총사업비|전체\s*사업금액|연차별|연도별|매년|년간", item.source_excerpt)),
+                    -(len(item.source_excerpt or "")),
+                    -(item.source_page or 9999),
+                ),
+            )
             distinct_values = {item.value for item in candidates}
             if not candidates:
                 claim = VerifiedClaim(
@@ -836,6 +860,12 @@ class T15Verifier:
                     if item.value is not None and item.invalid_reason is None
                     and not self._is_schedule_template(str(item.value))
                 )
+            # 동일 날짜·기간을 본문과 표 추출이 반복해도 하나의 검증 항목으로만 보여 준다.
+            candidates = _deduplicate_candidates(
+                candidates,
+                key=lambda item: self._schedule_signature(str(item.value), field),
+                rank=lambda item: (item.score, -(len(str(item.value))), -(item.source_page or 9999)),
+            )
             signatures = {self._schedule_signature(str(item.value), field) for item in candidates}
             if not candidates:
                 claims.append(VerifiedClaim(
