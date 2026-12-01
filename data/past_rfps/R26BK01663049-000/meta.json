@@ -1,0 +1,23 @@
+{
+  "bidNtceNo": "R26BK01663049",
+  "bidNtceOrd": "000",
+  "bidNtceNm": "항로표지용 영상/이미지 수집 및 객체 탐지/좌표 추정 소프트웨어 개발 용역",
+  "ntceInsttNm": "한국해양과학기술원 부설 선박해양플랜트연구소",
+  "dminsttNm": "한국해양과학기술원 부설 선박해양플랜트연구소",
+  "asignBdgtAmt": "30000000",
+  "presmptPrce": "27272727",
+  "bidClseDt": "2026-08-14 10:00:00",
+  "bidNtceDt": "2026-08-03 14:50:50",
+  "cntrctCnclsMthdNm": "제한경쟁",
+  "sucsfbidMthdNm": "협상에의한계약-협상에 의한 낙찰자 결정",
+  "pubPrcrmntLrgClsfcNm": "ICT 서비스",
+  "bidNtceDtlUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01663049&bidPbancOrd=000",
+  "notice_id": "R26BK01663049-000",
+  "rfp_attachment": {
+    "name": "제안요청서 1부.hwp",
+    "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01663049&bidPbancOrd=000&fileType=&fileSeq=2&prcmBsneSeCd=03",
+    "sha256": "c5e50c1066422c449db03d0c029d1e1c07ad19921339d4f7541b11a72b3d927c"
+  },
+  "api_operation": "BidPublicInfoService02/getBidPblancListInfoAtchFileInfo02",
+  "retrieved_at": "2026-12-01T18:53:24+09:00"
+}

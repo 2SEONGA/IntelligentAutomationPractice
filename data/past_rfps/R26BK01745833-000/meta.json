@@ -1,0 +1,23 @@
+{
+  "bidNtceNo": "R26BK01745833",
+  "bidNtceOrd": "000",
+  "bidNtceNm": "영상기반 유량예측 알고리즘 연동 소프트웨어 고도화 용역",
+  "ntceInsttNm": "니브스코리아 주식회사",
+  "dminsttNm": "니브스코리아 주식회사",
+  "asignBdgtAmt": "39600000",
+  "presmptPrce": "36000000",
+  "bidClseDt": "2026-10-12 11:00:00",
+  "bidNtceDt": "2026-09-28 14:10:18",
+  "cntrctCnclsMthdNm": "제한경쟁",
+  "sucsfbidMthdNm": "협상에의한계약-협상에 의한 낙찰자 결정(SW사업)",
+  "pubPrcrmntLrgClsfcNm": "ICT 서비스",
+  "bidNtceDtlUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01745833&bidPbancOrd=000",
+  "notice_id": "R26BK01745833-000",
+  "rfp_attachment": {
+    "name": "2. [제안요청서] 영상기반유량예측알고리즘연동소프트웨어고도화용역(재공고)_0928.pdf",
+    "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01745833&bidPbancOrd=000&fileType=&fileSeq=3&prcmBsneSeCd=03",
+    "sha256": "23920d5276f38a26f194d3e249aa288bc805bd353e0983016fb6e9d2b4f408f1"
+  },
+  "api_operation": "BidPublicInfoService02/getBidPblancListInfoAtchFileInfo02",
+  "retrieved_at": "2026-12-01T18:53:24+09:00"
+}

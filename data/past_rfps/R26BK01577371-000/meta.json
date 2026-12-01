@@ -1,0 +1,23 @@
+{
+  "bidNtceNo": "R26BK01577371",
+  "bidNtceOrd": "000",
+  "bidNtceNm": "도시 데이터수집 및 캡처 영상 탐지 엣지 AI 장치 개발",
+  "ntceInsttNm": "재단법인 경북아이티융합 산업기술원",
+  "dminsttNm": "재단법인 경북아이티융합 산업기술원",
+  "asignBdgtAmt": "1349000000",
+  "presmptPrce": "1226363636",
+  "bidClseDt": "2026-06-23 10:00:00",
+  "bidNtceDt": "2026-06-12 11:42:42",
+  "cntrctCnclsMthdNm": "제한경쟁",
+  "sucsfbidMthdNm": "협상에의한계약-협상에 의한 낙찰자 결정(SW사업)",
+  "pubPrcrmntLrgClsfcNm": "ICT 서비스",
+  "bidNtceDtlUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01577371&bidPbancOrd=000",
+  "notice_id": "R26BK01577371-000",
+  "rfp_attachment": {
+    "name": "1. 제안요청서_도시 데이터수집 및 캡처 영상 탐지 엣지 AI 장치 개발.hwp",
+    "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01577371&bidPbancOrd=000&fileType=&fileSeq=1&prcmBsneSeCd=03",
+    "sha256": "e45926b5eb3f86a9e636fea20443aa8e932bd03c546364e481b89a4fc050d2b4"
+  },
+  "api_operation": "BidPublicInfoService02/getBidPblancListInfoAtchFileInfo02",
+  "retrieved_at": "2026-12-01T18:46:37+09:00"
+}

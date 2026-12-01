@@ -1,0 +1,23 @@
+{
+  "bidNtceNo": "R26BK01761459",
+  "bidNtceOrd": "000",
+  "bidNtceNm": "(긴급) AI READY DATA 가공 솔루션 구축 용역 (데이터 가공·정제를 위한 현장 영상데이터 수집 및 가공 TOOL 제공 용역)",
+  "ntceInsttNm": "주식회사 마음에이아이",
+  "dminsttNm": "주식회사 마음에이아이",
+  "asignBdgtAmt": "159500000",
+  "presmptPrce": "145000000",
+  "bidClseDt": "",
+  "bidNtceDt": "2026-10-07 19:19:42",
+  "cntrctCnclsMthdNm": "일반경쟁",
+  "sucsfbidMthdNm": "협상에의한계약-협상에 의한 낙찰자 결정",
+  "pubPrcrmntLrgClsfcNm": "ICT 서비스",
+  "bidNtceDtlUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01761459&bidPbancOrd=000",
+  "notice_id": "R26BK01761459-000",
+  "rfp_attachment": {
+    "name": "2. (제안요청서) AI READY DATA 가공 솔루션 구축.hwpx",
+    "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01761459&bidPbancOrd=000&fileType=&fileSeq=3&prcmBsneSeCd=03",
+    "sha256": "60a539fe009a84c21d11701491fb6d84ac296bdf8fc6ed4a5065ac0042c0a2d0"
+  },
+  "api_operation": "BidPublicInfoService02/getBidPblancListInfoAtchFileInfo02",
+  "retrieved_at": "2026-12-01T18:53:24+09:00"
+}
