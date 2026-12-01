@@ -5,6 +5,7 @@ import type { Role } from "../../role";
 import type { RunDetail } from "../../types";
 import PageLink from "../PageLink";
 import CapabilityTab from "./CapabilityTab";
+import { similarProjectTitle } from "../../market";
 import StatusBadge from "../StatusBadge";
 
 type Props = { run: RunDetail; role: Role; onChanged: () => void; onOpenRun?: (runId: string) => void };
@@ -155,7 +156,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
             <div className="panel stack" style={{ gap: 8 }}>
               <Typography display="block" variant="headline2" weight="bold">과거 유사 사업 (Agent 3)</Typography>
               <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">
-                최근 나라장터 ICT 용역 RFP와 사업 프로필(개요·목적·범위) 유사도를 비교한 후보입니다. 같은 사업이나 유사 실적 인정을 뜻하지 않으며, 낙찰 정보는 공고번호가 일치할 때만 표시합니다. 상태: {review.similar_projects_status}
+                최근 나라장터 ICT 용역 RFP와 사업 프로필(개요·목적·범위) 유사도를 비교한 후보입니다. 같은 사업이나 유사 실적 인정을 뜻하지 않으며, 낙찰 정보는 공고번호가 일치할 때만 표시합니다. 결과: {similarProjectTitle((review.similar_projects ?? []).length, review.similar_projects_status)}
               </Typography>
               {((review.similar_projects ?? []) as any[]).map((project) => (
                 <div key={project.notice_id} className="stack" style={{ gap: 2 }}>
