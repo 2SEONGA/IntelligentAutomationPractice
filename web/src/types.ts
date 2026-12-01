@@ -177,3 +177,17 @@ export type View =
 
 export const menuOf = (view: View): Menu =>
   view.view === "new" ? "notices" : view.view === "reviews" || view.view === "job" || view.view === "run" ? "review" : view.view;
+
+/** LangGraph checkpoint 한 개(get_state_history). completed: 이 checkpoint를 만든 노드. */
+export type StateHistoryEntry = {
+  step: number;
+  checkpoint_id: string;
+  at: string;
+  completed: string[];
+  next: string[];
+  paused: boolean;
+  verification_status: string | null;
+  decision: string | null;
+  added_keys: string[];
+  changed_keys: string[];
+};

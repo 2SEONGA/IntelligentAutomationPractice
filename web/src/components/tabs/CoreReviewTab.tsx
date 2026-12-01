@@ -7,6 +7,7 @@ import PageLink from "../PageLink";
 import CapabilityTab from "./CapabilityTab";
 import { similarProjectTitle } from "../../market";
 import StatusBadge from "../StatusBadge";
+import StateHistory from "../StateHistory";
 
 type Props = { run: RunDetail; role: Role; onChanged: () => void; onOpenRun?: (runId: string) => void };
 const LABELS: Record<string, string> = { amount: "금액", eligibility: "참가자격", schedule: "기간·일정" };
@@ -252,6 +253,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
           ))}
         </div>
       )}
+      {review?.hitl?.thread_id && <StateHistory key={run.id} runId={run.id} />}
     </div>
   );
 }

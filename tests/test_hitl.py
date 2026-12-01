@@ -22,7 +22,7 @@ from langgraph.graph import START, END, StateGraph
 from bid_review.models import RFPAnalysisResult, CapabilityMatchingResult
 from bid_review.project_scale import review_project_scale
 from bid_review.rag.hitl_review import pause_for_human_review, route_after_human_review
-from bid_review.rag.hitl_runtime import start_review, review_status, resume_review
+from bid_review.rag.hitl_runtime import start_review, review_status, resume_review, state_timeline
 from bid_review.rag.report_nodes import generate_t4_report
 from bid_review.rag.report_validation import validate_t4_report
 
@@ -135,6 +135,20 @@ class HITLTests(unittest.TestCase):
         self.assertEqual(self.events(), ["t1", "t15", "t2", "t3"])
         self.assertIn("report", result["state"])
         self.assertEqual(result["state"]["review_history"][0]["action"], "approve")
+
+    def test_state_timeline_reads_checkpoints_in_order(self):
+        self.resume(self.start())
+        timeline = state_timeline("case1", db_path=self.db, graph_factory=build_test_graph)
+        steps = [entry["completed"] for entry in timeline]
+        self.assertEqual(steps[:3], [["입력"], ["t1"], ["t15"]])
+        paused = [entry for entry in timeline if entry["paused"]]
+        self.assertEqual(len(paused), 1)  # 담당자 검토 대기는 한 번
+        after = timeline[timeline.index(paused[0]) + 1]
+        self.assertEqual(after["completed"], ["담당자 검토"])
+        self.assertIn("review_history", after["changed_keys"] + after["added_keys"])
+        self.assertEqual(timeline[-1]["next"], [])
+        with self.assertRaises(ValueError):
+            state_timeline("none", db_path=self.db, graph_factory=build_test_graph)
 
     def test_reject_does_not_run_t2_or_t4(self):
         result = self.resume(self.start(), "reject")
