@@ -28,7 +28,7 @@ class MatchStatus(str, Enum):
 
 class Evidence(BaseModel):
     document: str
-    source_document: Literal["rfp_pdf", "notice_pdf"] | None = None
+    source_document: Literal["rfp_pdf", "notice_pdf", "g2b_api"] | None = None
     pdf_page: int | None = Field(default=None, ge=1)
     section: str = "미분류"
     excerpt: str = ""
@@ -63,7 +63,7 @@ class RFPFieldCandidate(BaseModel):
     confidence: Literal["high", "medium", "low"] = "low"
     score: float = 0.0
     # The page number is meaningful only together with the PDF it came from.
-    source_document: Literal["rfp_pdf", "notice_pdf"] = "rfp_pdf"
+    source_document: Literal["rfp_pdf", "notice_pdf", "g2b_api"] = "rfp_pdf"
     page_type: Literal["cover_page", "table_of_contents", "body_page", "table_heavy_page", "appendix_page"] | None = None
     invalid_reason: str | None = None
 

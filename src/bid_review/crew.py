@@ -471,7 +471,7 @@ class BidReviewCrew:
         _stage("agent1", "start")
         extractor = RFPExtractor(self.settings)
         rfp_only = extractor.analyze(pdf_path, notice, document_kind="rfp_pdf")
-        notice_result = extractor.analyze(notice_pdf, document_kind="notice_pdf") if notice_pdf else None
+        notice_result = extractor.analyze(notice_pdf, notice, document_kind="notice_pdf") if notice_pdf else None
         if notice_result is not None:
             save_detail("00_notice_analysis", notice_result, rfp_markdown(notice_result))
         rfp = merge_document_results(rfp_only, notice_result)

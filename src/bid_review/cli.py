@@ -18,6 +18,8 @@ def main() -> None:
     parser.add_argument("--company", default=str(PROJECT_ROOT / "data/company/company"), help="기본값: 제공된 회사 공개자료 JSON")
     parser.add_argument("--market")
     parser.add_argument("--notice")
+    parser.add_argument("--notice-no", help="나라장터 공고번호. 공고문 PDF에 없는 기관·공고번호를 공식 API로 보완합니다.")
+    parser.add_argument("--notice-order", default="000", help="나라장터 공고 차수(기본: 000)")
 
     # 실행 설정
     parser.add_argument("--output", default=str(PROJECT_ROOT / "outputs/all_pdfs"))
@@ -41,6 +43,9 @@ def main() -> None:
 
     # 1. PDF 자동 탐색
     batch = args.rfp is None
+
+    if args.notice_no and batch:
+        parser.error("--notice-no는 한 공고의 RFP를 지정하는 --rfp와 함께 사용하세요.")
 
     if batch:
         input_dir = Path(args.input_dir)
@@ -70,12 +75,28 @@ def main() -> None:
     if not Path(args.config).is_file():
         parser.error(f"설정 파일이 없습니다: {args.config}")
 
+    if args.notice and args.notice_no:
+        parser.error("--notice와 --notice-no는 함께 사용할 수 없습니다.")
     try:
         notice = json.loads(Path(args.notice).read_text(encoding="utf-8")) if args.notice else None
     except (OSError, ValueError) as exc:
         parser.error(f"공고 메타데이터 JSON을 읽을 수 없습니다: {exc}")
+    if args.notice_no:
+        try:
+            from .web.notices import NoticeError, fetch_notice_by_number
+            fetched = fetch_notice_by_number(args.notice_no, args.notice_order)
+        except NoticeError as exc:
+            parser.error(str(exc))
+        if not fetched:
+            parser.error(f"나라장터에서 공고번호 {args.notice_no}-{str(args.notice_order).zfill(3)}를 찾지 못했습니다.")
+        notice = fetched
     from .crew import BidReviewCrew
-    print("실행 방식: " + ("규칙 기반 검사 (LLM·외부 API 호출 없음)" if args.mode == "offline" else "실제 CrewAI Task 실행 (2·3 병렬)"))
+    if args.mode == "offline":
+        description = "규칙 기반 검사 (LLM 호출 없음"
+        description += "; 공고번호 메타데이터는 나라장터 API 조회" if args.notice_no else "; 외부 API 호출 없음"
+        print("실행 방식: " + description + ")")
+    else:
+        print("실행 방식: 실제 CrewAI Task 실행 (2·3 병렬)")
 
     # 2. PDF를 하나씩 순차적으로 실행
     failed = 0

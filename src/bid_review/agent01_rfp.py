@@ -88,7 +88,9 @@ def classify_joint_clause(text: str) -> set[str]:
 
 
 JOINT_TERMS = ("공동수급", "공동이행", "공동도급", "공동계약")
-DATE_PATTERN = re.compile(r"(?:20\d{2}[./년\- ]+\d{1,2}[./월\- ]+\d{1,2}(?:일)?)(?:\s*(?:오전|오후)?\s*\d{1,2}:?\d{0,2})?")
+# 공고문 표에는 `2026년 2월 23일(월) 14:00`처럼 요일이 날짜와 시간 사이에
+# 끼는 형식이 흔하다. 요일을 허용해야 시간까지 한 후보로 보존할 수 있다.
+DATE_PATTERN = re.compile(r"(?:20\d{2}[./년\- ]+\d{1,2}[./월\- ]+\d{1,2}(?:일)?)(?:\s*\([월화수목금토일]\))?(?:\s*(?:오전|오후)?\s*\d{1,2}:?\d{0,2})?")
 
 
 @dataclass
@@ -415,7 +417,10 @@ class RFPExtractor:
     @staticmethod
     def _is_valid_candidate(field: str, candidate: RFPFieldCandidate) -> tuple[bool, str | None]:
         value = candidate.value
-        if value is None or candidate.source_page is None or not candidate.source_excerpt:
+        # 나라장터 API 값은 PDF 쪽 번호가 없지만, 공고번호로 조회한 공식
+        # 메타데이터와 API 필드명을 출처로 남긴다.
+        api_source = candidate.source_document == "g2b_api"
+        if value is None or (candidate.source_page is None and not api_source) or not candidate.source_excerpt:
             return False, candidate.invalid_reason or "근거 페이지 또는 원문 인용이 없는 값입니다."
         if isinstance(value, int):
             return (value >= 0, "금액이 유효하지 않습니다." if value < 0 else None)
@@ -576,7 +581,7 @@ class RFPExtractor:
         self, bucket: dict, page: PageText, line: str, source_document: str,
     ) -> None:
         """사업명·발주기관·수요기관·공고번호·기간·목적을 후보로 수집합니다."""
-        project = self._label_value(line, r"사\s*업\s*명|과\s*업\s*명|공\s*고\s*명|용\s*역\s*명|계\s*약\s*명")  # 수의계약 공고 "1. 계 약 명 :"
+        project = self._label_value(line, r"사\s*업\s*명|과\s*업\s*명|공\s*고\s*명|입\s*찰\s*명|용\s*역\s*명|계\s*약\s*명")  # 수의계약 공고 "1. 계 약 명 :"
         if project:
             self._add_field(bucket, "project_name", project, page, line, source_document)
         elif (page.page_type == "cover_page" and not re.search(r"제\s*안\s*요\s*청\s*서|목\s*차", line)  # 표지 "제 안 요 청 서"
@@ -584,6 +589,12 @@ class RFPExtractor:
             self._add_field(bucket, "project_name", line, page, line, source_document, labelled=False)
 
         entity = self._label_value(line, r"발\s*주\s*기\s*관|주\s*관\s*기\s*관|발\s*주\s*처")
+        # PDF 표는 콜론 없이 `주관기관 동덕여자대학교`처럼 한 칸으로 라벨과
+        # 값을 나누는 경우가 있다. 줄의 시작에 있는 라벨만 보완해 본문 문장을
+        # 기관명으로 오인하지 않는다.
+        if not entity:
+            plain_entity = re.match(r"^\s*(?:발\s*주\s*기\s*관|주\s*관\s*기\s*관|발\s*주\s*처)\s+(.+?)\s*$", line)
+            entity = _clean(plain_entity.group(1)) if plain_entity else None
         if entity:
             self._add_field(bucket, "procuring_entity", entity, page, line, source_document)
 
@@ -695,6 +706,57 @@ class RFPExtractor:
         for name, items in bucket.items():
             selected[name], reasons[name] = self._choose(name, items)
         return RFPBasicInfo(**selected), candidates, reasons
+
+    @staticmethod
+    def _official_notice_candidate(field: str, value: str | int, notice: dict) -> RFPFieldCandidate:
+        number = str(notice.get("bidNtceNo") or "").strip()
+        order = str(notice.get("bidNtceOrd") or "000").strip().zfill(3)
+        return RFPFieldCandidate(
+            value=value,
+            source_page=None,
+            source_excerpt=f"나라장터 API 단건 조회 · {number}-{order} · {field}: {value}",
+            confidence="high",
+            score=130,
+            source_document="g2b_api",
+            page_type=None,
+        )
+
+    def _apply_official_notice_metadata(
+        self, basic: RFPBasicInfo, candidates: RFPBasicInfoCandidates,
+        reasons: dict[str, str], supplied: dict | None,
+    ) -> None:
+        """사용자가 지정한 공고번호의 공식 API 메타데이터를 공고문 기본정보에 보완한다.
+
+        PDF에 나라장터 번호가 인쇄되지 않는 공고가 있으므로, API 값은 PDF 인용과
+        섞지 않고 `g2b_api` 출처로 보존한다. 공고명은 PDF 원문과의 불일치를
+        감추지 않기 위해 여기서 덮어쓰지 않는다.
+        """
+        record = (supplied or {}).get("notice") if isinstance(supplied, dict) else None
+        record = record if isinstance(record, dict) else supplied
+        if not isinstance(record, dict):
+            return
+        mappings: tuple[tuple[str, str, type], ...] = (
+            ("notice_number", "bidNtceNo", str),
+            ("procuring_entity", "ntceInsttNm", str),
+            ("demanding_entity", "dminsttNm", str),
+            ("bid_deadline", "bidClseDt", str),
+        )
+        for field, api_key, value_type in mappings:
+            raw = record.get(api_key)
+            if raw in (None, ""):
+                continue
+            try:
+                value = int(str(raw).replace(",", "")) if value_type is int else str(raw).strip()
+            except (TypeError, ValueError):
+                continue
+            if value in (None, ""):
+                continue
+            candidate = self._official_notice_candidate(field, value, record)
+            getattr(candidates, field).append(candidate)
+            # 공고번호로 명시적으로 조회한 API 메타데이터는 문서에 없는
+            # 기관·공고번호를 보완하는 공식 출처다.
+            setattr(basic, field, candidate)
+            reasons[field] = f"나라장터 API 단건 조회값({api_key})을 공식 메타데이터로 사용"
 
     def _quality_gate(self, basic: RFPBasicInfo, needs_ocr: bool, document_kind: str, requirements: tuple[list, list, list, list] | None = None) -> RFPQualityGate:
         """RFP와 공고문의 필수정보 검증 기준이 다른 점을 구분해 검사합니다."""
@@ -1136,6 +1198,8 @@ class RFPExtractor:
 
         # 2단계: 사업명·기관·날짜·예산 등 기본정보 확인
         basic, candidates, selection_reasons = self._basic_info(pages, document_kind)
+        if document_kind == "notice_pdf" and notice:
+            self._apply_official_notice_metadata(basic, candidates, selection_reasons, notice)
 
         # 3단계: 요구사항 추출·분류
         eligibility, staffing, submission, technical, unclassified, legacy, deliverables = self._analyze_requirements(
@@ -1291,21 +1355,23 @@ def merge_document_results(rfp: RFPAnalysisResult, notice: RFPAnalysisResult | N
             reason="공고문과 RFP의 공동도급 허용 여부가 다릅니다. 금지 조건을 우선 적용했으며 원문 확인이 필요합니다.",
         ))
 
-    # Official notice fields win only when their own document gate is valid.
+    # 공고문 전체 게이트가 일부 미확인이더라도, 페이지 근거 또는 공식 API
+    # 근거가 유효한 개별 필드는 버리지 않는다. 예를 들어 PDF에 공고번호가
+    # 없더라도 API가 확인한 공고번호·기관은 이후 대조에 필요하다.
+    for field in (
+        "notice_number", "procuring_entity", "demanding_entity", "proposal_submission_start",
+        "proposal_deadline", "bid_deadline", "joint_venture_deadline", "estimated_price_krw",
+    ):
+        candidate = getattr(notice.basic_info, field)
+        if field == "procuring_entity" and candidate.value is None:
+            candidate = notice.basic_info.demanding_entity
+        if RFPExtractor._is_valid_candidate(field, candidate)[0]:
+            setattr(merged.basic_info, field, candidate)
+            setattr(merged.basic_info_candidates, field, list(getattr(notice.basic_info_candidates, field)))
+            notice_reason = next((item.reason for item in notice.basic_info_selection_reasons if item.field == field), "공고문 우선값")
+            merged.basic_info_selection_reasons = [item for item in merged.basic_info_selection_reasons if item.field != field]
+            merged.basic_info_selection_reasons.append(FieldSelectionReason(field=field, reason=notice_reason))
     if notice.quality_gate.passed:
-        for field in (
-            "notice_number", "procuring_entity", "demanding_entity", "proposal_submission_start",
-            "proposal_deadline", "bid_deadline", "joint_venture_deadline", "estimated_price_krw",
-        ):
-            candidate = getattr(notice.basic_info, field)
-            if field == "procuring_entity" and candidate.value is None:
-                candidate = notice.basic_info.demanding_entity
-            if candidate.value is not None:
-                setattr(merged.basic_info, field, candidate)
-                setattr(merged.basic_info_candidates, field, list(getattr(notice.basic_info_candidates, field)))
-                notice_reason = next((item.reason for item in notice.basic_info_selection_reasons if item.field == field), "공고문 우선값")
-                merged.basic_info_selection_reasons = [item for item in merged.basic_info_selection_reasons if item.field != field]
-                merged.basic_info_selection_reasons.append(FieldSelectionReason(field=field, reason=notice_reason))
         if notice.basic_info.budget_krw.value is not None:
             merged.basic_info.budget_krw = notice.basic_info.budget_krw
             merged.basic_info_candidates.budget_krw = list(notice.basic_info_candidates.budget_krw)
@@ -1321,10 +1387,25 @@ def merge_document_results(rfp: RFPAnalysisResult, notice: RFPAnalysisResult | N
     merged.conflicts = conflicts
     merged.basic_info_selection_reasons.extend(vat_notes)
     integration_issues: list[RFPQualityIssue] = list(vat_issues)
-    if not rfp.quality_gate.passed:
-        integration_issues.extend(rfp.quality_gate.issues)
-    if not notice.quality_gate.passed:
-        integration_issues.extend(notice.quality_gate.issues)
+
+    def resolved_after_merge(field: str) -> bool:
+        if field == "procuring_entity":
+            return (RFPExtractor._is_valid_candidate(field, merged.basic_info.procuring_entity)[0]
+                    or RFPExtractor._is_valid_candidate("demanding_entity", merged.basic_info.demanding_entity)[0])
+        if field == "proposal_deadline":
+            return (RFPExtractor._is_valid_candidate(field, merged.basic_info.proposal_deadline)[0]
+                    or RFPExtractor._is_valid_candidate("bid_deadline", merged.basic_info.bid_deadline)[0])
+        if field == "bid_deadline":
+            return (RFPExtractor._is_valid_candidate(field, merged.basic_info.bid_deadline)[0]
+                    or RFPExtractor._is_valid_candidate("proposal_deadline", merged.basic_info.proposal_deadline)[0])
+        candidate = getattr(merged.basic_info, field, None)
+        return bool(candidate and RFPExtractor._is_valid_candidate(field, candidate)[0])
+
+    for gate in (rfp.quality_gate, notice.quality_gate):
+        for issue in gate.issues:
+            if issue.field in {"notice_number", "procuring_entity", "proposal_deadline", "bid_deadline"} and resolved_after_merge(issue.field):
+                continue
+            integration_issues.append(issue)
     integration_issues.extend(RFPQualityIssue(field=item.field, reason=item.reason) for item in conflicts)
     status = "passed" if not integration_issues else ("needs_ocr" if rfp.quality_gate.status == "needs_ocr" or notice.quality_gate.status == "needs_ocr" else "needs_manual_verification")
     merged.integration_quality_gate = RFPQualityGate(status=status, issues=integration_issues)
