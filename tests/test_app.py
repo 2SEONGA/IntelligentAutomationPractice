@@ -171,6 +171,7 @@ def test_core_review_pauses_and_resumes_saved_run() -> None:
     run_id = events(c, upload(c).json()["job_id"])[-1]["run_id"]
     staff = {"X-Role": "staff"}
     rfp = RFPAnalysisResult().model_dump(mode="json")
+    rfp["basic_info"]["procuring_entity"]["value"] = "테스트기관"  # 장기 메모리 조회 기준
     paused = {"thread_id": "web-x", "status": "paused", "interrupts": [{"id": "int-1", "value": {}}], "task_errors": [],
               "state": {"rfp": rfp, "verification": {"status": "human_review", "categories": {
                   "amount": {"claims": [{"field": "budget_krw", "status": "human_review"}]}}}, "notice_no": "R26BK01762350",
@@ -215,6 +216,19 @@ def test_core_review_pauses_and_resumes_saved_run() -> None:
         assert final["via_web"] and final["mode"] == "offline"
         audit = final["core_review_audit"]
         assert [h["action"] for h in audit["history"]] == ["analyze", "approve_and_run_t2"]
+        # 단계별 상태 기록(Time Travel): 저장된 thread_id로 checkpoint를 읽는다. 핵심정보 검토 전 실행에는 없다.
+        with patch.object(hitl_runtime, "state_timeline", return_value=[{"step": 0}]) as timeline:
+            history = c.get(f"/api/runs/{final_id}/state-history")
+            assert history.status_code == 200 and history.json() == {"thread_id": "web-x", "entries": [{"step": 0}]}
+            assert timeline.call_args.args == ("web-x",)
+            assert c.get(f"/api/runs/{run_id}/state-history").status_code == 404
+        # 장기 메모리(M52): 저장된 State의 수요기관으로 조회하고, 지금 실행(thread)의 메모는 뺀다.
+        with patch.object(hitl_runtime, "recall_memories", return_value=[{"note": "지난 검토"}]) as recall:
+            memory = c.get(f"/api/runs/{final_id}/review-memory")
+            assert memory.status_code == 200 and memory.json()["memories"] == [{"note": "지난 검토"}]
+            assert recall.call_args.kwargs == {"exclude_run": "web-x"}
+            assert memory.json()["scope"] == "같은 수요기관 · 테스트기관"
+            assert c.get(f"/api/runs/{run_id}/review-memory").json() == {"scope": None, "memories": []}, "검토 전 실행"
         # 이미 T2까지 끝난 실행은 다시 승인할 수 없다
         assert c.post(f"/api/runs/{final_id}/core-review", json={"action": "approve_and_run_t2", "reason": "다시"},
                       headers=staff).status_code == 409

@@ -1,0 +1,23 @@
+{
+  "bidNtceNo": "R26BK01845154",
+  "bidNtceOrd": "000",
+  "bidNtceNm": "2027년 칠곡군 영상정보 통합관제센터 시스템 및 CCTV 통합 유지보수 용역(재공고)",
+  "ntceInsttNm": "경상북도 칠곡군",
+  "dminsttNm": "경상북도 칠곡군",
+  "asignBdgtAmt": "672548000",
+  "presmptPrce": "611407273",
+  "bidClseDt": "",
+  "bidNtceDt": "2026-11-20 13:41:06",
+  "cntrctCnclsMthdNm": "제한경쟁",
+  "sucsfbidMthdNm": "협상에의한계약-협상에 의한 낙찰자 결정(SW사업)",
+  "pubPrcrmntLrgClsfcNm": "ICT 서비스",
+  "bidNtceDtlUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01845154&bidPbancOrd=000",
+  "notice_id": "R26BK01845154-000",
+  "rfp_attachment": {
+    "name": "2027 제안요청서.hwpx",
+    "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01845154&bidPbancOrd=000&fileType=&fileSeq=2&prcmBsneSeCd=03",
+    "sha256": "652983ad07b8de0f842b752c193c8d1b648fbcdb8e4eee742e7f2ff1e001ffc9"
+  },
+  "api_operation": "BidPublicInfoService02/getBidPblancListInfoAtchFileInfo02",
+  "retrieved_at": "2026-12-01T18:53:25+09:00"
+}

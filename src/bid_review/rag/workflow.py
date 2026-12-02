@@ -103,7 +103,7 @@ def _model_from_state(value: dict[str, Any], model):
     return model.model_validate(value)
 
 
-def create_bid_review_graph(checkpointer=None, *, workflow_mode: Literal["sequential", "parallel"] = "sequential",
+def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Literal["sequential", "parallel"] = "sequential",
                             market_mode: Literal["index", "live_awards"] = "index"):
     """Compile either the established sequential graph or a T2/T3 parallel comparison graph.
 
@@ -637,7 +637,7 @@ def create_bid_review_graph(checkpointer=None, *, workflow_mode: Literal["sequen
         "company_match": "analysis_fork" if workflow_mode == "parallel" else "t2_company_rag_retrieval",
         "reverify": "t15_verify", "end": END,
     })
-    return graph.compile(checkpointer=checkpointer)
+    return graph.compile(checkpointer=checkpointer, store=store)  # store: 담당자 검토 장기 메모리(M52)
 
 
 def run_bid_review(pdf_path: str | Path, company_path: str | Path | None = None,

@@ -1,0 +1,23 @@
+{
+  "bidNtceNo": "R26BK01574539",
+  "bidNtceOrd": "000",
+  "bidNtceNm": "AI 영상분석장치 구축 용역",
+  "ntceInsttNm": "대전교통공사",
+  "dminsttNm": "대전교통공사",
+  "asignBdgtAmt": "99778040",
+  "presmptPrce": "90707309",
+  "bidClseDt": "2026-06-23 17:00:00",
+  "bidNtceDt": "2026-06-12 10:51:55",
+  "cntrctCnclsMthdNm": "제한경쟁",
+  "sucsfbidMthdNm": "협상에의한계약-협상에 의한 낙찰자 결정(SW사업)",
+  "pubPrcrmntLrgClsfcNm": "ICT 서비스",
+  "bidNtceDtlUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01574539&bidPbancOrd=000",
+  "notice_id": "R26BK01574539-000",
+  "rfp_attachment": {
+    "name": "제안요청서.hwpx",
+    "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01574539&bidPbancOrd=000&fileType=&fileSeq=3&prcmBsneSeCd=03",
+    "sha256": "0cc968e4f189640ec1bacc28b863aa1ddd5263afe8fe52d47bef4dc291b8ecec"
+  },
+  "api_operation": "BidPublicInfoService02/getBidPblancListInfoAtchFileInfo02",
+  "retrieved_at": "2026-12-01T18:46:38+09:00"
+}

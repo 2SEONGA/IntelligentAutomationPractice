@@ -7,6 +7,8 @@ import PageLink from "../PageLink";
 import CapabilityTab from "./CapabilityTab";
 import { similarProjectTitle } from "../../market";
 import StatusBadge from "../StatusBadge";
+import StateHistory from "../StateHistory";
+import ReviewMemoryPanel from "../ReviewMemoryPanel";
 
 type Props = { run: RunDetail; role: Role; onChanged: () => void; onOpenRun?: (runId: string) => void };
 const LABELS: Record<string, string> = { amount: "금액", eligibility: "참가자격", schedule: "기간·일정" };
@@ -241,6 +243,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
         </div>
       ))}
 
+      {review?.hitl?.thread_id && <ReviewMemoryPanel key={`memory-${run.id}`} runId={run.id} />}
       {canEdit && awaitingReview && !budgetConfirmationRequired && reviewPanel}
       {audit && audit.history?.length > 0 && (
         <div className="panel stack" style={{ gap: 8 }}>
@@ -252,6 +255,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
           ))}
         </div>
       )}
+      {review?.hitl?.thread_id && <StateHistory key={`${run.id}-${audit?.history?.length ?? 0}`} runId={run.id} />}
     </div>
   );
 }

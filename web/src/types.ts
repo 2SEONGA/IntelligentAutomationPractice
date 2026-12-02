@@ -177,3 +177,31 @@ export type View =
 
 export const menuOf = (view: View): Menu =>
   view.view === "new" ? "notices" : view.view === "reviews" || view.view === "job" || view.view === "run" ? "review" : view.view;
+
+/** LangGraph checkpoint 한 개(get_state_history). completed: 이 checkpoint를 만든 노드. */
+export type StateHistoryEntry = {
+  step: number;
+  checkpoint_id: string;
+  at: string;
+  completed: string[];
+  next: string[];
+  paused: boolean;
+  verification_status: string | null;
+  decision: string | null;
+  added_keys: string[];
+  changed_keys: string[];
+};
+
+/** 장기 메모리(M52): 같은 수요기관의 다른 실행에서 남긴 담당자 검토. 참고용. */
+export type ReviewMemory = {
+  run_id: string;
+  at: string;
+  buyer: string;
+  project_name: string | null;
+  notice_no: string | null;
+  action: "approve" | "edit" | "reject";
+  note: string;
+  changed_fields: Record<string, unknown>;
+  confirmed_budget_krw: number | null;
+  issues: string[];
+};

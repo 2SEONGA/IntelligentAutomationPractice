@@ -1,0 +1,23 @@
+{
+  "bidNtceNo": "R26BK01595216",
+  "bidNtceOrd": "000",
+  "bidNtceNm": "2026년 상수도관망 DB수정 및 전산화 용역(협상에 의한 계약)(긴급)",
+  "ntceInsttNm": "충청북도 청주시",
+  "dminsttNm": "충청북도 청주시",
+  "asignBdgtAmt": "960000000",
+  "presmptPrce": "872727273",
+  "bidClseDt": "",
+  "bidNtceDt": "2026-06-22 15:00:17",
+  "cntrctCnclsMthdNm": "제한경쟁",
+  "sucsfbidMthdNm": "협상에의한계약-협상에 의한 낙찰자 결정(SW사업)",
+  "pubPrcrmntLrgClsfcNm": "ICT 서비스",
+  "bidNtceDtlUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01595216&bidPbancOrd=000",
+  "notice_id": "R26BK01595216-000",
+  "rfp_attachment": {
+    "name": "제안요청서[2026년 상수도관망 DB 수정 및 전산화 용역].hwpx",
+    "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01595216&bidPbancOrd=000&fileType=&fileSeq=3&prcmBsneSeCd=03",
+    "sha256": "66b2274b2cb89c4607da070afd7f34ccc0c475f55d200202de6391d5a2b5b063"
+  },
+  "api_operation": "BidPublicInfoService02/getBidPblancListInfoAtchFileInfo02",
+  "retrieved_at": "2026-12-01T18:46:37+09:00"
+}

@@ -22,7 +22,7 @@ from langgraph.graph import START, END, StateGraph
 from bid_review.models import RFPAnalysisResult, CapabilityMatchingResult
 from bid_review.project_scale import review_project_scale
 from bid_review.rag.hitl_review import pause_for_human_review, route_after_human_review
-from bid_review.rag.hitl_runtime import start_review, review_status, resume_review
+from bid_review.rag.hitl_runtime import start_review, review_status, resume_review, state_timeline, recall_memories
 from bid_review.rag.report_nodes import generate_t4_report
 from bid_review.rag.report_validation import validate_t4_report
 
@@ -62,10 +62,12 @@ def _event(state, node):
         handle.write(node + "\n")
 
 
-def build_test_graph(checkpointer):
+def build_test_graph(checkpointer, store=None):
     def t1(state):
         _event(state, "t1")
-        return {"rfp": RFPAnalysisResult().model_dump(mode="json"), "errors": []}
+        rfp = RFPAnalysisResult().model_dump(mode="json")
+        rfp["basic_info"]["procuring_entity"]["value"] = "테스트기관"  # 장기 메모리 namespace
+        return {"rfp": rfp, "errors": []}
 
     def verify(state):
         _event(state, "t15")
@@ -94,7 +96,7 @@ def build_test_graph(checkpointer):
     graph.add_edge("t3", "t4")
     graph.add_edge("t4", "validate")
     graph.add_edge("validate", END)
-    return graph.compile(checkpointer=checkpointer)
+    return graph.compile(checkpointer=checkpointer, store=store)
 
 
 class HITLTests(unittest.TestCase):
@@ -135,6 +137,55 @@ class HITLTests(unittest.TestCase):
         self.assertEqual(self.events(), ["t1", "t15", "t2", "t3"])
         self.assertIn("report", result["state"])
         self.assertEqual(result["state"]["review_history"][0]["action"], "approve")
+
+    def test_state_timeline_reads_checkpoints_in_order(self):
+        self.resume(self.start())
+        timeline = state_timeline("case1", db_path=self.db, graph_factory=build_test_graph)
+        steps = [entry["completed"] for entry in timeline]
+        self.assertEqual(steps[:3], [["입력"], ["t1"], ["t15"]])
+        paused = [entry for entry in timeline if entry["paused"]]
+        self.assertEqual(len(paused), 1)  # 담당자 검토 대기는 한 번
+        after = timeline[timeline.index(paused[0]) + 1]
+        self.assertEqual(after["completed"], ["담당자 검토"])
+        self.assertIn("review_history", after["changed_keys"] + after["added_keys"])
+        self.assertEqual(timeline[-1]["next"], [])
+        with self.assertRaises(ValueError):
+            state_timeline("none", db_path=self.db, graph_factory=build_test_graph)
+
+    def test_review_memory_crosses_threads_by_buyer(self):
+        """M52: 한 실행의 담당자 검토가 store에 남고, 같은 수요기관의 다른 실행에서 참고로 보인다."""
+        first = self.start("mem1")
+        self.assertEqual(first["interrupts"][0]["value"]["past_reviews"], [], "처음엔 기억 없음")
+        self.resume(first, note="금액은 별첨 표 기준으로 확인")
+        second = self.start("mem2")
+        past = second["interrupts"][0]["value"]["past_reviews"]
+        self.assertEqual(len(past), 1)
+        self.assertEqual((past[0]["run_id"], past[0]["buyer"], past[0]["action"], past[0]["note"]),
+                         ("mem1", "테스트기관", "approve", "금액은 별첨 표 기준으로 확인"))
+        self.assertEqual(past[0]["issues"], ["테스트용 검토"])
+        # 웹 화면용 조회: 같은 결과, 지금 실행(mem2) 메모는 빼고 보여준다
+        self.resume(second, "reject", note="반려")
+        self.assertEqual([m["run_id"] for m in recall_memories("테스트기관", exclude_run="mem2", db_path=self.db)], ["mem1"])
+        self.assertEqual([m["action"] for m in recall_memories("테스트기관", db_path=self.db)], ["reject", "approve"])
+        self.assertEqual(recall_memories("다른기관", db_path=self.db), [])
+        # 수요기관을 모르면(offline 업로드) RFP에서 읽은 공고번호로 묶는다
+        from bid_review.rag.review_memory import scope_of
+        self.assertEqual(scope_of({"case_identity": {"notice_no": "R26BK01762350"}}),
+                         ("notice:R26BK01762350", "같은 공고 · R26BK01762350"))
+        self.assertIsNone(scope_of({}))
+        # namespace에 쓸 수 없는 '.'이 든 기관명도 저장·조회된다. 저장 실패는 검토를 막지 않는다.
+        from langgraph.store.memory import InMemoryStore
+        from bid_review.rag import review_memory
+        store, dotted = InMemoryStore(), {"rfp": {"basic_info": {"procuring_entity": {"value": "(주)A.B"}}}, "run_id": "x"}
+        review_memory.remember(store, dotted, {"at": "t", "action": "approve", "note": "점", "changes": {}})
+        self.assertEqual([m["note"] for m in review_memory.recall(store, "(주)A.B")], ["점"])
+        class Broken:
+            def put(self, *args): raise RuntimeError("db down")
+            def search(self, *args, **kwargs): raise RuntimeError("db down")
+        review_memory.remember(Broken(), dotted, {"at": "t", "action": "approve", "note": "", "changes": {}})
+        self.assertEqual(review_memory.recall(Broken(), "(주)A.B"), [])
+        # 기억은 참고용: 두 번째 실행의 판정 흐름은 그대로(반려 → T2 미실행)
+        self.assertEqual(review_status("mem2", db_path=self.db, graph_factory=build_test_graph)["state"]["decision"], "human_rejected")
 
     def test_reject_does_not_run_t2_or_t4(self):
         result = self.resume(self.start(), "reject")

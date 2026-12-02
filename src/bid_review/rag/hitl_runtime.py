@@ -16,17 +16,19 @@ from typing import Any
 from uuid import uuid4
 
 from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.store.sqlite import SqliteStore
 from langgraph.types import Command
 
 from ..settings import PROJECT_ROOT
+from . import review_memory
 from .hitl_review import validate_review_response
 
 DEFAULT_DB = PROJECT_ROOT / "outputs/langgraph_checkpoints/reviews.sqlite3"
 
 
-def _factory(checkpointer):
+def _factory(checkpointer, store=None):
     from .workflow import create_bid_review_graph
-    return create_bid_review_graph(checkpointer=checkpointer)
+    return create_bid_review_graph(checkpointer=checkpointer, store=store)
 
 
 def _config(thread_id: str) -> dict[str, Any]:
@@ -71,13 +73,29 @@ def _exclusive(lock_file):
 
 
 @contextmanager
+def _memory_store(db_path: Path):
+    """thread를 넘어 남는 담당자 검토 메모리(M52). checkpoint DB 옆 별도 파일."""
+    with SqliteStore.from_conn_string(str(db_path.with_name("review_memory.sqlite3"))) as store:
+        store.setup()
+        yield store
+
+
+def recall_memories(scope, *, exclude_run=None, db_path=DEFAULT_DB) -> list[dict[str, Any]]:
+    """웹 화면용: 같은 범위(수요기관 또는 공고번호)의 과거 검토 메모(참고용). 그래프를 열지 않고 store만 읽는다."""
+    path = Path(db_path).expanduser().resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _memory_store(path) as store:
+        return review_memory.recall(store, scope, exclude_run=exclude_run)
+
+
+@contextmanager
 def _open(db_path, graph_factory):
     path = Path(db_path).expanduser().resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     # 이 실행기를 통한 동시 재개를 직렬화한다. 다른 thread의 오래된 응답도 별도로 검사한다.
     with path.with_suffix(path.suffix + ".lock").open("a+") as lock, _exclusive(lock):
-        with SqliteSaver.from_conn_string(str(path)) as saver:
-            yield graph_factory(saver)
+        with SqliteSaver.from_conn_string(str(path)) as saver, _memory_store(path) as store:
+            yield graph_factory(saver, store=store)
 
 
 def _snapshot(graph, thread_id: str) -> dict[str, Any]:
@@ -90,6 +108,44 @@ def _snapshot(graph, thread_id: str) -> dict[str, Any]:
     status = "paused" if interruptions else "failed" if errors else "incomplete" if snapshot.next else "completed"
     return {"thread_id": thread_id, "status": status, "next_nodes": list(snapshot.next),
             "interrupts": interruptions, "task_errors": errors, "state": dict(snapshot.values)}
+
+
+NODE_LABELS = {
+    "__start__": "입력", "t1_extract": "T1 RFP 추출", "g2b_notice_lookup": "나라장터 공고 조회",
+    "t15_verify": "T1.5 핵심정보 검증", "t15_route": "T1.5 다음 단계 결정", "targeted_retrieval": "T1.5 추가 근거 검색",
+    "t15_reverify": "T1.5 재검증", "t1_reanalyze": "T1 항목 재추출", "human_review": "담당자 검토",
+    "analysis_fork": "T2·T3 병렬 분기", "t2_company_rag_retrieval": "T2 회사자료 검색", "t2_company_match": "T2 회사 역량 분석",
+    "t3_similar_projects": "T3 유사 과거 사업", "t3_live_awards": "T3 낙찰 정보", "t23_evaluate": "T2·T3 평가",
+    "t4_report": "T4 보고서 작성", "t4_validate": "T4 보고서 검증",
+}
+
+
+def state_timeline(thread_id, *, db_path=DEFAULT_DB, graph_factory=_factory) -> list[dict[str, Any]]:
+    """M3 Time Travel: get_state_history로 저장된 checkpoint를 시간순으로 읽는다. 읽기 전용(재실행·분기 없음)."""
+    config = _config(thread_id)
+    with _open(db_path, graph_factory) as graph:
+        snapshots = list(graph.get_state_history(config))[::-1]  # 최신순으로 오므로 뒤집는다
+    if not snapshots:
+        raise ValueError("해당 thread_id의 저장된 실행이 없습니다.")
+    timeline, previous = [], None
+    for snap in snapshots:
+        if previous is not None:  # 이 checkpoint는 직전 checkpoint의 next 노드가 실행된 결과다
+            values, before = snap.values, previous.values
+            timeline.append({
+                "step": snap.metadata.get("step"),
+                "checkpoint_id": snap.config["configurable"]["checkpoint_id"],
+                "at": snap.created_at,
+                "completed": [NODE_LABELS.get(node, node) for node in previous.next],
+                "next": [NODE_LABELS.get(node, node) for node in snap.next],
+                "paused": any(task.interrupts for task in snap.tasks),
+                "verification_status": (values.get("verification") or {}).get("status"),
+                "decision": values.get("decision"),
+                "added_keys": sorted(set(values) - set(before)),
+                "changed_keys": sorted(key for key in set(values) & set(before) if values[key] != before[key]
+                                       and key != "execution_history"),
+            })
+        previous = snap
+    return timeline
 
 
 def start_review(pdf_path, *, company_path=None, notice_pdf_path=None, notice_no=None, notice_order="000",
