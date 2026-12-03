@@ -1,5 +1,6 @@
 # All thresholds and scoring values are operational settings, not code constants.
-minimum_project_amount_krw: 1000000000
+# 공고 선별·체크리스트의 기본 사업규모 기준과 동일하게 유지한다.
+minimum_project_amount_krw: 4000000000
 rfp:
   low_text_page_characters: 40
   # OCR(선택): pytesseract + tesseract(kor) 설치 시 동작, 없으면 기존 pypdf·pdfplumber만 사용.
