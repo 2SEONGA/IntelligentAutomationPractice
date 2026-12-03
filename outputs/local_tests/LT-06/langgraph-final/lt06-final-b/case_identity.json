@@ -1,0 +1,34 @@
+{
+  "run_id": "lt06-final-b",
+  "notice_no": "R26BK01859121",
+  "notice_order": "000",
+  "case_id": "R26BK01859121:000",
+  "rfp": {
+    "document_id": "f261f8f3eec0822c",
+    "sha256": "f261f8f3eec0822c87d5dde6ff9889d12b061f6dcfd2121f116984c450da3377",
+    "path": "/Users/jeondahyeon/Desktop/bid-review-project/data/test_cases/LT-06/(제안요청서) 본청 및 18개 시도청 112시스템 통합 유지관리 사업.pdf"
+  },
+  "notice_pdf": {
+    "document_id": "c7c57b5a6f6b5371",
+    "sha256": "c7c57b5a6f6b53713169dcd3275504b2bad6d47a558316213ea2ecd919d2539b",
+    "path": "/Users/jeondahyeon/Desktop/bid-review-project/data/test_cases/LT-06/(공고서)  06.pdf"
+  },
+  "company": null,
+  "input_notice_no": "R26BK01859121",
+  "extracted_notice_no": null,
+  "notice_pdf_number": "R26BK01859121",
+  "agency_notice_numbers": [],
+  "conflicts": [],
+  "status": "identified",
+  "api_notice_no": "R26BK01859121",
+  "api_notice_order": "000",
+  "attachment_version_comparison": {
+    "status": "byte_mismatch",
+    "attachment_name": "입찰공고서(긴급)(국가_협상_1468_일반(80억미만)_오프_설명회_정량(상생)정성(하도급)_공동_차등(3)).pdf",
+    "document_kind": "공고서(변환본)",
+    "source_url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01859121&bidPbancOrd=000&fileType=&fileSeq=4&prcmBsneSeCd=03",
+    "local_sha256": "c7c57b5a6f6b53713169dcd3275504b2bad6d47a558316213ea2ecd919d2539b",
+    "g2b_sha256": "8c0915150d93d94f1c368e8987a77009b5a35c0df84fa82fdf798d44b50672b3",
+    "checked_at": "2026-12-03T16:04:43+09:00"
+  }
+}

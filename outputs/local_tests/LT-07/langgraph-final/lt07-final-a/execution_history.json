@@ -1,0 +1,2165 @@
+[
+  {
+    "event_id": "4f5666912d144e7b8fb20cc050bb7264",
+    "sequence": 1,
+    "at": "2026-12-03T07:24:19+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t1_extract",
+    "duration_seconds": 37.681886,
+    "status": "completed",
+    "retrieval_round": 0,
+    "reanalysis_attempts": {},
+    "evidence_ids": []
+  },
+  {
+    "event_id": "0066da57dffe48fdb7a1ea3109e96d75",
+    "sequence": 2,
+    "at": "2026-12-03T07:24:20+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "g2b_notice_lookup",
+    "duration_seconds": 0.658023,
+    "status": "completed"
+  },
+  {
+    "event_id": "df20650ee56f4893a1ca41ba775f1e12",
+    "sequence": 3,
+    "at": "2026-12-03T07:24:22+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t15_verify",
+    "duration_seconds": 1.491003,
+    "status": "conflict",
+    "failure_reasons": [
+      "amount: retrieve_more — 후보 누락, VAT/범위 모호성 또는 문서 간 차이가 남았습니다.",
+      "eligibility: conflict — 구조 추출 범위: 명시적 자격 절을 탐지해 조건별 후보를 구조화했습니다. 자격 후보 309건을 검증하고 범위 밖 후보 41건을 분리했습니다. 이 표시는 문서 구간 추출 상태이며 자격 충족이나 법적 적합 판정이 아닙니다. 공동수급·예외의 적용 및 제출 증빙은 담당자 확인 대상으로 남깁니다.",
+      "schedule: conflict — 일정 후보 누락, 원문 근거, 충돌 또는 날짜 해석 확인이 남았습니다."
+    ]
+  },
+  {
+    "event_id": "c7f44ac8979145b9a97bd222c7a09a5c",
+    "sequence": 4,
+    "at": "2026-12-03T07:24:22+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t15_route",
+    "duration_seconds": 0.000542,
+    "status": "human_review",
+    "failure_reasons": [
+      "원문 충돌 또는 담당자 판단이 필요한 항목"
+    ],
+    "targets": [
+      {
+        "category": "eligibility",
+        "field": "condition_3"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_4"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_5"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_12"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_13"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_14"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_15"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_16"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_17"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_18"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_19"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_20"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_21"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_22"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_23"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_24"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_25"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_26"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_27"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_28"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_29"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_30"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_31"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_32"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_33"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_37"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_38"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_39"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_40"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_42"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_47"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_48"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_49"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_50"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_52"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_53"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_54"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_55"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_56"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_57"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_58"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_59"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_60"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_61"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_62"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_63"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_64"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_65"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_66"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_67"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_68"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_69"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_70"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_71"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_72"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_73"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_74"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_75"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_76"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_77"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_78"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_79"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_80"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_81"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_82"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_83"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_84"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_85"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_86"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_87"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_88"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_89"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_90"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_91"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_92"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_93"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_94"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_95"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_96"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_97"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_98"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_99"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_100"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_101"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_102"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_103"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_104"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_105"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_106"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_107"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_108"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_109"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_110"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_111"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_112"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_113"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_114"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_115"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_116"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_117"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_118"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_119"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_120"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_121"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_122"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_123"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_124"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_125"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_126"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_127"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_128"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_129"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_130"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_131"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_132"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_133"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_134"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_135"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_136"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_137"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_138"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_139"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_141"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_142"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_143"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_144"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_145"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_147"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_149"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_150"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_151"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_152"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_153"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_154"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_155"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_156"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_157"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_158"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_159"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_160"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_161"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_162"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_163"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_164"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_165"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_166"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_167"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_168"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_169"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_170"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_171"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_174"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_175"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_177"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_180"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_181"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_182"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_183"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_184"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_185"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_186"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_188"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_190"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_191"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_192"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_193"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_194"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_195"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_196"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_198"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_199"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_200"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_202"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_203"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_204"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_205"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_206"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_207"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_208"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_209"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_210"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_211"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_213"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_214"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_215"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_216"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_217"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_218"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_219"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_220"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_222"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_223"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_224"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_225"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_226"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_227"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_228"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_230"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_231"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_232"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_233"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_235"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_236"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_237"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_238"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_239"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_240"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_241"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_242"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_243"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_244"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_245"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_246"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_247"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_248"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_249"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_250"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_251"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_253"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_254"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_255"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_256"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_257"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_258"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_259"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_260"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_261"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_262"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_263"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_264"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_265"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_266"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_267"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_269"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_270"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_271"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_272"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_274"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_275"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_276"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_278"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_279"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_280"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_281"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_282"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_283"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_284"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_286"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_288"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_289"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_290"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_291"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_292"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_293"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_294"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_295"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_296"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_297"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_298"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_299"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_300"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_301"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_302"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_303"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_304"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_305"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_306"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_307"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_308"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_309"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_310"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_311"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_312"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_313"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_314"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_315"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_316"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_317"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_318"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_319"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_321"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_322"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_323"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_324"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_325"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_326"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_327"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_328"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_329"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_330"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_331"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_332"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_333"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_334"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_335"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_336"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_337"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_343"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_345"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_348"
+      },
+      {
+        "category": "eligibility",
+        "field": "g2b_license_limit"
+      },
+      {
+        "category": "eligibility",
+        "field": "g2b_joint_contract"
+      },
+      {
+        "category": "schedule",
+        "field": "contract_period"
+      },
+      {
+        "category": "schedule",
+        "field": "contract_period"
+      }
+    ]
+  },
+  {
+    "event_id": "832c981a33854343b39ce9b7fa446d31",
+    "sequence": 5,
+    "at": "2026-12-03T07:27:37+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "human_review",
+    "duration_seconds": 0.009373,
+    "status": "approve",
+    "reviewer": "로컬 테스트 담당자",
+    "correction_fields": [
+      "budget_krw"
+    ],
+    "review_note": "공고문 1쪽의 추정금액 및 기초금액 11,128,836,000원(VAT 포함)을 확인했습니다. 나라장터 API의 배정예산 11,128,836,000원과 일치합니다. 사업기간은 2027-01-01부터 2028-12-31까지 24개월로 확인했습니다. 자격·공동수급·세부 일정은 최종 보고서의 확인 필요 사항으로 유지합니다."
+  },
+  {
+    "event_id": "594cdb7c7056427b88272d2786ed6302",
+    "sequence": 6,
+    "at": "2026-12-03T07:27:37+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t2_company_rag_retrieval",
+    "duration_seconds": 0.001306,
+    "status": "completed",
+    "evidence_ids": []
+  },
+  {
+    "event_id": "cfb0cfecd10d4d25b9b059a8fcfdbc35",
+    "sequence": 7,
+    "at": "2026-12-03T07:27:37+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t2_company_match",
+    "duration_seconds": 0.018332,
+    "status": "human_approved_company_matching_complete"
+  },
+  {
+    "event_id": "3f9b1af119214dc1b96dc7cf1afa99b9",
+    "sequence": 8,
+    "at": "2026-12-03T07:27:50+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t3_similar_projects",
+    "duration_seconds": 13.225854,
+    "status": "found 5",
+    "evidence_ids": [
+      "R26BK01816444-000",
+      "R26BK01660388-000",
+      "R26BK01611908-000",
+      "R26BK01830982-000",
+      "R26BK01822200-000"
+    ]
+  },
+  {
+    "event_id": "ae1e3254a01348e197b5659c89b06237",
+    "sequence": 9,
+    "at": "2026-12-03T07:27:52+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t23_evaluate",
+    "duration_seconds": 1.932919,
+    "status": "needs_review",
+    "failure_reasons": [
+      "t2_source",
+      "t2_legal_entity",
+      "t2_match:TECH-001",
+      "t2_match:TECH-002",
+      "t2_match:TECH-003",
+      "t2_match:TECH-004",
+      "t2_match:TECH-005",
+      "t2_match:TECH-006",
+      "t2_match:TECH-007",
+      "t2_match:TECH-008",
+      "t2_match:TECH-009",
+      "t2_match:TECH-010",
+      "t2_match:TECH-011",
+      "t2_match:TECH-012",
+      "t2_match:TECH-013",
+      "t2_match:TECH-014",
+      "t2_match:TECH-015",
+      "t2_match:TECH-016",
+      "t2_match:TECH-017",
+      "t2_match:TECH-018",
+      "t2_match:MAR-009",
+      "t2_match:PMR-008",
+      "t2_match:TECH-019",
+      "t2_match:TECH-020",
+      "t2_match:TECH-021",
+      "t2_match:TECH-022",
+      "t2_match:TECH-023",
+      "t2_match:TECH-024",
+      "t2_match:TECH-025",
+      "t2_match:TECH-026",
+      "t2_match:TECH-027",
+      "t2_match:TECH-028",
+      "t2_match:TECH-029",
+      "t2_match:TECH-030",
+      "t2_match:TECH-031",
+      "t2_match:TECH-032",
+      "t2_match:TECH-033",
+      "t2_match:TECH-034",
+      "t2_match:TECH-035",
+      "t2_match:TECH-036",
+      "t2_match:TECH-037",
+      "t2_match:TECH-038",
+      "t2_match:TECH-039",
+      "t2_match:TECH-040",
+      "t2_match:TECH-041",
+      "t2_match:TECH-042",
+      "t2_match:MAR-004",
+      "t2_match:TECH-043",
+      "t2_match:TECH-044",
+      "t2_match:TECH-045",
+      "t2_match:TECH-046",
+      "t2_match:TECH-047",
+      "t2_match:TECH-048",
+      "t2_match:TECH-049",
+      "t2_match:TECH-050",
+      "t2_match:TECH-051",
+      "t2_match:TECH-052",
+      "t2_match:TECH-053",
+      "t2_match:TECH-054",
+      "t2_match:TECH-055",
+      "t2_match:TECH-056",
+      "t2_match:MAR-005",
+      "t2_match:TECH-057",
+      "t2_match:TECH-058",
+      "t2_match:TECH-059",
+      "t2_match:TECH-060",
+      "t2_match:TECH-061",
+      "t2_match:TECH-062",
+      "t2_match:TECH-063",
+      "t2_match:TECH-064",
+      "t2_match:TECH-065",
+      "t2_match:TECH-066",
+      "t2_match:TECH-067",
+      "t2_match:TECH-068",
+      "t2_match:TECH-069",
+      "t2_match:TECH-070",
+      "t2_match:TECH-071",
+      "t2_match:TECH-072",
+      "t2_match:TECH-073",
+      "t2_match:TECH-074",
+      "t2_match:TECH-075",
+      "t2_match:TECH-076",
+      "t2_match:TECH-077",
+      "t2_match:TECH-078",
+      "t2_match:TECH-079",
+      "t2_match:TECH-080",
+      "t2_match:TECH-081",
+      "t2_match:TECH-082",
+      "t2_match:TECH-083",
+      "t2_match:MAR-006",
+      "t2_match:MAR-008",
+      "t2_match:MAR-009",
+      "t2_match:MAR-011",
+      "t2_match:SER-001",
+      "t2_match:TECH-084",
+      "t2_match:TECH-085",
+      "t2_match:TECH-086",
+      "t2_match:TECH-087",
+      "t2_match:TECH-088",
+      "t2_match:TECH-089",
+      "t2_match:TECH-090",
+      "t2_match:TECH-091",
+      "t2_match:TECH-092",
+      "t2_match:TECH-093",
+      "t2_match:TECH-094",
+      "t2_match:TECH-095",
+      "t2_match:TECH-096",
+      "t2_match:QUR-003",
+      "t2_match:TECH-097",
+      "t2_match:QUR-004",
+      "t2_match:TECH-098",
+      "t2_match:TECH-099",
+      "t2_match:TECH-100",
+      "t2_match:TECH-101",
+      "t2_match:TECH-102",
+      "t2_match:TECH-103",
+      "t2_match:TECH-104",
+      "t2_match:TECH-105",
+      "t2_match:TECH-106",
+      "t2_match:TECH-107",
+      "t2_match:TECH-108",
+      "t2_match:COR-001",
+      "t2_match:TECH-109",
+      "t2_match:TECH-110",
+      "t2_match:COR-002",
+      "t2_match:TECH-111",
+      "t2_match:COR-004",
+      "t2_match:TECH-112",
+      "t2_match:TECH-113",
+      "t2_match:TECH-114",
+      "t2_match:TECH-115",
+      "t2_match:TECH-116",
+      "t2_match:PMR-003",
+      "t2_match:PMR-004",
+      "t2_match:PMR-006",
+      "t2_match:PMR-008",
+      "t2_match:PMR-010",
+      "t2_match:PMR-011",
+      "t2_match:PMR-012",
+      "t2_match:TECH-117",
+      "t2_match:TECH-118",
+      "t2_match:TECH-119",
+      "t2_match:TECH-120",
+      "t2_match:TECH-121",
+      "t2_match:TECH-122",
+      "t2_match:TECH-123",
+      "t2_match:TECH-124",
+      "t2_match:TECH-125",
+      "t2_match:TECH-126",
+      "t2_match:TECH-127",
+      "t2_match:TECH-128",
+      "t2_match:PMR-013",
+      "t2_match:PSR-002",
+      "t2_match:TECH-129",
+      "t2_match:TECH-130",
+      "t2_match:TECH-131",
+      "t2_match:TECH-132",
+      "t2_match:TECH-133",
+      "t2_match:TECH-134",
+      "t2_match:TECH-135",
+      "t2_match:TECH-136",
+      "t2_match:TECH-137",
+      "t2_match:TECH-138",
+      "t2_match:TECH-139",
+      "t2_match:TECH-140",
+      "t2_match:TECH-141",
+      "t2_match:TECH-142",
+      "t2_match:TECH-143",
+      "t2_match:TECH-144",
+      "t2_match:TECH-145",
+      "t2_match:TECH-146",
+      "t2_match:TECH-147",
+      "t2_match:TECH-148",
+      "t2_match:TECH-149",
+      "t2_match:TECH-150",
+      "t2_match:TECH-151",
+      "t2_match:TECH-152",
+      "t2_match:TECH-153",
+      "t2_match:TECH-154",
+      "t2_match:TECH-155",
+      "t2_match:TECH-156",
+      "t2_match:TECH-157",
+      "t2_match:TECH-158",
+      "t2_match:TECH-159",
+      "t2_match:TECH-160",
+      "t2_match:TECH-161",
+      "t2_match:TECH-162",
+      "t2_match:TECH-163",
+      "t2_match:TECH-164",
+      "t2_match:TECH-165",
+      "t2_match:TECH-166",
+      "t2_match:TECH-167",
+      "t2_match:TECH-168",
+      "t2_match:TECH-169",
+      "t2_match:TECH-170",
+      "t2_match:TECH-171",
+      "t2_match:TECH-172",
+      "t2_match:TECH-173",
+      "t2_match:TECH-174",
+      "t2_match:TECH-175",
+      "t2_match:TECH-176",
+      "t2_match:TECH-177",
+      "t2_match:TECH-178",
+      "t2_match:TECH-179",
+      "t2_match:TECH-180",
+      "t2_match:TECH-181",
+      "t2_match:TECH-182",
+      "t2_match:TECH-183",
+      "t2_match:TECH-184",
+      "t2_match:TECH-185",
+      "t2_match:TECH-186",
+      "t2_match:TECH-187",
+      "t2_match:TECH-188",
+      "t2_match:TECH-189",
+      "t2_match:TECH-190",
+      "t2_match:TECH-191",
+      "t2_match:TECH-192",
+      "t2_match:TECH-193",
+      "t2_match:TECH-194",
+      "t2_match:TECH-195",
+      "t2_match:TECH-196",
+      "t2_match:TECH-197",
+      "t2_match:TECH-198",
+      "t2_match:TECH-199",
+      "t2_match:TECH-200",
+      "t2_match:TECH-201",
+      "t2_match:TECH-202",
+      "t2_match:TECH-203",
+      "t2_match:TECH-204",
+      "t2_match:TECH-205",
+      "t2_match:TECH-206",
+      "t2_match:TECH-207",
+      "t2_match:TECH-208",
+      "t2_match:TECH-209",
+      "t2_match:TECH-210",
+      "t2_match:TECH-211",
+      "t2_match:TECH-212",
+      "t2_match:TECH-213",
+      "t2_match:TECH-214",
+      "t2_match:TECH-215",
+      "t2_match:TECH-216",
+      "t2_match:TECH-217",
+      "t2_match:TECH-218",
+      "t2_match:TECH-219",
+      "t2_match:TECH-220",
+      "t2_match:TECH-221",
+      "t2_match:TECH-222",
+      "t2_match:TECH-223",
+      "t2_match:TECH-224",
+      "t2_match:TECH-225",
+      "t2_match:TECH-226",
+      "t2_match:TECH-227",
+      "t2_match:TECH-228",
+      "t2_match:TECH-229",
+      "t2_match:TECH-230",
+      "t2_match:TECH-231",
+      "t2_match:TECH-232",
+      "t2_match:TECH-233",
+      "t2_match:TECH-234",
+      "t2_match:TECH-235",
+      "t2_match:TECH-236",
+      "t2_match:TECH-237",
+      "t2_match:TECH-238",
+      "t2_match:TECH-239",
+      "t2_match:TECH-240",
+      "t2_match:TECH-241",
+      "t2_match:TECH-242",
+      "t2_match:TECH-243",
+      "t2_match:TECH-244",
+      "t2_match:TECH-245",
+      "t2_match:TECH-246",
+      "t2_match:TECH-247",
+      "t2_match:TECH-248",
+      "t2_match:TECH-249",
+      "t2_match:TECH-250",
+      "t2_match:TECH-251",
+      "t2_match:TECH-252",
+      "t2_match:TECH-253",
+      "t2_match:TECH-254",
+      "t2_match:TECH-255",
+      "t2_match:TECH-256",
+      "t2_match:TECH-257",
+      "t2_match:TECH-258",
+      "t2_match:TECH-259",
+      "t2_match:TECH-260",
+      "t2_match:TECH-261",
+      "t2_match:TECH-262",
+      "t2_match:TECH-263",
+      "t2_match:TECH-264",
+      "t2_match:TECH-265",
+      "t2_match:TECH-266",
+      "t2_match:TECH-267",
+      "t2_match:TECH-268",
+      "t2_match:TECH-269",
+      "t2_match:TECH-270",
+      "t2_match:TECH-271",
+      "t2_match:TECH-272",
+      "t2_match:TECH-273",
+      "t2_match:TECH-274",
+      "t2_match:TECH-275",
+      "t2_match:TECH-276",
+      "t2_match:TECH-277",
+      "t2_match:TECH-278",
+      "t2_match:TECH-279",
+      "t2_match:TECH-280",
+      "t2_match:TECH-281",
+      "t2_match:TECH-282",
+      "t2_match:TECH-283",
+      "t2_match:TECH-284",
+      "t2_match:TECH-285",
+      "t2_match:TECH-286",
+      "t2_match:TECH-287",
+      "t2_match:TECH-288",
+      "t2_match:TECH-289",
+      "t2_match:TECH-290",
+      "t2_match:TECH-291",
+      "t2_match:TECH-292",
+      "t2_match:TECH-293",
+      "t2_match:TECH-294",
+      "t2_match:TECH-295",
+      "t2_match:TECH-296",
+      "t2_match:STAFF-001",
+      "t2_match:STAFF-002",
+      "t2_match:STAFF-003",
+      "t2_match:STAFF-004",
+      "t2_match:STAFF-005",
+      "t2_match:STAFF-006",
+      "t2_match:STAFF-007",
+      "t2_match:STAFF-008",
+      "t2_match:STAFF-009",
+      "t2_match:STAFF-010",
+      "t2_match:STAFF-011",
+      "t2_match:STAFF-012",
+      "t2_match:STAFF-013",
+      "t2_match:STAFF-014",
+      "t2_match:STAFF-015",
+      "t2_match:STAFF-016",
+      "t2_match:STAFF-017",
+      "t2_match:STAFF-018",
+      "t2_match:STAFF-019",
+      "t2_match:STAFF-020",
+      "t2_match:STAFF-021",
+      "t2_match:STAFF-022",
+      "t2_match:STAFF-023",
+      "t2_match:STAFF-024",
+      "t2_match:STAFF-025",
+      "t2_match:STAFF-026",
+      "t2_match:STAFF-027",
+      "t2_match:STAFF-028",
+      "t2_match:STAFF-029",
+      "t2_match:STAFF-030",
+      "t2_match:STAFF-031",
+      "t2_match:STAFF-032",
+      "t2_match:STAFF-033",
+      "t2_match:STAFF-034",
+      "t2_match:STAFF-035",
+      "t2_match:STAFF-036",
+      "t2_match:STAFF-037",
+      "t2_match:STAFF-038",
+      "t2_match:STAFF-039",
+      "t2_match:STAFF-040",
+      "t2_match:STAFF-041",
+      "t2_match:STAFF-042",
+      "t2_match:STAFF-043",
+      "t2_match:STAFF-044",
+      "t2_match:STAFF-045",
+      "t2_match:STAFF-046",
+      "t2_match:STAFF-047",
+      "t2_match:STAFF-048",
+      "t2_match:STAFF-049",
+      "t2_match:ELIG-001",
+      "t2_match:ELIG-002",
+      "t2_match:ELIG-003",
+      "t2_match:ELIG-004",
+      "t2_match:ELIG-005",
+      "t2_match:ELIG-006",
+      "t2_match:ELIG-007",
+      "t2_match:ELIG-008",
+      "t2_match:ELIG-009",
+      "t2_match:ELIG-010",
+      "t2_match:ELIG-011",
+      "t2_match:ELIG-012",
+      "t2_match:ELIG-013",
+      "t2_match:ELIG-014",
+      "t2_match:ELIG-015",
+      "t2_match:ELIG-016",
+      "t2_match:ELIG-017",
+      "t2_match:ELIG-018",
+      "t2_match:ELIG-019",
+      "t2_match:ELIG-020",
+      "t2_match:ELIG-021",
+      "t2_match:ELIG-022",
+      "t2_match:ELIG-023",
+      "t2_match:ELIG-024",
+      "t2_match:ELIG-025",
+      "t2_match:ELIG-026",
+      "t2_match:ELIG-027",
+      "t2_match:ELIG-028",
+      "t2_match:ELIG-029",
+      "t2_match:ELIG-030",
+      "t2_match:ELIG-031",
+      "t2_match:ELIG-032",
+      "t2_match:ELIG-033",
+      "t2_match:ELIG-034",
+      "t2_match:ELIG-035",
+      "t2_match:ELIG-036",
+      "t2_match:ELIG-037",
+      "t2_match:ELIG-038",
+      "t2_match:ELIG-039",
+      "t2_match:ELIG-040",
+      "t2_match:ELIG-041",
+      "t2_match:ELIG-042",
+      "t2_match:ELIG-043",
+      "t2_match:ELIG-044",
+      "t2_match:ELIG-045",
+      "t2_match:ELIG-046",
+      "t2_match:ELIG-047",
+      "t2_match:ELIG-048",
+      "t2_match:ELIG-049",
+      "t2_match:ELIG-050",
+      "t2_match:ELIG-051",
+      "t2_match:ELIG-052",
+      "t2_match:ELIG-053",
+      "t2_match:ELIG-054",
+      "t2_match:ELIG-055",
+      "t2_match:ELIG-056",
+      "t2_match:ELIG-057",
+      "t2_match:ELIG-058",
+      "t2_match:ELIG-059",
+      "t2_match:ELIG-060",
+      "t2_match:ELIG-061",
+      "t2_match:ELIG-062",
+      "t2_match:ELIG-063",
+      "t2_match:ELIG-064",
+      "t2_match:ELIG-065",
+      "t2_match:ELIG-066",
+      "t2_match:ELIG-067",
+      "t2_match:ELIG-068",
+      "t2_match:ELIG-069",
+      "t2_match:ELIG-070",
+      "t2_match:ELIG-071",
+      "t2_match:ELIG-072",
+      "t2_match:ELIG-073",
+      "t2_match:ELIG-074",
+      "t2_match:ELIG-075",
+      "t2_match:ELIG-076",
+      "t2_match:ELIG-077",
+      "t2_match:ELIG-078",
+      "t2_match:ELIG-079",
+      "t2_match:ELIG-080",
+      "t2_match:ELIG-081",
+      "t2_match:ELIG-082",
+      "t2_match:ELIG-083",
+      "t2_match:ELIG-084",
+      "t2_match:ELIG-085",
+      "t2_match:ELIG-086",
+      "t2_match:ELIG-087",
+      "t2_match:ELIG-088",
+      "t2_match:ELIG-089",
+      "t2_match:ELIG-090",
+      "t2_match:ELIG-091",
+      "t2_match:ELIG-092",
+      "t2_match:ELIG-093",
+      "t2_match:ELIG-094",
+      "t2_match:ELIG-095",
+      "t2_match:ELIG-096",
+      "t2_match:ELIG-097",
+      "t2_match:ELIG-098",
+      "t2_match:ELIG-099",
+      "t2_match:ELIG-100",
+      "t2_match:ELIG-101",
+      "t2_match:ELIG-102",
+      "t2_match:ELIG-103",
+      "t2_match:ELIG-104",
+      "t2_match:ELIG-105",
+      "t2_match:ELIG-106",
+      "t2_match:ELIG-107",
+      "t2_match:ELIG-108",
+      "t2_match:ELIG-109",
+      "t2_match:ELIG-110",
+      "t2_match:ELIG-111",
+      "t2_match:ELIG-112",
+      "t2_match:ELIG-113",
+      "t2_match:ELIG-114",
+      "t2_match:ELIG-115",
+      "t2_match:ELIG-116",
+      "t2_match:ELIG-117",
+      "t2_match:ELIG-118",
+      "t2_match:ELIG-119",
+      "t2_match:ELIG-120",
+      "t2_match:ELIG-121",
+      "t2_match:ELIG-122",
+      "t2_match:ELIG-123",
+      "t2_match:ELIG-124",
+      "t2_match:ELIG-125",
+      "t2_match:ELIG-126",
+      "t2_match:ELIG-127",
+      "t2_match:ELIG-128",
+      "t2_match:ELIG-129",
+      "t2_match:ELIG-130",
+      "t2_match:ELIG-131",
+      "t2_match:ELIG-132",
+      "t2_match:ELIG-133",
+      "t2_match:ELIG-134",
+      "t2_match:ELIG-135",
+      "t2_match:ELIG-136",
+      "t2_match:ELIG-137",
+      "t2_match:ELIG-138",
+      "t2_match:ELIG-139",
+      "t2_match:ELIG-140",
+      "t2_match:ELIG-141",
+      "t2_match:ELIG-142",
+      "t2_match:ELIG-143",
+      "t2_match:ELIG-144",
+      "t2_match:ELIG-145",
+      "t2_match:ELIG-146",
+      "t2_match:ELIG-147",
+      "t2_match:ELIG-148",
+      "t2_match:ELIG-149",
+      "t2_match:ELIG-150",
+      "t2_match:ELIG-151",
+      "t2_match:ELIG-152",
+      "t2_match:ELIG-153",
+      "t2_match:ELIG-154",
+      "t2_match:ELIG-155",
+      "t2_match:ELIG-156",
+      "t2_match:ELIG-157",
+      "t2_match:ELIG-158",
+      "t2_match:ELIG-159",
+      "t2_match:ELIG-160",
+      "t2_match:ELIG-161",
+      "t2_match:ELIG-162",
+      "t2_match:ELIG-163",
+      "t2_match:ELIG-164",
+      "t2_match:ELIG-165",
+      "t2_match:ELIG-166",
+      "t2_match:ELIG-167",
+      "t2_match:ELIG-168",
+      "t2_match:ELIG-169",
+      "t2_match:ELIG-170",
+      "t2_match:ELIG-171",
+      "t2_match:ELIG-172",
+      "t2_match:ELIG-173",
+      "t2_match:ELIG-174",
+      "t2_match:ELIG-175",
+      "t2_match:ELIG-176",
+      "t2_match:ELIG-177",
+      "t2_match:ELIG-178",
+      "t2_match:ELIG-179",
+      "t2_match:ELIG-180",
+      "t2_match:ELIG-181",
+      "t2_match:ELIG-182",
+      "t2_match:ELIG-183",
+      "t2_match:ELIG-184",
+      "t2_match:ELIG-185",
+      "t2_match:ELIG-186",
+      "t2_match:ELIG-187",
+      "t2_match:ELIG-188",
+      "t2_match:ELIG-189",
+      "t2_match:ELIG-190",
+      "t2_match:ELIG-191",
+      "t2_match:ELIG-192",
+      "t2_match:ELIG-193",
+      "t2_match:ELIG-194",
+      "t2_match:ELIG-195",
+      "t2_match:ELIG-196",
+      "t2_match:ELIG-197",
+      "t2_match:ELIG-198",
+      "t2_match:ELIG-199",
+      "t2_match:ELIG-200",
+      "t2_match:ELIG-201",
+      "t2_match:ELIG-202",
+      "t2_match:ELIG-203",
+      "t2_match:ELIG-204",
+      "t2_match:ELIG-205",
+      "t2_match:ELIG-206",
+      "t2_match:ELIG-207",
+      "t2_match:ELIG-208",
+      "t2_match:ELIG-209",
+      "t2_match:ELIG-210",
+      "t2_match:ELIG-211",
+      "t2_match:ELIG-212",
+      "t2_match:ELIG-213",
+      "t2_match:ELIG-214",
+      "t2_match:ELIG-215",
+      "t2_match:ELIG-216",
+      "t2_match:ELIG-217",
+      "t2_match:ELIG-218",
+      "t2_match:ELIG-219",
+      "t2_match:ELIG-220",
+      "t2_match:ELIG-221",
+      "t2_match:ELIG-222",
+      "t2_match:ELIG-223",
+      "t2_match:ELIG-224",
+      "t2_match:ELIG-225",
+      "t2_match:ELIG-226",
+      "t2_match:ELIG-227",
+      "t2_match:ELIG-228",
+      "t2_match:ELIG-229",
+      "t2_match:ELIG-230",
+      "t2_match:ELIG-231",
+      "t2_match:ELIG-232",
+      "t2_match:ELIG-233",
+      "t2_match:ELIG-234",
+      "t2_match:ELIG-235",
+      "t2_match:ELIG-236",
+      "t2_match:ELIG-237",
+      "t2_match:ELIG-238",
+      "t2_match:ELIG-239",
+      "t2_match:ELIG-240",
+      "t2_match:ELIG-241",
+      "t2_match:ELIG-242",
+      "t2_match:ELIG-243",
+      "t2_match:ELIG-244",
+      "t2_match:ELIG-245",
+      "t2_match:ELIG-246",
+      "t2_match:ELIG-247",
+      "t2_match:ELIG-248",
+      "t2_match:ELIG-249",
+      "t2_match:ELIG-250",
+      "t2_match:ELIG-251",
+      "t2_match:ELIG-252",
+      "t2_match:ELIG-253",
+      "t2_match:ELIG-254",
+      "t2_match:ELIG-255",
+      "t2_match:ELIG-256",
+      "t2_match:ELIG-257",
+      "t2_match:ELIG-258",
+      "t2_match:ELIG-259",
+      "t2_match:ELIG-260",
+      "t2_match:ELIG-261",
+      "t2_match:ELIG-262",
+      "t2_match:ELIG-263",
+      "t2_match:ELIG-264",
+      "t2_match:ELIG-265",
+      "t2_match:ELIG-266",
+      "t2_match:ELIG-267",
+      "t2_match:ELIG-268",
+      "t2_match:ELIG-269",
+      "t2_match:ELIG-270",
+      "t2_match:ELIG-271",
+      "t2_match:ELIG-272",
+      "t2_match:ELIG-273",
+      "t2_match:ELIG-274",
+      "t2_match:ELIG-275",
+      "t2_match:ELIG-276",
+      "t2_match:ELIG-277",
+      "t2_match:ELIG-278",
+      "t2_match:ELIG-279",
+      "t2_match:ELIG-280",
+      "t2_match:ELIG-281",
+      "t2_match:ELIG-282",
+      "t2_match:ELIG-283",
+      "t2_match:ELIG-284",
+      "t2_match:ELIG-285",
+      "t2_match:ELIG-286",
+      "t2_match:ELIG-287",
+      "t2_match:ELIG-288",
+      "t2_match:ELIG-289",
+      "t2_match:ELIG-290",
+      "t2_match:ELIG-291",
+      "t2_match:ELIG-292",
+      "t2_match:ELIG-293",
+      "t2_match:ELIG-294",
+      "t2_match:ELIG-295",
+      "t2_match:ELIG-296",
+      "t2_match:ELIG-297",
+      "t2_match:ELIG-298",
+      "t2_match:ELIG-299",
+      "t2_match:ELIG-300",
+      "t2_match:ELIG-301",
+      "t2_match:ELIG-302",
+      "t2_match:ELIG-303",
+      "t2_match:ELIG-304",
+      "t2_match:ELIG-305",
+      "t2_match:ELIG-306",
+      "t2_match:ELIG-307",
+      "t2_match:ELIG-308",
+      "t2_match:ELIG-309",
+      "t2_match:ELIG-310",
+      "t2_match:ELIG-311",
+      "t2_match:ELIG-312",
+      "t2_match:ELIG-313",
+      "t2_match:ELIG-314",
+      "t2_match:ELIG-315",
+      "t2_match:ELIG-316",
+      "t2_match:ELIG-317",
+      "t2_match:ELIG-318",
+      "t2_match:ELIG-319",
+      "t2_match:ELIG-320",
+      "t2_match:ELIG-321",
+      "t2_match:ELIG-322",
+      "t2_match:ELIG-323",
+      "t2_match:ELIG-324",
+      "t2_match:ELIG-325",
+      "t2_match:ELIG-326",
+      "t2_match:ELIG-327",
+      "t2_match:ELIG-328",
+      "t2_match:ELIG-329",
+      "t2_match:ELIG-330",
+      "t2_match:ELIG-331",
+      "t2_match:ELIG-332",
+      "t2_match:ELIG-333",
+      "t2_match:ELIG-334",
+      "t2_match:ELIG-335",
+      "t2_match:ELIG-336",
+      "t2_match:ELIG-337",
+      "t2_match:ELIG-338",
+      "t2_match:ELIG-339",
+      "t2_match:ELIG-340",
+      "t2_match:ELIG-341",
+      "t2_match:ELIG-342",
+      "t2_match:ELIG-343",
+      "t2_match:ELIG-344",
+      "t2_match:ELIG-345",
+      "t2_match:ELIG-346",
+      "t2_match:ELIG-347",
+      "t2_match:ELIG-348",
+      "t2_match:STAFF-001",
+      "t2_match:STAFF-002",
+      "t2_match:STAFF-003",
+      "t2_match:STAFF-004",
+      "t2_match:STAFF-005",
+      "t2_match:STAFF-006",
+      "t2_match:STAFF-007",
+      "t2_match:STAFF-008",
+      "t2_match:STAFF-009",
+      "t2_match:STAFF-010",
+      "t2_match:STAFF-011",
+      "t2_match:STAFF-012",
+      "t2_match:STAFF-013",
+      "t2_match:STAFF-014",
+      "t2_match:STAFF-015",
+      "t2_match:STAFF-016",
+      "t2_match:STAFF-017",
+      "t2_match:STAFF-018",
+      "t2_match:STAFF-019",
+      "t2_match:STAFF-020",
+      "t2_match:STAFF-021",
+      "t2_match:STAFF-022",
+      "t2_match:STAFF-023",
+      "t2_match:STAFF-024",
+      "t2_match:STAFF-025",
+      "t2_match:STAFF-026",
+      "t2_match:STAFF-027",
+      "t2_match:STAFF-028",
+      "t2_match:STAFF-029",
+      "t2_match:STAFF-030",
+      "t2_match:STAFF-031",
+      "t2_match:STAFF-032",
+      "t2_match:STAFF-033",
+      "t2_match:STAFF-034",
+      "t2_match:STAFF-035",
+      "t2_match:STAFF-036",
+      "t2_match:STAFF-037",
+      "t2_match:STAFF-038",
+      "t2_match:STAFF-039",
+      "t2_match:STAFF-040",
+      "t2_match:STAFF-041",
+      "t2_match:STAFF-042",
+      "t2_match:STAFF-043",
+      "t2_match:STAFF-044",
+      "t2_match:STAFF-045",
+      "t2_match:STAFF-046",
+      "t2_match:STAFF-047",
+      "t2_match:STAFF-048",
+      "t2_match:STAFF-049",
+      "t2_limitations"
+    ]
+  },
+  {
+    "event_id": "919c2248ca534b96988acd1602d1a7ac",
+    "sequence": 10,
+    "at": "2026-12-03T07:27:52+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t4_report",
+    "duration_seconds": 0.009565,
+    "status": "generated_pending_validation"
+  },
+  {
+    "event_id": "4455c0376fe240ee86903cbdeb3ed84c",
+    "sequence": 11,
+    "at": "2026-12-03T07:27:52+00:00",
+    "run_id": "lt07-final-a",
+    "case_id": "R26BK01863152:000",
+    "document_id": "7170341d046663f8",
+    "document_sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "company_sha256": null,
+    "node": "t4_validate",
+    "duration_seconds": 0.003638,
+    "status": "needs_review",
+    "failure_reasons": [
+      "agent23_evidence",
+      "budget_evidence",
+      "market_evidence",
+      "t15_gate",
+      "company_evidence",
+      "company_matches"
+    ]
+  }
+]

@@ -1,0 +1,331 @@
+[
+  {
+    "event_id": "60ed78a4374644e7a80a9790945b3560",
+    "sequence": 1,
+    "at": "2026-12-03T07:01:24+00:00",
+    "run_id": "lt06-final-a",
+    "case_id": "R26BK01859121:000",
+    "document_id": "f261f8f3eec0822c",
+    "document_sha256": "f261f8f3eec0822c87d5dde6ff9889d12b061f6dcfd2121f116984c450da3377",
+    "company_sha256": null,
+    "node": "t1_extract",
+    "duration_seconds": 44.483903,
+    "status": "completed",
+    "retrieval_round": 0,
+    "reanalysis_attempts": {},
+    "evidence_ids": []
+  },
+  {
+    "event_id": "13af923b806245d88ee529a66291d7c2",
+    "sequence": 2,
+    "at": "2026-12-03T07:01:24+00:00",
+    "run_id": "lt06-final-a",
+    "case_id": "R26BK01859121:000",
+    "document_id": "f261f8f3eec0822c",
+    "document_sha256": "f261f8f3eec0822c87d5dde6ff9889d12b061f6dcfd2121f116984c450da3377",
+    "company_sha256": null,
+    "node": "g2b_notice_lookup",
+    "duration_seconds": 0.006357,
+    "status": "completed"
+  },
+  {
+    "event_id": "dd9c836c918b457c9d0c3cdbfac5e29f",
+    "sequence": 3,
+    "at": "2026-12-03T07:01:25+00:00",
+    "run_id": "lt06-final-a",
+    "case_id": "R26BK01859121:000",
+    "document_id": "f261f8f3eec0822c",
+    "document_sha256": "f261f8f3eec0822c87d5dde6ff9889d12b061f6dcfd2121f116984c450da3377",
+    "company_sha256": null,
+    "node": "t15_verify",
+    "duration_seconds": 0.476565,
+    "status": "conflict",
+    "failure_reasons": [
+      "amount: human_review — 후보 누락, VAT/범위 모호성 또는 문서 간 차이가 남았습니다.",
+      "eligibility: human_review — 구조 추출 범위: 명시적 자격 절을 탐지해 조건별 후보를 구조화했습니다. 자격 후보 65건을 검증하고 범위 밖 후보 7건을 분리했습니다. 이 표시는 문서 구간 추출 상태이며 자격 충족이나 법적 적합 판정이 아닙니다. 공동수급·예외의 적용 및 제출 증빙은 담당자 확인 대상으로 남깁니다.",
+      "schedule: conflict — 일정 후보 누락, 원문 근거, 충돌 또는 날짜 해석 확인이 남았습니다."
+    ]
+  },
+  {
+    "event_id": "26cfba0e72bb4ea0a2cc879fea72a2f8",
+    "sequence": 4,
+    "at": "2026-12-03T07:01:25+00:00",
+    "run_id": "lt06-final-a",
+    "case_id": "R26BK01859121:000",
+    "document_id": "f261f8f3eec0822c",
+    "document_sha256": "f261f8f3eec0822c87d5dde6ff9889d12b061f6dcfd2121f116984c450da3377",
+    "company_sha256": null,
+    "node": "t15_route",
+    "duration_seconds": 7.9e-05,
+    "status": "human_review",
+    "failure_reasons": [
+      "원문 충돌 또는 담당자 판단이 필요한 항목"
+    ],
+    "targets": [
+      {
+        "category": "amount",
+        "field": "g2b_crosscheck_budget_krw"
+      },
+      {
+        "category": "amount",
+        "field": "g2b_crosscheck_estimated_price_krw"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_1"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_3"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_4"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_5"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_6"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_7"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_8"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_9"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_10"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_11"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_12"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_13"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_14"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_15"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_16"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_19"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_20"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_21"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_22"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_23"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_24"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_25"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_26"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_27"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_28"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_29"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_30"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_31"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_32"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_33"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_34"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_35"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_36"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_37"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_38"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_39"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_40"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_41"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_42"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_43"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_44"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_45"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_46"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_48"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_49"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_50"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_55"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_56"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_57"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_58"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_60"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_61"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_62"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_63"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_65"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_68"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_69"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_70"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_71"
+      },
+      {
+        "category": "eligibility",
+        "field": "condition_72"
+      },
+      {
+        "category": "schedule",
+        "field": "contract_period"
+      },
+      {
+        "category": "schedule",
+        "field": "contract_period"
+      },
+      {
+        "category": "schedule",
+        "field": "contract_period"
+      },
+      {
+        "category": "schedule",
+        "field": "g2b_bid_closing_time"
+      }
+    ]
+  }
+]

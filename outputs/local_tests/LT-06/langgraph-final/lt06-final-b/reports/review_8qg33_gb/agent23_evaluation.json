@@ -1,0 +1,3386 @@
+{
+  "status": "needs_review",
+  "checks": [
+    {
+      "check_id": "t2_source",
+      "status": "needs_review",
+      "detail": "회사 원자료가 없어 실적·법인 귀속을 대조할 수 없습니다."
+    },
+    {
+      "check_id": "t2_legal_entity",
+      "status": "needs_review",
+      "detail": "회사 분석 법인과 원자료/분석 대상 법인의 일치 여부를 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-001",
+      "status": "needs_review",
+      "detail": "TECH-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-002",
+      "status": "needs_review",
+      "detail": "TECH-002: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-003",
+      "status": "needs_review",
+      "detail": "TECH-003: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-004",
+      "status": "needs_review",
+      "detail": "TECH-004: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-005",
+      "status": "needs_review",
+      "detail": "TECH-005: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-006",
+      "status": "needs_review",
+      "detail": "TECH-006: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-007",
+      "status": "needs_review",
+      "detail": "TECH-007: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-008",
+      "status": "needs_review",
+      "detail": "TECH-008: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-009",
+      "status": "needs_review",
+      "detail": "TECH-009: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-010",
+      "status": "needs_review",
+      "detail": "TECH-010: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-011",
+      "status": "needs_review",
+      "detail": "TECH-011: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-012",
+      "status": "needs_review",
+      "detail": "TECH-012: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-013",
+      "status": "needs_review",
+      "detail": "TECH-013: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-014",
+      "status": "needs_review",
+      "detail": "TECH-014: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-015",
+      "status": "needs_review",
+      "detail": "TECH-015: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-016",
+      "status": "needs_review",
+      "detail": "TECH-016: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-017",
+      "status": "needs_review",
+      "detail": "TECH-017: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-018",
+      "status": "needs_review",
+      "detail": "TECH-018: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MHR-001",
+      "status": "needs_review",
+      "detail": "MHR-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MHR-004",
+      "status": "needs_review",
+      "detail": "MHR-004: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-001",
+      "status": "needs_review",
+      "detail": "MPR-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-002",
+      "status": "needs_review",
+      "detail": "MPR-002: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-003",
+      "status": "needs_review",
+      "detail": "MPR-003: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-019",
+      "status": "needs_review",
+      "detail": "TECH-019: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-020",
+      "status": "needs_review",
+      "detail": "TECH-020: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-021",
+      "status": "needs_review",
+      "detail": "TECH-021: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-022",
+      "status": "needs_review",
+      "detail": "TECH-022: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-023",
+      "status": "needs_review",
+      "detail": "TECH-023: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-024",
+      "status": "needs_review",
+      "detail": "TECH-024: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-025",
+      "status": "needs_review",
+      "detail": "TECH-025: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-026",
+      "status": "needs_review",
+      "detail": "TECH-026: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-027",
+      "status": "needs_review",
+      "detail": "TECH-027: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-028",
+      "status": "needs_review",
+      "detail": "TECH-028: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-029",
+      "status": "needs_review",
+      "detail": "TECH-029: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-030",
+      "status": "needs_review",
+      "detail": "TECH-030: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-031",
+      "status": "needs_review",
+      "detail": "TECH-031: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-032",
+      "status": "needs_review",
+      "detail": "TECH-032: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-033",
+      "status": "needs_review",
+      "detail": "TECH-033: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-034",
+      "status": "needs_review",
+      "detail": "TECH-034: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-035",
+      "status": "needs_review",
+      "detail": "TECH-035: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-036",
+      "status": "needs_review",
+      "detail": "TECH-036: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-037",
+      "status": "needs_review",
+      "detail": "TECH-037: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-038",
+      "status": "needs_review",
+      "detail": "TECH-038: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-039",
+      "status": "needs_review",
+      "detail": "TECH-039: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-040",
+      "status": "needs_review",
+      "detail": "TECH-040: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-041",
+      "status": "needs_review",
+      "detail": "TECH-041: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-042",
+      "status": "needs_review",
+      "detail": "TECH-042: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-043",
+      "status": "needs_review",
+      "detail": "TECH-043: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-044",
+      "status": "needs_review",
+      "detail": "TECH-044: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-045",
+      "status": "needs_review",
+      "detail": "TECH-045: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-046",
+      "status": "needs_review",
+      "detail": "TECH-046: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-047",
+      "status": "needs_review",
+      "detail": "TECH-047: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-048",
+      "status": "needs_review",
+      "detail": "TECH-048: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-049",
+      "status": "needs_review",
+      "detail": "TECH-049: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-050",
+      "status": "needs_review",
+      "detail": "TECH-050: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-051",
+      "status": "needs_review",
+      "detail": "TECH-051: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-052",
+      "status": "needs_review",
+      "detail": "TECH-052: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-053",
+      "status": "needs_review",
+      "detail": "TECH-053: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-054",
+      "status": "needs_review",
+      "detail": "TECH-054: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-055",
+      "status": "needs_review",
+      "detail": "TECH-055: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-056",
+      "status": "needs_review",
+      "detail": "TECH-056: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-057",
+      "status": "needs_review",
+      "detail": "TECH-057: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-058",
+      "status": "needs_review",
+      "detail": "TECH-058: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-059",
+      "status": "needs_review",
+      "detail": "TECH-059: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-060",
+      "status": "needs_review",
+      "detail": "TECH-060: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-061",
+      "status": "needs_review",
+      "detail": "TECH-061: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-062",
+      "status": "needs_review",
+      "detail": "TECH-062: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-063",
+      "status": "needs_review",
+      "detail": "TECH-063: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-064",
+      "status": "needs_review",
+      "detail": "TECH-064: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-065",
+      "status": "needs_review",
+      "detail": "TECH-065: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-066",
+      "status": "needs_review",
+      "detail": "TECH-066: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-067",
+      "status": "needs_review",
+      "detail": "TECH-067: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-068",
+      "status": "needs_review",
+      "detail": "TECH-068: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-069",
+      "status": "needs_review",
+      "detail": "TECH-069: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-070",
+      "status": "needs_review",
+      "detail": "TECH-070: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-071",
+      "status": "needs_review",
+      "detail": "TECH-071: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-072",
+      "status": "needs_review",
+      "detail": "TECH-072: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-073",
+      "status": "needs_review",
+      "detail": "TECH-073: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-074",
+      "status": "needs_review",
+      "detail": "TECH-074: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-075",
+      "status": "needs_review",
+      "detail": "TECH-075: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-005",
+      "status": "needs_review",
+      "detail": "MPR-005: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-076",
+      "status": "needs_review",
+      "detail": "TECH-076: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-077",
+      "status": "needs_review",
+      "detail": "TECH-077: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-078",
+      "status": "needs_review",
+      "detail": "TECH-078: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-079",
+      "status": "needs_review",
+      "detail": "TECH-079: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-080",
+      "status": "needs_review",
+      "detail": "TECH-080: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-081",
+      "status": "needs_review",
+      "detail": "TECH-081: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-082",
+      "status": "needs_review",
+      "detail": "TECH-082: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-083",
+      "status": "needs_review",
+      "detail": "TECH-083: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-084",
+      "status": "needs_review",
+      "detail": "TECH-084: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-085",
+      "status": "needs_review",
+      "detail": "TECH-085: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-086",
+      "status": "needs_review",
+      "detail": "TECH-086: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-087",
+      "status": "needs_review",
+      "detail": "TECH-087: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-088",
+      "status": "needs_review",
+      "detail": "TECH-088: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-089",
+      "status": "needs_review",
+      "detail": "TECH-089: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-090",
+      "status": "needs_review",
+      "detail": "TECH-090: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-091",
+      "status": "needs_review",
+      "detail": "TECH-091: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-092",
+      "status": "needs_review",
+      "detail": "TECH-092: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-093",
+      "status": "needs_review",
+      "detail": "TECH-093: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-094",
+      "status": "needs_review",
+      "detail": "TECH-094: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-095",
+      "status": "needs_review",
+      "detail": "TECH-095: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-096",
+      "status": "needs_review",
+      "detail": "TECH-096: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-097",
+      "status": "needs_review",
+      "detail": "TECH-097: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-098",
+      "status": "needs_review",
+      "detail": "TECH-098: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-099",
+      "status": "needs_review",
+      "detail": "TECH-099: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-100",
+      "status": "needs_review",
+      "detail": "TECH-100: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-101",
+      "status": "needs_review",
+      "detail": "TECH-101: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-102",
+      "status": "needs_review",
+      "detail": "TECH-102: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-103",
+      "status": "needs_review",
+      "detail": "TECH-103: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-104",
+      "status": "needs_review",
+      "detail": "TECH-104: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-105",
+      "status": "needs_review",
+      "detail": "TECH-105: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-106",
+      "status": "needs_review",
+      "detail": "TECH-106: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-107",
+      "status": "needs_review",
+      "detail": "TECH-107: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-108",
+      "status": "needs_review",
+      "detail": "TECH-108: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-109",
+      "status": "needs_review",
+      "detail": "TECH-109: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-110",
+      "status": "needs_review",
+      "detail": "TECH-110: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-111",
+      "status": "needs_review",
+      "detail": "TECH-111: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-112",
+      "status": "needs_review",
+      "detail": "TECH-112: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-006",
+      "status": "needs_review",
+      "detail": "MPR-006: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-113",
+      "status": "needs_review",
+      "detail": "TECH-113: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-114",
+      "status": "needs_review",
+      "detail": "TECH-114: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-115",
+      "status": "needs_review",
+      "detail": "TECH-115: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-116",
+      "status": "needs_review",
+      "detail": "TECH-116: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-117",
+      "status": "needs_review",
+      "detail": "TECH-117: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-118",
+      "status": "needs_review",
+      "detail": "TECH-118: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-119",
+      "status": "needs_review",
+      "detail": "TECH-119: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-120",
+      "status": "needs_review",
+      "detail": "TECH-120: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-121",
+      "status": "needs_review",
+      "detail": "TECH-121: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-007",
+      "status": "needs_review",
+      "detail": "MPR-007: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-122",
+      "status": "needs_review",
+      "detail": "TECH-122: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-123",
+      "status": "needs_review",
+      "detail": "TECH-123: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-124",
+      "status": "needs_review",
+      "detail": "TECH-124: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-125",
+      "status": "needs_review",
+      "detail": "TECH-125: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-126",
+      "status": "needs_review",
+      "detail": "TECH-126: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-127",
+      "status": "needs_review",
+      "detail": "TECH-127: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-128",
+      "status": "needs_review",
+      "detail": "TECH-128: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-129",
+      "status": "needs_review",
+      "detail": "TECH-129: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-130",
+      "status": "needs_review",
+      "detail": "TECH-130: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-131",
+      "status": "needs_review",
+      "detail": "TECH-131: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-132",
+      "status": "needs_review",
+      "detail": "TECH-132: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-133",
+      "status": "needs_review",
+      "detail": "TECH-133: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-134",
+      "status": "needs_review",
+      "detail": "TECH-134: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-135",
+      "status": "needs_review",
+      "detail": "TECH-135: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-136",
+      "status": "needs_review",
+      "detail": "TECH-136: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-137",
+      "status": "needs_review",
+      "detail": "TECH-137: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-138",
+      "status": "needs_review",
+      "detail": "TECH-138: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-139",
+      "status": "needs_review",
+      "detail": "TECH-139: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-140",
+      "status": "needs_review",
+      "detail": "TECH-140: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-141",
+      "status": "needs_review",
+      "detail": "TECH-141: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-142",
+      "status": "needs_review",
+      "detail": "TECH-142: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-143",
+      "status": "needs_review",
+      "detail": "TECH-143: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-144",
+      "status": "needs_review",
+      "detail": "TECH-144: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-145",
+      "status": "needs_review",
+      "detail": "TECH-145: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-146",
+      "status": "needs_review",
+      "detail": "TECH-146: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-009",
+      "status": "needs_review",
+      "detail": "MPR-009: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-010",
+      "status": "needs_review",
+      "detail": "MPR-010: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-013",
+      "status": "needs_review",
+      "detail": "MPR-013: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-014",
+      "status": "needs_review",
+      "detail": "MPR-014: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-015",
+      "status": "needs_review",
+      "detail": "MPR-015: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-016",
+      "status": "needs_review",
+      "detail": "MPR-016: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-147",
+      "status": "needs_review",
+      "detail": "TECH-147: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-148",
+      "status": "needs_review",
+      "detail": "TECH-148: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-149",
+      "status": "needs_review",
+      "detail": "TECH-149: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-150",
+      "status": "needs_review",
+      "detail": "TECH-150: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-151",
+      "status": "needs_review",
+      "detail": "TECH-151: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-152",
+      "status": "needs_review",
+      "detail": "TECH-152: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-153",
+      "status": "needs_review",
+      "detail": "TECH-153: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-154",
+      "status": "needs_review",
+      "detail": "TECH-154: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-155",
+      "status": "needs_review",
+      "detail": "TECH-155: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:MPR-017",
+      "status": "needs_review",
+      "detail": "MPR-017: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-156",
+      "status": "needs_review",
+      "detail": "TECH-156: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-157",
+      "status": "needs_review",
+      "detail": "TECH-157: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-158",
+      "status": "needs_review",
+      "detail": "TECH-158: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-159",
+      "status": "needs_review",
+      "detail": "TECH-159: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-160",
+      "status": "needs_review",
+      "detail": "TECH-160: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:DAR-001",
+      "status": "needs_review",
+      "detail": "DAR-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:DAR-003",
+      "status": "needs_review",
+      "detail": "DAR-003: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:DAR-005",
+      "status": "needs_review",
+      "detail": "DAR-005: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:SER-001",
+      "status": "needs_review",
+      "detail": "SER-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-161",
+      "status": "needs_review",
+      "detail": "TECH-161: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-162",
+      "status": "needs_review",
+      "detail": "TECH-162: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-163",
+      "status": "needs_review",
+      "detail": "TECH-163: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-164",
+      "status": "needs_review",
+      "detail": "TECH-164: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-165",
+      "status": "needs_review",
+      "detail": "TECH-165: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-166",
+      "status": "needs_review",
+      "detail": "TECH-166: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-167",
+      "status": "needs_review",
+      "detail": "TECH-167: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:SER-005",
+      "status": "needs_review",
+      "detail": "SER-005: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:SER-007",
+      "status": "needs_review",
+      "detail": "SER-007: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-168",
+      "status": "needs_review",
+      "detail": "TECH-168: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-169",
+      "status": "needs_review",
+      "detail": "TECH-169: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:QUR-001",
+      "status": "needs_review",
+      "detail": "QUR-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:QUR-002",
+      "status": "needs_review",
+      "detail": "QUR-002: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-170",
+      "status": "needs_review",
+      "detail": "TECH-170: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-171",
+      "status": "needs_review",
+      "detail": "TECH-171: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-172",
+      "status": "needs_review",
+      "detail": "TECH-172: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-173",
+      "status": "needs_review",
+      "detail": "TECH-173: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-174",
+      "status": "needs_review",
+      "detail": "TECH-174: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-175",
+      "status": "needs_review",
+      "detail": "TECH-175: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-176",
+      "status": "needs_review",
+      "detail": "TECH-176: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-177",
+      "status": "needs_review",
+      "detail": "TECH-177: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-178",
+      "status": "needs_review",
+      "detail": "TECH-178: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-179",
+      "status": "needs_review",
+      "detail": "TECH-179: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-180",
+      "status": "needs_review",
+      "detail": "TECH-180: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-181",
+      "status": "needs_review",
+      "detail": "TECH-181: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-182",
+      "status": "needs_review",
+      "detail": "TECH-182: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-183",
+      "status": "needs_review",
+      "detail": "TECH-183: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-184",
+      "status": "needs_review",
+      "detail": "TECH-184: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-185",
+      "status": "needs_review",
+      "detail": "TECH-185: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:COR-001",
+      "status": "needs_review",
+      "detail": "COR-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:COR-003",
+      "status": "needs_review",
+      "detail": "COR-003: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-186",
+      "status": "needs_review",
+      "detail": "TECH-186: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-187",
+      "status": "needs_review",
+      "detail": "TECH-187: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-188",
+      "status": "needs_review",
+      "detail": "TECH-188: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-189",
+      "status": "needs_review",
+      "detail": "TECH-189: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:COR-004",
+      "status": "needs_review",
+      "detail": "COR-004: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:COR-005",
+      "status": "needs_review",
+      "detail": "COR-005: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:PMR-001",
+      "status": "needs_review",
+      "detail": "PMR-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:PMR-004",
+      "status": "needs_review",
+      "detail": "PMR-004: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:PMR-006",
+      "status": "needs_review",
+      "detail": "PMR-006: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:PMR-007",
+      "status": "needs_review",
+      "detail": "PMR-007: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-190",
+      "status": "needs_review",
+      "detail": "TECH-190: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:PSR-003",
+      "status": "needs_review",
+      "detail": "PSR-003: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-191",
+      "status": "needs_review",
+      "detail": "TECH-191: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-192",
+      "status": "needs_review",
+      "detail": "TECH-192: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-193",
+      "status": "needs_review",
+      "detail": "TECH-193: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-194",
+      "status": "needs_review",
+      "detail": "TECH-194: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-195",
+      "status": "needs_review",
+      "detail": "TECH-195: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-196",
+      "status": "needs_review",
+      "detail": "TECH-196: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-197",
+      "status": "needs_review",
+      "detail": "TECH-197: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-198",
+      "status": "needs_review",
+      "detail": "TECH-198: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-199",
+      "status": "needs_review",
+      "detail": "TECH-199: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-200",
+      "status": "needs_review",
+      "detail": "TECH-200: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-201",
+      "status": "needs_review",
+      "detail": "TECH-201: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-202",
+      "status": "needs_review",
+      "detail": "TECH-202: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-203",
+      "status": "needs_review",
+      "detail": "TECH-203: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-204",
+      "status": "needs_review",
+      "detail": "TECH-204: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-205",
+      "status": "needs_review",
+      "detail": "TECH-205: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-206",
+      "status": "needs_review",
+      "detail": "TECH-206: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-207",
+      "status": "needs_review",
+      "detail": "TECH-207: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-208",
+      "status": "needs_review",
+      "detail": "TECH-208: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-209",
+      "status": "needs_review",
+      "detail": "TECH-209: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-210",
+      "status": "needs_review",
+      "detail": "TECH-210: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-211",
+      "status": "needs_review",
+      "detail": "TECH-211: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-212",
+      "status": "needs_review",
+      "detail": "TECH-212: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-213",
+      "status": "needs_review",
+      "detail": "TECH-213: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-214",
+      "status": "needs_review",
+      "detail": "TECH-214: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-215",
+      "status": "needs_review",
+      "detail": "TECH-215: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-216",
+      "status": "needs_review",
+      "detail": "TECH-216: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-217",
+      "status": "needs_review",
+      "detail": "TECH-217: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-218",
+      "status": "needs_review",
+      "detail": "TECH-218: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-219",
+      "status": "needs_review",
+      "detail": "TECH-219: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-220",
+      "status": "needs_review",
+      "detail": "TECH-220: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-221",
+      "status": "needs_review",
+      "detail": "TECH-221: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-222",
+      "status": "needs_review",
+      "detail": "TECH-222: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-223",
+      "status": "needs_review",
+      "detail": "TECH-223: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-224",
+      "status": "needs_review",
+      "detail": "TECH-224: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-225",
+      "status": "needs_review",
+      "detail": "TECH-225: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-226",
+      "status": "needs_review",
+      "detail": "TECH-226: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-227",
+      "status": "needs_review",
+      "detail": "TECH-227: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-228",
+      "status": "needs_review",
+      "detail": "TECH-228: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-229",
+      "status": "needs_review",
+      "detail": "TECH-229: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-230",
+      "status": "needs_review",
+      "detail": "TECH-230: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-231",
+      "status": "needs_review",
+      "detail": "TECH-231: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-232",
+      "status": "needs_review",
+      "detail": "TECH-232: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-233",
+      "status": "needs_review",
+      "detail": "TECH-233: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-234",
+      "status": "needs_review",
+      "detail": "TECH-234: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-235",
+      "status": "needs_review",
+      "detail": "TECH-235: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-236",
+      "status": "needs_review",
+      "detail": "TECH-236: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-237",
+      "status": "needs_review",
+      "detail": "TECH-237: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-238",
+      "status": "needs_review",
+      "detail": "TECH-238: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-239",
+      "status": "needs_review",
+      "detail": "TECH-239: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-240",
+      "status": "needs_review",
+      "detail": "TECH-240: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-241",
+      "status": "needs_review",
+      "detail": "TECH-241: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-242",
+      "status": "needs_review",
+      "detail": "TECH-242: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-243",
+      "status": "needs_review",
+      "detail": "TECH-243: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-244",
+      "status": "needs_review",
+      "detail": "TECH-244: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-245",
+      "status": "needs_review",
+      "detail": "TECH-245: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-246",
+      "status": "needs_review",
+      "detail": "TECH-246: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-247",
+      "status": "needs_review",
+      "detail": "TECH-247: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-248",
+      "status": "needs_review",
+      "detail": "TECH-248: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-249",
+      "status": "needs_review",
+      "detail": "TECH-249: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-250",
+      "status": "needs_review",
+      "detail": "TECH-250: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-251",
+      "status": "needs_review",
+      "detail": "TECH-251: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-252",
+      "status": "needs_review",
+      "detail": "TECH-252: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-253",
+      "status": "needs_review",
+      "detail": "TECH-253: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-254",
+      "status": "needs_review",
+      "detail": "TECH-254: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-255",
+      "status": "needs_review",
+      "detail": "TECH-255: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-256",
+      "status": "needs_review",
+      "detail": "TECH-256: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-257",
+      "status": "needs_review",
+      "detail": "TECH-257: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-258",
+      "status": "needs_review",
+      "detail": "TECH-258: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-259",
+      "status": "needs_review",
+      "detail": "TECH-259: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-260",
+      "status": "needs_review",
+      "detail": "TECH-260: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-261",
+      "status": "needs_review",
+      "detail": "TECH-261: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-262",
+      "status": "needs_review",
+      "detail": "TECH-262: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-263",
+      "status": "needs_review",
+      "detail": "TECH-263: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-264",
+      "status": "needs_review",
+      "detail": "TECH-264: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-265",
+      "status": "needs_review",
+      "detail": "TECH-265: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-266",
+      "status": "needs_review",
+      "detail": "TECH-266: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-267",
+      "status": "needs_review",
+      "detail": "TECH-267: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-268",
+      "status": "needs_review",
+      "detail": "TECH-268: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-269",
+      "status": "needs_review",
+      "detail": "TECH-269: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-270",
+      "status": "needs_review",
+      "detail": "TECH-270: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-271",
+      "status": "needs_review",
+      "detail": "TECH-271: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-272",
+      "status": "needs_review",
+      "detail": "TECH-272: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-273",
+      "status": "needs_review",
+      "detail": "TECH-273: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-274",
+      "status": "needs_review",
+      "detail": "TECH-274: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-275",
+      "status": "needs_review",
+      "detail": "TECH-275: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-276",
+      "status": "needs_review",
+      "detail": "TECH-276: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-277",
+      "status": "needs_review",
+      "detail": "TECH-277: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-278",
+      "status": "needs_review",
+      "detail": "TECH-278: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-279",
+      "status": "needs_review",
+      "detail": "TECH-279: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-280",
+      "status": "needs_review",
+      "detail": "TECH-280: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-281",
+      "status": "needs_review",
+      "detail": "TECH-281: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-282",
+      "status": "needs_review",
+      "detail": "TECH-282: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-283",
+      "status": "needs_review",
+      "detail": "TECH-283: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-284",
+      "status": "needs_review",
+      "detail": "TECH-284: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-285",
+      "status": "needs_review",
+      "detail": "TECH-285: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-286",
+      "status": "needs_review",
+      "detail": "TECH-286: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-287",
+      "status": "needs_review",
+      "detail": "TECH-287: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-288",
+      "status": "needs_review",
+      "detail": "TECH-288: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-289",
+      "status": "needs_review",
+      "detail": "TECH-289: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-290",
+      "status": "needs_review",
+      "detail": "TECH-290: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-291",
+      "status": "needs_review",
+      "detail": "TECH-291: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-292",
+      "status": "needs_review",
+      "detail": "TECH-292: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-293",
+      "status": "needs_review",
+      "detail": "TECH-293: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-294",
+      "status": "needs_review",
+      "detail": "TECH-294: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-295",
+      "status": "needs_review",
+      "detail": "TECH-295: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-296",
+      "status": "needs_review",
+      "detail": "TECH-296: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-297",
+      "status": "needs_review",
+      "detail": "TECH-297: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-298",
+      "status": "needs_review",
+      "detail": "TECH-298: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-299",
+      "status": "needs_review",
+      "detail": "TECH-299: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-300",
+      "status": "needs_review",
+      "detail": "TECH-300: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-301",
+      "status": "needs_review",
+      "detail": "TECH-301: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-302",
+      "status": "needs_review",
+      "detail": "TECH-302: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-303",
+      "status": "needs_review",
+      "detail": "TECH-303: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-304",
+      "status": "needs_review",
+      "detail": "TECH-304: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-305",
+      "status": "needs_review",
+      "detail": "TECH-305: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-306",
+      "status": "needs_review",
+      "detail": "TECH-306: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-307",
+      "status": "needs_review",
+      "detail": "TECH-307: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-308",
+      "status": "needs_review",
+      "detail": "TECH-308: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-309",
+      "status": "needs_review",
+      "detail": "TECH-309: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-310",
+      "status": "needs_review",
+      "detail": "TECH-310: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-311",
+      "status": "needs_review",
+      "detail": "TECH-311: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-312",
+      "status": "needs_review",
+      "detail": "TECH-312: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-313",
+      "status": "needs_review",
+      "detail": "TECH-313: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-314",
+      "status": "needs_review",
+      "detail": "TECH-314: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-315",
+      "status": "needs_review",
+      "detail": "TECH-315: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-316",
+      "status": "needs_review",
+      "detail": "TECH-316: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-317",
+      "status": "needs_review",
+      "detail": "TECH-317: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-318",
+      "status": "needs_review",
+      "detail": "TECH-318: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-319",
+      "status": "needs_review",
+      "detail": "TECH-319: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-320",
+      "status": "needs_review",
+      "detail": "TECH-320: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-321",
+      "status": "needs_review",
+      "detail": "TECH-321: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:KO-10",
+      "status": "needs_review",
+      "detail": "KO-10: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-322",
+      "status": "needs_review",
+      "detail": "TECH-322: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-323",
+      "status": "needs_review",
+      "detail": "TECH-323: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-324",
+      "status": "needs_review",
+      "detail": "TECH-324: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-325",
+      "status": "needs_review",
+      "detail": "TECH-325: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-326",
+      "status": "needs_review",
+      "detail": "TECH-326: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-327",
+      "status": "needs_review",
+      "detail": "TECH-327: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-328",
+      "status": "needs_review",
+      "detail": "TECH-328: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-329",
+      "status": "needs_review",
+      "detail": "TECH-329: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-330",
+      "status": "needs_review",
+      "detail": "TECH-330: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-331",
+      "status": "needs_review",
+      "detail": "TECH-331: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-332",
+      "status": "needs_review",
+      "detail": "TECH-332: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-333",
+      "status": "needs_review",
+      "detail": "TECH-333: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-334",
+      "status": "needs_review",
+      "detail": "TECH-334: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-335",
+      "status": "needs_review",
+      "detail": "TECH-335: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-336",
+      "status": "needs_review",
+      "detail": "TECH-336: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-337",
+      "status": "needs_review",
+      "detail": "TECH-337: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-338",
+      "status": "needs_review",
+      "detail": "TECH-338: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-339",
+      "status": "needs_review",
+      "detail": "TECH-339: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-340",
+      "status": "needs_review",
+      "detail": "TECH-340: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-341",
+      "status": "needs_review",
+      "detail": "TECH-341: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-342",
+      "status": "needs_review",
+      "detail": "TECH-342: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-343",
+      "status": "needs_review",
+      "detail": "TECH-343: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-344",
+      "status": "needs_review",
+      "detail": "TECH-344: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-345",
+      "status": "needs_review",
+      "detail": "TECH-345: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-346",
+      "status": "needs_review",
+      "detail": "TECH-346: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-347",
+      "status": "needs_review",
+      "detail": "TECH-347: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-348",
+      "status": "needs_review",
+      "detail": "TECH-348: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-349",
+      "status": "needs_review",
+      "detail": "TECH-349: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-350",
+      "status": "needs_review",
+      "detail": "TECH-350: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-351",
+      "status": "needs_review",
+      "detail": "TECH-351: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-352",
+      "status": "needs_review",
+      "detail": "TECH-352: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-353",
+      "status": "needs_review",
+      "detail": "TECH-353: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-354",
+      "status": "needs_review",
+      "detail": "TECH-354: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-355",
+      "status": "needs_review",
+      "detail": "TECH-355: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-356",
+      "status": "needs_review",
+      "detail": "TECH-356: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-357",
+      "status": "needs_review",
+      "detail": "TECH-357: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-358",
+      "status": "needs_review",
+      "detail": "TECH-358: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-359",
+      "status": "needs_review",
+      "detail": "TECH-359: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-360",
+      "status": "needs_review",
+      "detail": "TECH-360: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-361",
+      "status": "needs_review",
+      "detail": "TECH-361: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-362",
+      "status": "needs_review",
+      "detail": "TECH-362: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-363",
+      "status": "needs_review",
+      "detail": "TECH-363: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-364",
+      "status": "needs_review",
+      "detail": "TECH-364: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-365",
+      "status": "needs_review",
+      "detail": "TECH-365: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-366",
+      "status": "needs_review",
+      "detail": "TECH-366: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-367",
+      "status": "needs_review",
+      "detail": "TECH-367: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-368",
+      "status": "needs_review",
+      "detail": "TECH-368: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-369",
+      "status": "needs_review",
+      "detail": "TECH-369: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-370",
+      "status": "needs_review",
+      "detail": "TECH-370: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-371",
+      "status": "needs_review",
+      "detail": "TECH-371: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-372",
+      "status": "needs_review",
+      "detail": "TECH-372: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-373",
+      "status": "needs_review",
+      "detail": "TECH-373: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-374",
+      "status": "needs_review",
+      "detail": "TECH-374: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-375",
+      "status": "needs_review",
+      "detail": "TECH-375: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-376",
+      "status": "needs_review",
+      "detail": "TECH-376: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-377",
+      "status": "needs_review",
+      "detail": "TECH-377: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-378",
+      "status": "needs_review",
+      "detail": "TECH-378: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-379",
+      "status": "needs_review",
+      "detail": "TECH-379: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-380",
+      "status": "needs_review",
+      "detail": "TECH-380: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-381",
+      "status": "needs_review",
+      "detail": "TECH-381: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-382",
+      "status": "needs_review",
+      "detail": "TECH-382: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-383",
+      "status": "needs_review",
+      "detail": "TECH-383: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-384",
+      "status": "needs_review",
+      "detail": "TECH-384: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-385",
+      "status": "needs_review",
+      "detail": "TECH-385: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-386",
+      "status": "needs_review",
+      "detail": "TECH-386: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-387",
+      "status": "needs_review",
+      "detail": "TECH-387: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-388",
+      "status": "needs_review",
+      "detail": "TECH-388: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-389",
+      "status": "needs_review",
+      "detail": "TECH-389: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-390",
+      "status": "needs_review",
+      "detail": "TECH-390: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-391",
+      "status": "needs_review",
+      "detail": "TECH-391: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-392",
+      "status": "needs_review",
+      "detail": "TECH-392: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-393",
+      "status": "needs_review",
+      "detail": "TECH-393: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-394",
+      "status": "needs_review",
+      "detail": "TECH-394: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-395",
+      "status": "needs_review",
+      "detail": "TECH-395: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-396",
+      "status": "needs_review",
+      "detail": "TECH-396: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-397",
+      "status": "needs_review",
+      "detail": "TECH-397: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-398",
+      "status": "needs_review",
+      "detail": "TECH-398: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-399",
+      "status": "needs_review",
+      "detail": "TECH-399: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-400",
+      "status": "needs_review",
+      "detail": "TECH-400: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-401",
+      "status": "needs_review",
+      "detail": "TECH-401: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-402",
+      "status": "needs_review",
+      "detail": "TECH-402: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-403",
+      "status": "needs_review",
+      "detail": "TECH-403: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-404",
+      "status": "needs_review",
+      "detail": "TECH-404: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-405",
+      "status": "needs_review",
+      "detail": "TECH-405: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-406",
+      "status": "needs_review",
+      "detail": "TECH-406: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-407",
+      "status": "needs_review",
+      "detail": "TECH-407: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-408",
+      "status": "needs_review",
+      "detail": "TECH-408: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-409",
+      "status": "needs_review",
+      "detail": "TECH-409: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-410",
+      "status": "needs_review",
+      "detail": "TECH-410: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-411",
+      "status": "needs_review",
+      "detail": "TECH-411: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-412",
+      "status": "needs_review",
+      "detail": "TECH-412: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-413",
+      "status": "needs_review",
+      "detail": "TECH-413: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-414",
+      "status": "needs_review",
+      "detail": "TECH-414: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-415",
+      "status": "needs_review",
+      "detail": "TECH-415: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-416",
+      "status": "needs_review",
+      "detail": "TECH-416: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-417",
+      "status": "needs_review",
+      "detail": "TECH-417: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-418",
+      "status": "needs_review",
+      "detail": "TECH-418: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-419",
+      "status": "needs_review",
+      "detail": "TECH-419: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-420",
+      "status": "needs_review",
+      "detail": "TECH-420: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-421",
+      "status": "needs_review",
+      "detail": "TECH-421: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-422",
+      "status": "needs_review",
+      "detail": "TECH-422: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-423",
+      "status": "needs_review",
+      "detail": "TECH-423: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-424",
+      "status": "needs_review",
+      "detail": "TECH-424: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-425",
+      "status": "needs_review",
+      "detail": "TECH-425: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-426",
+      "status": "needs_review",
+      "detail": "TECH-426: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-427",
+      "status": "needs_review",
+      "detail": "TECH-427: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-428",
+      "status": "needs_review",
+      "detail": "TECH-428: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-429",
+      "status": "needs_review",
+      "detail": "TECH-429: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-430",
+      "status": "needs_review",
+      "detail": "TECH-430: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-431",
+      "status": "needs_review",
+      "detail": "TECH-431: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-432",
+      "status": "needs_review",
+      "detail": "TECH-432: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-433",
+      "status": "needs_review",
+      "detail": "TECH-433: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-434",
+      "status": "needs_review",
+      "detail": "TECH-434: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-435",
+      "status": "needs_review",
+      "detail": "TECH-435: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-436",
+      "status": "needs_review",
+      "detail": "TECH-436: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-437",
+      "status": "needs_review",
+      "detail": "TECH-437: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-438",
+      "status": "needs_review",
+      "detail": "TECH-438: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-439",
+      "status": "needs_review",
+      "detail": "TECH-439: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-440",
+      "status": "needs_review",
+      "detail": "TECH-440: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-441",
+      "status": "needs_review",
+      "detail": "TECH-441: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-442",
+      "status": "needs_review",
+      "detail": "TECH-442: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-443",
+      "status": "needs_review",
+      "detail": "TECH-443: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-444",
+      "status": "needs_review",
+      "detail": "TECH-444: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-445",
+      "status": "needs_review",
+      "detail": "TECH-445: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-446",
+      "status": "needs_review",
+      "detail": "TECH-446: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-447",
+      "status": "needs_review",
+      "detail": "TECH-447: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-448",
+      "status": "needs_review",
+      "detail": "TECH-448: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-449",
+      "status": "needs_review",
+      "detail": "TECH-449: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-450",
+      "status": "needs_review",
+      "detail": "TECH-450: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-451",
+      "status": "needs_review",
+      "detail": "TECH-451: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-452",
+      "status": "needs_review",
+      "detail": "TECH-452: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-453",
+      "status": "needs_review",
+      "detail": "TECH-453: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-454",
+      "status": "needs_review",
+      "detail": "TECH-454: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-455",
+      "status": "needs_review",
+      "detail": "TECH-455: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-456",
+      "status": "needs_review",
+      "detail": "TECH-456: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-457",
+      "status": "needs_review",
+      "detail": "TECH-457: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-458",
+      "status": "needs_review",
+      "detail": "TECH-458: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-459",
+      "status": "needs_review",
+      "detail": "TECH-459: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-460",
+      "status": "needs_review",
+      "detail": "TECH-460: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-461",
+      "status": "needs_review",
+      "detail": "TECH-461: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-462",
+      "status": "needs_review",
+      "detail": "TECH-462: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-463",
+      "status": "needs_review",
+      "detail": "TECH-463: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-464",
+      "status": "needs_review",
+      "detail": "TECH-464: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-465",
+      "status": "needs_review",
+      "detail": "TECH-465: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-466",
+      "status": "needs_review",
+      "detail": "TECH-466: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-467",
+      "status": "needs_review",
+      "detail": "TECH-467: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-468",
+      "status": "needs_review",
+      "detail": "TECH-468: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-469",
+      "status": "needs_review",
+      "detail": "TECH-469: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-470",
+      "status": "needs_review",
+      "detail": "TECH-470: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-471",
+      "status": "needs_review",
+      "detail": "TECH-471: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-472",
+      "status": "needs_review",
+      "detail": "TECH-472: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-473",
+      "status": "needs_review",
+      "detail": "TECH-473: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-474",
+      "status": "needs_review",
+      "detail": "TECH-474: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-475",
+      "status": "needs_review",
+      "detail": "TECH-475: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-476",
+      "status": "needs_review",
+      "detail": "TECH-476: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-477",
+      "status": "needs_review",
+      "detail": "TECH-477: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-478",
+      "status": "needs_review",
+      "detail": "TECH-478: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-479",
+      "status": "needs_review",
+      "detail": "TECH-479: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-480",
+      "status": "needs_review",
+      "detail": "TECH-480: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-481",
+      "status": "needs_review",
+      "detail": "TECH-481: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-482",
+      "status": "needs_review",
+      "detail": "TECH-482: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-483",
+      "status": "needs_review",
+      "detail": "TECH-483: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-484",
+      "status": "needs_review",
+      "detail": "TECH-484: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-485",
+      "status": "needs_review",
+      "detail": "TECH-485: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-486",
+      "status": "needs_review",
+      "detail": "TECH-486: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-487",
+      "status": "needs_review",
+      "detail": "TECH-487: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-488",
+      "status": "needs_review",
+      "detail": "TECH-488: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-489",
+      "status": "needs_review",
+      "detail": "TECH-489: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-490",
+      "status": "needs_review",
+      "detail": "TECH-490: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-491",
+      "status": "needs_review",
+      "detail": "TECH-491: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-492",
+      "status": "needs_review",
+      "detail": "TECH-492: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-493",
+      "status": "needs_review",
+      "detail": "TECH-493: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-494",
+      "status": "needs_review",
+      "detail": "TECH-494: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-495",
+      "status": "needs_review",
+      "detail": "TECH-495: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-496",
+      "status": "needs_review",
+      "detail": "TECH-496: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-497",
+      "status": "needs_review",
+      "detail": "TECH-497: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-498",
+      "status": "needs_review",
+      "detail": "TECH-498: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-499",
+      "status": "needs_review",
+      "detail": "TECH-499: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-500",
+      "status": "needs_review",
+      "detail": "TECH-500: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-501",
+      "status": "needs_review",
+      "detail": "TECH-501: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-502",
+      "status": "needs_review",
+      "detail": "TECH-502: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-503",
+      "status": "needs_review",
+      "detail": "TECH-503: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-504",
+      "status": "needs_review",
+      "detail": "TECH-504: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-505",
+      "status": "needs_review",
+      "detail": "TECH-505: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-506",
+      "status": "needs_review",
+      "detail": "TECH-506: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-507",
+      "status": "needs_review",
+      "detail": "TECH-507: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-508",
+      "status": "needs_review",
+      "detail": "TECH-508: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-509",
+      "status": "needs_review",
+      "detail": "TECH-509: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:TECH-510",
+      "status": "needs_review",
+      "detail": "TECH-510: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-001",
+      "status": "needs_review",
+      "detail": "STAFF-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-002",
+      "status": "needs_review",
+      "detail": "STAFF-002: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-003",
+      "status": "needs_review",
+      "detail": "STAFF-003: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-004",
+      "status": "needs_review",
+      "detail": "STAFF-004: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-005",
+      "status": "needs_review",
+      "detail": "STAFF-005: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-006",
+      "status": "needs_review",
+      "detail": "STAFF-006: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-007",
+      "status": "needs_review",
+      "detail": "STAFF-007: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-008",
+      "status": "needs_review",
+      "detail": "STAFF-008: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-009",
+      "status": "needs_review",
+      "detail": "STAFF-009: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-010",
+      "status": "needs_review",
+      "detail": "STAFF-010: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-011",
+      "status": "needs_review",
+      "detail": "STAFF-011: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-012",
+      "status": "needs_review",
+      "detail": "STAFF-012: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-013",
+      "status": "needs_review",
+      "detail": "STAFF-013: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-014",
+      "status": "needs_review",
+      "detail": "STAFF-014: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-015",
+      "status": "needs_review",
+      "detail": "STAFF-015: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-016",
+      "status": "needs_review",
+      "detail": "STAFF-016: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-017",
+      "status": "needs_review",
+      "detail": "STAFF-017: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-018",
+      "status": "needs_review",
+      "detail": "STAFF-018: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-019",
+      "status": "needs_review",
+      "detail": "STAFF-019: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-020",
+      "status": "needs_review",
+      "detail": "STAFF-020: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-021",
+      "status": "needs_review",
+      "detail": "STAFF-021: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-022",
+      "status": "needs_review",
+      "detail": "STAFF-022: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-023",
+      "status": "needs_review",
+      "detail": "STAFF-023: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-024",
+      "status": "needs_review",
+      "detail": "STAFF-024: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-025",
+      "status": "needs_review",
+      "detail": "STAFF-025: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-026",
+      "status": "needs_review",
+      "detail": "STAFF-026: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-001",
+      "status": "needs_review",
+      "detail": "ELIG-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-002",
+      "status": "needs_review",
+      "detail": "ELIG-002: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-003",
+      "status": "needs_review",
+      "detail": "ELIG-003: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-004",
+      "status": "needs_review",
+      "detail": "ELIG-004: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-005",
+      "status": "needs_review",
+      "detail": "ELIG-005: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-006",
+      "status": "needs_review",
+      "detail": "ELIG-006: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-007",
+      "status": "needs_review",
+      "detail": "ELIG-007: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-008",
+      "status": "needs_review",
+      "detail": "ELIG-008: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-009",
+      "status": "needs_review",
+      "detail": "ELIG-009: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-010",
+      "status": "needs_review",
+      "detail": "ELIG-010: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-011",
+      "status": "needs_review",
+      "detail": "ELIG-011: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-012",
+      "status": "needs_review",
+      "detail": "ELIG-012: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-013",
+      "status": "needs_review",
+      "detail": "ELIG-013: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-014",
+      "status": "needs_review",
+      "detail": "ELIG-014: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-015",
+      "status": "needs_review",
+      "detail": "ELIG-015: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-016",
+      "status": "needs_review",
+      "detail": "ELIG-016: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-017",
+      "status": "needs_review",
+      "detail": "ELIG-017: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-018",
+      "status": "needs_review",
+      "detail": "ELIG-018: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-019",
+      "status": "needs_review",
+      "detail": "ELIG-019: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-020",
+      "status": "needs_review",
+      "detail": "ELIG-020: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-021",
+      "status": "needs_review",
+      "detail": "ELIG-021: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-022",
+      "status": "needs_review",
+      "detail": "ELIG-022: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-023",
+      "status": "needs_review",
+      "detail": "ELIG-023: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-024",
+      "status": "needs_review",
+      "detail": "ELIG-024: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-025",
+      "status": "needs_review",
+      "detail": "ELIG-025: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-026",
+      "status": "needs_review",
+      "detail": "ELIG-026: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-027",
+      "status": "needs_review",
+      "detail": "ELIG-027: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-028",
+      "status": "needs_review",
+      "detail": "ELIG-028: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-029",
+      "status": "needs_review",
+      "detail": "ELIG-029: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-030",
+      "status": "needs_review",
+      "detail": "ELIG-030: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-031",
+      "status": "needs_review",
+      "detail": "ELIG-031: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-032",
+      "status": "needs_review",
+      "detail": "ELIG-032: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-033",
+      "status": "needs_review",
+      "detail": "ELIG-033: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-034",
+      "status": "needs_review",
+      "detail": "ELIG-034: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-035",
+      "status": "needs_review",
+      "detail": "ELIG-035: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-036",
+      "status": "needs_review",
+      "detail": "ELIG-036: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-037",
+      "status": "needs_review",
+      "detail": "ELIG-037: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-038",
+      "status": "needs_review",
+      "detail": "ELIG-038: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-039",
+      "status": "needs_review",
+      "detail": "ELIG-039: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-040",
+      "status": "needs_review",
+      "detail": "ELIG-040: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-041",
+      "status": "needs_review",
+      "detail": "ELIG-041: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-042",
+      "status": "needs_review",
+      "detail": "ELIG-042: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-043",
+      "status": "needs_review",
+      "detail": "ELIG-043: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-044",
+      "status": "needs_review",
+      "detail": "ELIG-044: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-045",
+      "status": "needs_review",
+      "detail": "ELIG-045: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-046",
+      "status": "needs_review",
+      "detail": "ELIG-046: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-047",
+      "status": "needs_review",
+      "detail": "ELIG-047: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-048",
+      "status": "needs_review",
+      "detail": "ELIG-048: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-049",
+      "status": "needs_review",
+      "detail": "ELIG-049: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-050",
+      "status": "needs_review",
+      "detail": "ELIG-050: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-051",
+      "status": "needs_review",
+      "detail": "ELIG-051: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-052",
+      "status": "needs_review",
+      "detail": "ELIG-052: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-053",
+      "status": "needs_review",
+      "detail": "ELIG-053: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-054",
+      "status": "needs_review",
+      "detail": "ELIG-054: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-055",
+      "status": "needs_review",
+      "detail": "ELIG-055: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-056",
+      "status": "needs_review",
+      "detail": "ELIG-056: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-057",
+      "status": "needs_review",
+      "detail": "ELIG-057: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-058",
+      "status": "needs_review",
+      "detail": "ELIG-058: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-059",
+      "status": "needs_review",
+      "detail": "ELIG-059: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-060",
+      "status": "needs_review",
+      "detail": "ELIG-060: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-061",
+      "status": "needs_review",
+      "detail": "ELIG-061: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-062",
+      "status": "needs_review",
+      "detail": "ELIG-062: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-063",
+      "status": "needs_review",
+      "detail": "ELIG-063: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-064",
+      "status": "needs_review",
+      "detail": "ELIG-064: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-065",
+      "status": "needs_review",
+      "detail": "ELIG-065: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-066",
+      "status": "needs_review",
+      "detail": "ELIG-066: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-067",
+      "status": "needs_review",
+      "detail": "ELIG-067: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-068",
+      "status": "needs_review",
+      "detail": "ELIG-068: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-069",
+      "status": "needs_review",
+      "detail": "ELIG-069: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-070",
+      "status": "needs_review",
+      "detail": "ELIG-070: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-071",
+      "status": "needs_review",
+      "detail": "ELIG-071: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:ELIG-072",
+      "status": "needs_review",
+      "detail": "ELIG-072: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-001",
+      "status": "needs_review",
+      "detail": "STAFF-001: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-002",
+      "status": "needs_review",
+      "detail": "STAFF-002: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-003",
+      "status": "needs_review",
+      "detail": "STAFF-003: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-004",
+      "status": "needs_review",
+      "detail": "STAFF-004: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-005",
+      "status": "needs_review",
+      "detail": "STAFF-005: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-006",
+      "status": "needs_review",
+      "detail": "STAFF-006: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-007",
+      "status": "needs_review",
+      "detail": "STAFF-007: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-008",
+      "status": "needs_review",
+      "detail": "STAFF-008: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-009",
+      "status": "needs_review",
+      "detail": "STAFF-009: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-010",
+      "status": "needs_review",
+      "detail": "STAFF-010: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-011",
+      "status": "needs_review",
+      "detail": "STAFF-011: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-012",
+      "status": "needs_review",
+      "detail": "STAFF-012: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-013",
+      "status": "needs_review",
+      "detail": "STAFF-013: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-014",
+      "status": "needs_review",
+      "detail": "STAFF-014: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-015",
+      "status": "needs_review",
+      "detail": "STAFF-015: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-016",
+      "status": "needs_review",
+      "detail": "STAFF-016: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-017",
+      "status": "needs_review",
+      "detail": "STAFF-017: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-018",
+      "status": "needs_review",
+      "detail": "STAFF-018: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-019",
+      "status": "needs_review",
+      "detail": "STAFF-019: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-020",
+      "status": "needs_review",
+      "detail": "STAFF-020: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-021",
+      "status": "needs_review",
+      "detail": "STAFF-021: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-022",
+      "status": "needs_review",
+      "detail": "STAFF-022: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-023",
+      "status": "needs_review",
+      "detail": "STAFF-023: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-024",
+      "status": "needs_review",
+      "detail": "STAFF-024: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-025",
+      "status": "needs_review",
+      "detail": "STAFF-025: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_match:STAFF-026",
+      "status": "needs_review",
+      "detail": "STAFF-026: 확인 필요. 원본 증빙 및 요구 조건을 확인해야 합니다."
+    },
+    {
+      "check_id": "t2_limitations",
+      "status": "needs_review",
+      "detail": "T2가 남긴 담당자 확인사항과 증빙 한계가 있습니다."
+    },
+    {
+      "check_id": "t3_candidate:1:source",
+      "status": "passed",
+      "detail": "R26BK01816444-000: 공고 식별자·URL 및 RFP 원문 발췌를 다시 대조했습니다. 유사성 판정은 담당자 검토 대상입니다."
+    },
+    {
+      "check_id": "t3_candidate:1:similarity",
+      "status": "info",
+      "detail": "임베딩 유사도는 사업 범위의 실질적 유사성 또는 실적 인정 근거가 아닙니다."
+    },
+    {
+      "check_id": "t3_candidate:1:award",
+      "status": "passed",
+      "detail": "연결된 낙찰정보가 없으며 낙찰자·금액을 주장하지 않습니다."
+    },
+    {
+      "check_id": "t3_candidate:2:source",
+      "status": "passed",
+      "detail": "R26BK01769523-000: 공고 식별자·URL 및 RFP 원문 발췌를 다시 대조했습니다. 유사성 판정은 담당자 검토 대상입니다."
+    },
+    {
+      "check_id": "t3_candidate:2:similarity",
+      "status": "info",
+      "detail": "임베딩 유사도는 사업 범위의 실질적 유사성 또는 실적 인정 근거가 아닙니다."
+    },
+    {
+      "check_id": "t3_candidate:2:award",
+      "status": "passed",
+      "detail": "연결된 낙찰정보가 없으며 낙찰자·금액을 주장하지 않습니다."
+    }
+  ],
+  "scope": "회사 자료와 T2 판단, T3 후보와 원문 식별·발췌의 연결 검사. 법적 자격·실적 인정·유사성의 최종 판정은 담당자 확인 필요."
+}

@@ -1,0 +1,102 @@
+{
+  "status": "needs_review",
+  "checked_at": "2026-12-03T07:10:38+00:00",
+  "checks": [
+    {
+      "check_id": "schema",
+      "status": "passed",
+      "detail": "기존 분석·보고서 모델 형식 확인"
+    },
+    {
+      "check_id": "project_summary",
+      "status": "passed",
+      "detail": "project_summary: 앞 단계 결과와 보고서 상세 값·근거 대조"
+    },
+    {
+      "check_id": "basic_info",
+      "status": "passed",
+      "detail": "basic_info: 앞 단계 결과와 보고서 상세 값·근거 대조"
+    },
+    {
+      "check_id": "eligibility_requirements",
+      "status": "passed",
+      "detail": "eligibility_requirements: 앞 단계 결과와 보고서 상세 값·근거 대조"
+    },
+    {
+      "check_id": "company_analysis",
+      "status": "passed",
+      "detail": "company_analysis: 앞 단계 결과와 보고서 상세 값·근거 대조"
+    },
+    {
+      "check_id": "market_analysis",
+      "status": "passed",
+      "detail": "market_analysis: 앞 단계 결과와 보고서 상세 값·근거 대조"
+    },
+    {
+      "check_id": "agent23_transfer",
+      "status": "passed",
+      "detail": "T2·T3 평가 결과의 보고서 상세 전달 일치"
+    },
+    {
+      "check_id": "agent23_evidence",
+      "status": "needs_review",
+      "detail": "T2·T3 근거 평가 상태: needs_review"
+    },
+    {
+      "check_id": "g2b_overview",
+      "status": "passed",
+      "detail": "보고서 개요의 나라장터 발주기관·입찰 마감과 공고 조회값 대조"
+    },
+    {
+      "check_id": "summary_budget",
+      "status": "passed",
+      "detail": "요약 보고서의 사업규모 금액과 T1 사업금액 대조"
+    },
+    {
+      "check_id": "budget_citation",
+      "status": "passed",
+      "detail": "사업금액 근거 문서·페이지·발췌 보존 확인"
+    },
+    {
+      "check_id": "budget_evidence",
+      "status": "needs_review",
+      "detail": "사업금액 또는 원문 페이지·발췌 확인 필요"
+    },
+    {
+      "check_id": "t3_candidates",
+      "status": "passed",
+      "detail": "공고 출처·유사사업 후보·미확인 사항을 원래 T3 결과와 대조"
+    },
+    {
+      "check_id": "market_evidence",
+      "status": "needs_review",
+      "detail": "유사사업 후보의 원문 범위와 낙찰정보 연결 여부는 확인이 필요합니다."
+    },
+    {
+      "check_id": "t15_gate",
+      "status": "needs_review",
+      "detail": "담당자 승인 후 진행했으나 미확인 항목은 유지됩니다."
+    },
+    {
+      "check_id": "company_evidence",
+      "status": "needs_review",
+      "detail": "회사 분석의 담당자 확인사항·근거 한계가 남아 있습니다."
+    },
+    {
+      "check_id": "company_matches",
+      "status": "needs_review",
+      "detail": "회사 요건별 판단·증빙에 확인이 필요한 항목이 있습니다."
+    },
+    {
+      "check_id": "report_sections",
+      "status": "passed",
+      "detail": "필수 요약 영역 누락 검사"
+    },
+    {
+      "check_id": "source_references",
+      "status": "passed",
+      "detail": "보고서 참조 식별자 검사. 실제 debug 파일 저장·존재 여부는 아직 검사하지 않습니다."
+    }
+  ],
+  "scope": "구조화 데이터 일치·근거 보존 검사. 자연어 전체의 의미·원문 진위·입찰 자격 확정은 범위 밖."
+}

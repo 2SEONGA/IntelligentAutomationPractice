@@ -1,0 +1,36 @@
+{
+  "run_id": "lt08-final-a",
+  "notice_no": "R26BK01830825",
+  "notice_order": "000",
+  "case_id": "R26BK01830825:000",
+  "rfp": {
+    "document_id": "4ea21365b3583189",
+    "sha256": "4ea21365b3583189cbbd3b88b7aab4d105ddcda0df647201b6268be02de91cbe",
+    "path": "/Users/jeondahyeon/Desktop/bid-review-project/data/test_cases/LT-08/08 제안요청서(방과후 AI 강자 인증 관리 기능 개발).pdf"
+  },
+  "notice_pdf": {
+    "document_id": "edca5c940955f102",
+    "sha256": "edca5c940955f1029a5b621955fc06e2f09a79a57c0be6a774d54aabea3c06ca",
+    "path": "/Users/jeondahyeon/Desktop/bid-review-project/data/test_cases/LT-08/08공고서-방과후 AI 강사 인증·관리 기능 개발.pdf"
+  },
+  "company": null,
+  "input_notice_no": "R26BK01830825",
+  "extracted_notice_no": null,
+  "notice_pdf_number": null,
+  "agency_notice_numbers": [
+    "2026-128"
+  ],
+  "conflicts": [],
+  "status": "identified",
+  "api_notice_no": "R26BK01830825",
+  "api_notice_order": "000",
+  "attachment_version_comparison": {
+    "status": "byte_match",
+    "attachment_name": "공고서-방과후 AI 강사 인증·관리 기능 개발.pdf",
+    "document_kind": "공고서(변환본)",
+    "source_url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01830825&bidPbancOrd=000&fileType=&fileSeq=2&prcmBsneSeCd=03",
+    "local_sha256": "edca5c940955f1029a5b621955fc06e2f09a79a57c0be6a774d54aabea3c06ca",
+    "g2b_sha256": "edca5c940955f1029a5b621955fc06e2f09a79a57c0be6a774d54aabea3c06ca",
+    "checked_at": "2026-12-03T16:53:41+09:00"
+  }
+}

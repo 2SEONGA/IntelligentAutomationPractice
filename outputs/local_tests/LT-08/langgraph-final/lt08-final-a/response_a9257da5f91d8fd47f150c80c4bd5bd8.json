@@ -1,0 +1,9 @@
+{
+  "thread_id": "lt08-final-a",
+  "interrupt_id": "a9257da5f91d8fd47f150c80c4bd5bd8",
+  "action": "approve",
+  "reviewer": "로컬 테스트 담당자",
+  "note": "RFP의 사업금액 499백만원 이내(부가세 포함)를 499,000,000원으로 확인했습니다. 나라장터 API 배정예산 499,000,000원과 일치합니다. 사업기간은 계약체결일부터 2027-05-31까지이며, 자격·제출 요건·세부 일정은 최종 보고서의 확인 필요 사항으로 유지합니다.",
+  "corrections": {},
+  "confirmed_budget_krw": 499000000
+}

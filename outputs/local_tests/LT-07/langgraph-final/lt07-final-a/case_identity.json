@@ -1,0 +1,34 @@
+{
+  "run_id": "lt07-final-a",
+  "notice_no": "R26BK01863152",
+  "notice_order": "000",
+  "case_id": "R26BK01863152:000",
+  "rfp": {
+    "document_id": "7170341d046663f8",
+    "sha256": "7170341d046663f8afef5f603246aa81b7076677123ab69a9e60eabc3da0b830",
+    "path": "/Users/jeondahyeon/Desktop/bid-review-project/data/test_cases/LT-07/07 rfp.pdf"
+  },
+  "notice_pdf": {
+    "document_id": "181b087a058d9035",
+    "sha256": "181b087a058d90359fd8f473f974db21efba804c14bb0dcd72bebe4b9c34a54e",
+    "path": "/Users/jeondahyeon/Desktop/bid-review-project/data/test_cases/LT-07/(07)입찰 재공고문[2027~2028년 정보시스템 통합유지관리 용역].pdf"
+  },
+  "company": null,
+  "input_notice_no": "R26BK01863152",
+  "extracted_notice_no": null,
+  "notice_pdf_number": null,
+  "agency_notice_numbers": [],
+  "conflicts": [],
+  "status": "identified",
+  "api_notice_no": "R26BK01863152",
+  "api_notice_order": "000",
+  "attachment_version_comparison": {
+    "status": "byte_match",
+    "attachment_name": "입찰 재공고문[2027~2028년 정보시스템 통합유지관리 용역].pdf",
+    "document_kind": "공고서(변환본)",
+    "source_url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01863152&bidPbancOrd=000&fileType=&fileSeq=2&prcmBsneSeCd=03",
+    "local_sha256": "181b087a058d90359fd8f473f974db21efba804c14bb0dcd72bebe4b9c34a54e",
+    "g2b_sha256": "181b087a058d90359fd8f473f974db21efba804c14bb0dcd72bebe4b9c34a54e",
+    "checked_at": "2026-12-03T16:24:20+09:00"
+  }
+}
