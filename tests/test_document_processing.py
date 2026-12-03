@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from bid_review.agent01_rfp import RFPExtractor  # noqa: E402
+from bid_review.agent01_rfp import PageText, RFPExtractor  # noqa: E402
 from bid_review.rag.past_projects import _rfp_pages  # noqa: E402
 from bid_review.settings import load_settings  # noqa: E402
 from bid_review.web import jobs, notices, runs  # noqa: E402
@@ -86,6 +86,25 @@ def test_short_cover_is_not_ocr_but_empty_cover_is() -> None:
     assert EXTRACTOR._ocr_reason("통합정보시스템 고도화 구축 제안요청서 2026. 09", "cover_page", []) is None
     assert EXTRACTOR._ocr_reason("", "cover_page", []) is not None
     assert EXTRACTOR._ocr_reason("짧은 본문", "body_page", []) is not None, "본문은 기존 기준(40자) 그대로"
+
+
+def test_notice_labels_weekday_deadline_and_api_metadata() -> None:
+    """표현이 다른 공고문도 입찰명·주관기관·요일 포함 마감일과 API 메타데이터를 보존한다."""
+    page = PageText(number=1, page_type="body_page", text="\n".join([
+        "나. 입찰명: [혁신지원사업] 동덕 정보시스템 통합유지보수",
+        "주관기관 동덕여자대학교",
+        "제안서제출(입찰등록) 2026년 2월 23일(월) 14:00",
+    ]))
+    basic, candidates, reasons = EXTRACTOR._basic_info([page], "notice_pdf")
+    assert basic.project_name.value == "[혁신지원사업] 동덕 정보시스템 통합유지보수"
+    assert basic.procuring_entity.value == "동덕여자대학교"
+    assert basic.proposal_deadline.value == "2026년 2월 23일(월) 14:00"
+    EXTRACTOR._apply_official_notice_metadata(basic, candidates, reasons, {"notice": {
+        "bidNtceNo": "R26BK01329775", "bidNtceOrd": "000",
+        "ntceInsttNm": "동덕여자대학교", "dminsttNm": "동덕여자대학교",
+    }})
+    assert basic.notice_number.value == "R26BK01329775"
+    assert basic.notice_number.source_document == "g2b_api" and basic.notice_number.source_page is None
 
 
 def test_hwp_notice_is_analyzed() -> None:

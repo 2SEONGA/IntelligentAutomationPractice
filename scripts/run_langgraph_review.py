@@ -3,6 +3,12 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import sys
+
+# scripts/에서 직접 실행할 때도 editable install/PYTHONPATH 설정 없이 동작한다.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from bid_review.rag.report_export import export_review_artifacts
 from bid_review.rag.workflow import run_bid_review
