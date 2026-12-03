@@ -118,17 +118,19 @@
 | `ca2a054` — fix: align project scale threshold to 4 billion won | `config/settings.yaml` | **설정 수정.** 최소 사업규모를 10억→40억으로 변경 | LT-01~08 보고서의 내부 기준 | LT-08 보고서에 4억9,900만원이 40억 기준 미달이라고 기록. 단, 실행 산출물에 버전 정보가 없어 이 커밋 효과라고 단정할 수 없음 |
 | `cdb4493` — docs: add local test records | 기존 `docs/final_project/local_tast/*` | **문서 추가.** 초기 테스트 계획·환경·장기메모리·개선안 기록 | LT-01 중심 초기 기록 | Git 이력. 현재 `local_tast`는 삭제 예정/이동 상태이며, 새 `local_test` 문서와 중복됨 |
 | `e170fc3` — test: record five LangGraph review runs | `docs/final_project/local_test/02_test_plan.md`, `03_test_results.md`, LT-01~05 최종 `report.md` 5개 | **테스트 기록·산출물 추가.** 코드 동작은 변경하지 않음 | LT-01~05 | 커밋에 포함된 파일과 현재 HEAD의 최종 보고서 |
+| `8947208` — fix: improve local LangGraph CLI execution | `scripts/run_hitl_review.py`, `scripts/run_langgraph_review.py`, `tests/test_document_processing.py` | **실행 편의·검증 보완.** scripts 직접 실행의 `src` 경로 보완, Human Review 금액 입력·메모리 조회 CLI 지원 | LT-06~08 실행 및 팀 재현 | 커밋 diff. 단, `pytest`는 프로젝트 가상환경에 없어 개별 테스트 스크립트 방식으로 확인 필요 |
+| `4752095` — test: add LT-06 to LT-08 LangGraph evidence | LT-06~08의 상태·응답·이력·보고서·진단·검증·RAG 평가 파일 | **테스트 증빙 추가.** 코드 동작은 변경하지 않음 | LT-06~08 | 커밋된 실행 산출물 |
+| `103b9e4` — testdata: add LT-01 to LT-08 input PDFs | `data/test_cases/LT-01`~`LT-08`의 `rfp.pdf`, `notice.pdf` | **재현 입력 추가.** 한글·긴 파일명을 통일해 OS/터미널 경로 문제를 줄임 | LT-01~08 | 16개 입력 PDF가 Git에 포함됨 |
 
 ### 현재 작업트리 상태
 
 | 구분 | 상태 |
 |---|---|
-| 현재 브랜치 / HEAD | `local_test` / `e170fc3 test: record five LangGraph review runs` |
-| 현재 HEAD에 커밋된 최종 보고서 | LT-01~05의 `report.md` 5개 |
-| Git 관리되지 않는 실행 산출물 | LT-06~08의 상태·응답·진단·최종 보고서. `.gitignore`의 `outputs/*` 대상이라 현재 미추적 |
-| 로컬 미커밋 코드 변경 | `scripts/run_hitl_review.py`, `scripts/run_langgraph_review.py`, `tests/test_document_processing.py` |
-| 로컬 미커밋 입력 데이터 | LT-01~08 PDF와 LT-01 추가 PDF가 대부분 미추적/스테이징 상태 |
-| 문서 이동 상태 | 옛 `docs/final_project/local_tast/`는 삭제, 새 `docs/final_project/local_test/` 일부는 미추적. 기록이 분산돼 있음 |
+| 현재 브랜치 / 기준 HEAD | `local_test` / `103b9e4 testdata: add LT-01 to LT-08 input PDFs` (문서 작성 시점) |
+| 현재 HEAD에 커밋된 최종 증빙 | LT-01~08의 선별된 최종 보고서·상태·실행 이력·검증 파일 |
+| Git 관리되지 않는 실행 산출물 | 새로 생성되는 `outputs/`와 SQLite DB는 기본 ignore 대상. 기존 실행 이어받기용 DB는 Git에 포함하지 않음 |
+| 코드·입력 데이터 상태 | 재현용 CLI 코드와 LT-01~08 PDF는 커밋됨 |
+| 문서 경로 상태 | 옛 `local_tast`는 제거하고 `local_test`로 통합 |
 
 **실행 버전 확인 불가:** 보고서·상태 파일에 Git commit SHA를 저장하지 않아, 각 실행 결과를 특정 커밋의 개선 효과로 단정할 수 없다. 이후 실행부터는 `git rev-parse --short HEAD`를 `status.json` 또는 실행 manifest에 저장하는 것이 필요하다.
 

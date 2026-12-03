@@ -3,6 +3,24 @@
 > 적용 범위: VS Code 터미널에서 실행하는 **LangGraph + RAG + Human Review(HITL)** 로컬 테스트.
 > 웹 화면 테스트와 `run.py` 기반 CrewAI 단독 실행은 이 문서의 주 경로가 아니다.
 
+## 새 팀원의 최초 준비
+
+```bash
+git checkout local_test
+python3.12 -m venv .venv
+.venv/bin/pip install -e .
+cp .env.example .env
+```
+
+- `.env`에는 각자 발급받은 `G2B_BID_NOTICE_KEY` 또는 `G2B_SERVICE_KEY`를 입력한다. 키는 Git에 올리지 않는다.
+- `OPENAI_API_KEY`는 의미 임베딩 검색 또는 CrewAI live 실행까지 재현할 때 필요하다.
+- 의존성 설치 후 아래 두 명령으로 기본 동작을 확인한다. 이 프로젝트의 테스트는 `pytest`가 아니라 개별 Python 스크립트 방식이다.
+
+```bash
+.venv/bin/python scripts/run_hitl_review.py --help
+.venv/bin/python tests/test_document_processing.py
+```
+
 ## 확인된 로컬 환경
 
 | 항목 | 기준 |
@@ -111,7 +129,7 @@ human_review → t2_company_rag_retrieval → t2_company_match
 - 완료 사례는 위 표의 파일과 `langgraph_final_checkpoints.sqlite3`, `review_memory.sqlite3`을 보존한다.
 - `debug/`, 중복 `report.json`, `report_details.json`, `state.json`, 비어 있는 `request_*.json`, `.lock` 파일은 최종 발표·팀 공유 전 정리해도 된다.
 - API 실패 후 재실행한 사례는 실패 실행의 `status.json`과 `execution_history.json`도 남긴다. 실패 원인 → 조치 → 재실행 성공을 설명하는 근거가 된다.
-- `outputs/`는 Git ignore 대상이다. 발표용으로 보존할 파일은 별도 커밋하거나 팀 공유 드라이브에 업로드할지 팀에서 결정한다.
+- `outputs/`는 기본적으로 Git ignore 대상이다. 현재 LT-01~08의 선별된 최종 증빙은 예외적으로 커밋되어 있지만, 새 실행 결과는 별도 커밋(`git add -f`)하거나 팀 공유 드라이브에 보존한다.
 
 ## CrewAI 단독 실행과의 구분
 

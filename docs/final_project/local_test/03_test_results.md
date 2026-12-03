@@ -14,8 +14,8 @@
 
   ```bash
   .venv/bin/python run.py \
-    --rfp "data/test_cases/LT-01/[혁신지원사업]동덕 정보시스템 통합유지보수 제안요청서(2026.02.09)_수정본.pdf" \
-    --notice-pdf "data/test_cases/LT-01/[혁신지원사업]동덕 정보시스템 통합유지보수 입찰공고(2026.02.09)_수정본.pdf" \
+    --rfp data/test_cases/LT-01/rfp.pdf \
+    --notice-pdf data/test_cases/LT-01/notice.pdf \
     --notice-no R26BK01329775 \
     --notice-order 000 \
     --mode live \
@@ -88,8 +88,8 @@
 
   ```bash
   .venv/bin/python run.py \
-    --rfp "data/test_cases/LT-02/2. 제안요청서_글로벌바이오인력양성 교육지원 통합 플랫폼 구축_Ver1.4.pdf" \
-    --notice-pdf "data/test_cases/LT-02/1. 공고문_글로벌바이오인력양성 교육지원 통합 플랫폼 구축 용역_Ver1.3.pdf" \
+    --rfp data/test_cases/LT-02/rfp.pdf \
+    --notice-pdf data/test_cases/LT-02/notice.pdf \
     --notice-no R26BK01661683 \
     --notice-order 000 \
     --mode live \
@@ -144,8 +144,8 @@
 
   ```bash
   .venv/bin/python run.py \
-    --rfp "data/test_cases/LT-03/공고_제안요청서.pdf" \
-    --notice-pdf "data/test_cases/LT-03/R26BK01860327_입찰공고서_문화체육관광부.pdf" \
+    --rfp data/test_cases/LT-03/rfp.pdf \
+    --notice-pdf data/test_cases/LT-03/notice.pdf \
     --notice-no R26BK01860327 \
     --notice-order 000 \
     --mode live \

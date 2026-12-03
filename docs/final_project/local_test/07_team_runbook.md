@@ -1,8 +1,10 @@
 # 07. 팀 공용 로컬 실행 안내 (LT-01)
 
+> 최초 준비는 [01_environment.md](01_environment.md)의 `git checkout local_test` → 가상환경 생성 → `pip install -e .` → `.env` 설정 순서를 먼저 따른다.
+
 ## 먼저 알아둘 점
 
-- 소스코드·입력 PDF·이 문서는 Git으로 공유한다. `outputs/`는 Git에서 제외되므로 실행 결과와 장기 메모리 SQLite DB는 **각 PC에만** 남는다.
+- 소스코드·입력 PDF·이 문서는 Git으로 공유한다. LT-01~08의 선별된 최종 보고서·상태 증빙은 Git에 포함했지만, **새 실행 결과와 SQLite DB**는 `outputs/` 기본 ignore 규칙 때문에 각 PC에만 남는다.
 - 따라서 발표용 장기 메모리 시연은 한 명의 데모 담당 PC에서 아래 A → B 순서로 실행한다.
 - 같은 PC·같은 체크포인트 DB는 한 번에 한 명만 실행한다. 다른 터미널에서 동시에 시작하지 않는다.
 - `run.py --mode live`는 OpenAI/CrewAI 비용이 발생한다. 실행 전 `.env`의 `OPENAI_API_KEY`를 확인한다. 키를 채팅·Git·결과 파일에 넣지 않는다.
@@ -29,8 +31,8 @@ LT-01의 RFP와 공고문을 넣고, Human Review가 실제로 열리는지 확�
   --db outputs/local_tests/LT-01/langgraph_checkpoints.sqlite3 \
   --output-root outputs/local_tests/LT-01/hitl \
   start --thread-id lt01-memory-a \
-  --rfp "data/test_cases/LT-01/[혁신지원사업]동덕 정보시스템 통합유지보수 제안요청서(2026.02.09)_수정본.pdf" \
-  --notice-pdf "data/test_cases/LT-01/[혁신지원사업]동덕 정보시스템 통합유지보수 입찰공고(2026.02.09)_수정본.pdf" \
+  --rfp data/test_cases/LT-01/rfp.pdf \
+  --notice-pdf data/test_cases/LT-01/notice.pdf \
   --company data/company/company --retrieval-limit 2
 ```
 
@@ -63,8 +65,8 @@ t1_extract → g2b_notice_lookup → t15_verify → t15_route → human_review
   --db outputs/local_tests/LT-01/langgraph_checkpoints.sqlite3 \
   --output-root outputs/local_tests/LT-01/hitl \
   start --thread-id lt01-memory-b \
-  --rfp "data/test_cases/LT-01/[혁신지원사업]동덕 정보시스템 통합유지보수 제안요청서(2026.02.09)_수정본.pdf" \
-  --notice-pdf "data/test_cases/LT-01/[혁신지원사업]동덕 정보시스템 통합유지보수 입찰공고(2026.02.09)_수정본.pdf" \
+  --rfp data/test_cases/LT-01/rfp.pdf \
+  --notice-pdf data/test_cases/LT-01/notice.pdf \
   --company data/company/company --retrieval-limit 2
 
 .venv/bin/python scripts/run_hitl_review.py \
@@ -80,8 +82,8 @@ LangGraph 검증과 별도로 CrewAI Agent 1 → (2 ∥ 3) → 4의 실제 LLM �
 
 ```bash
 .venv/bin/python run.py \
-  --rfp "data/test_cases/LT-01/[혁신지원사업]동덕 정보시스템 통합유지보수 제안요청서(2026.02.09)_수정본.pdf" \
-  --notice-pdf "data/test_cases/LT-01/[혁신지원사업]동덕 정보시스템 통합유지보수 입찰공고(2026.02.09)_수정본.pdf" \
+  --rfp data/test_cases/LT-01/rfp.pdf \
+  --notice-pdf data/test_cases/LT-01/notice.pdf \
   --notice-no R26BK01329775 --notice-order 000 \
   --mode live --save-intermediate \
   --output outputs/local_tests/LT-01/crew-live

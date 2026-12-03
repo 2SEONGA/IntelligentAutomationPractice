@@ -1,12 +1,42 @@
 # 공공 SI 입찰 참여 검토 시스템
 
-VS Code 실행 준비와 오류 수정이 반영된 작업본입니다.
+공공 SI 입찰의 RFP·공고문을 대조하고, 나라장터 정보·회사 자료 RAG·Human Review를 거쳐 사전 검토 보고서를 만드는 프로젝트입니다.
 
-- 먼저 [실행안내](실행안내.md)를 확인하세요.
-- 입력: `data/input`의 PDF 3개와 `data/company/company` 회사 JSON
-- 키 없는 실행: `.venv\Scripts\python.exe run.py --mode offline --save-intermediate`
-- 실제 CrewAI 실행: `.env`에 본인 키를 넣고 F5에서 2번 선택
-- 흐름: Agent 1 → Agent 2·3 병렬 → Agent 4 (1·2·3 결과 종합)
+## 팀원 로컬 재현: LangGraph 테스트 경로
+
+최종 프로젝트의 로컬 테스트는 `local_test` 브랜치에서 다음 순서로 실행합니다.
+
+```bash
+git checkout local_test
+python3.12 -m venv .venv
+.venv/bin/pip install -e .
+cp .env.example .env
+```
+
+`.env`에는 본인 또는 팀에서 발급받은 나라장터 키를 넣어야 합니다.
+
+```env
+G2B_BID_NOTICE_KEY=
+# 또는 G2B_SERVICE_KEY=
+```
+
+OpenAI 기반 의미 검색·CrewAI live 실행까지 재현하려면 `OPENAI_API_KEY`도 필요합니다. 키는 Git·채팅·결과물에 저장하지 않습니다.
+
+입력 PDF는 `data/test_cases/LT-01`~`LT-08`에 각 사례별 `rfp.pdf`, `notice.pdf`로 포함되어 있습니다. 자세한 시작·승인·재개 절차는 아래 문서를 따릅니다.
+
+- [로컬 실행 환경](docs/final_project/local_test/01_environment.md)
+- [팀 공용 실행 안내](docs/final_project/local_test/07_team_runbook.md)
+- [테스트 결과 공유 초안](docs/final_project/local_test/08_team_share_test_draft.md)
+
+> 참고: `outputs/` 아래의 새 실행 결과와 SQLite 체크포인트 DB는 기본적으로 Git ignore 대상입니다. LT-01~08의 선별된 최종 증빙은 예외적으로 커밋되어 있지만, 팀원이 새로 실행한 결과는 별도 보존해야 합니다. 같은 입력의 새 실행은 재현할 수 있지만, 기존 실행을 이어받으려면 해당 PC의 DB가 필요합니다.
+
+## CrewAI 별도 실행 경로
+
+`run.py --mode live`는 CrewAI Agent 1 → Agent 2·3 병렬 → Agent 4를 별도로 검증하는 경로입니다. LangGraph/HITL 명령과 하나의 실행에서 합쳐지지 않으므로, 발표에서는 두 실행 경로를 구분해 설명합니다.
+
+- CrewAI 단독 입력: `data/input`의 PDF와 `data/company/company` 회사 JSON
+- 키 없는 실행: `.venv/bin/python run.py --mode offline --save-intermediate`
+- 실제 CrewAI 실행: `.env`에 `OPENAI_API_KEY`를 설정한 뒤 `.venv/bin/python run.py --mode live --save-intermediate`
 - 이번 회차 변경 사항: [docs/변경사항_2026-10-27.md](docs/변경사항_2026-10-27.md)
 - 웹페이지: 처음 한 번 `cd web && npm install && npm run build`, 실행은 `.venv/bin/python run_web.py` → http://127.0.0.1:8000 ([실행안내](실행안내.md#웹페이지로-실행))
   - 메뉴: 대시보드 · 공고함(나라장터 수집·규칙 필터) · 검토 · 결재함 · 의사결정 이력 · 판단 기준(기본 + 사용자 기준 세트, 본부장이 적용), 시작 화면에서 담당자/본부장 역할 선택
