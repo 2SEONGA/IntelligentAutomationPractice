@@ -15,6 +15,7 @@
 | [03_test_results.md](03_test_results.md) | 사례별 실행 결과 |
 | [04_long_term_memory.md](04_long_term_memory.md) | 동일 수요기관의 장기 메모리 검증 |
 | [05_issue_improvement.md](05_issue_improvement.md) | 대표 문제와 간단한 개선 |
-| [06_presentation_summary.md](06_presentation_summary.md) | 발표용 결론 |
-| [07_team_runbook.md](07_team_runbook.md) | LT-01 팀 공용 실행·장기 메모리 검증 절차 |
+| [06_team_runbook.md](06_team_runbook.md) | LT-01 팀 공용 실행·장기 메모리 검증 절차 |
+| [07_team_share_test.md](07_team_share_test.md) | 팀 공유용 테스트 초안 |
+| [08_team_share_message.md](08_team_share_message.md) | 팀 공유 메시지와 실행 중 발견한 문제·대응 |
 
