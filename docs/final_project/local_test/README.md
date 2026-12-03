@@ -16,4 +16,5 @@
 | [04_long_term_memory.md](04_long_term_memory.md) | 동일 수요기관의 장기 메모리 검증 |
 | [05_issue_improvement.md](05_issue_improvement.md) | 대표 문제와 간단한 개선 |
 | [06_presentation_summary.md](06_presentation_summary.md) | 발표용 결론 |
+| [07_team_runbook.md](07_team_runbook.md) | LT-01 팀 공용 실행·장기 메모리 검증 절차 |
 
