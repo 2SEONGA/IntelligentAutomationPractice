@@ -85,3 +85,13 @@ def test_graph_regenerates_then_final_review_without_checkpointer(tmp_path) -> N
     assert nodes[-7:] == ["t4_report", "t4_validate", "t4_route", "t4_report", "t4_validate", "t4_route", "final_review"]
     assert result["report_attempts"] == 1 and result["decision"] == "final_review_required"
     assert any("한 번 다시 생성" in r for r in result["routing_reasons"])
+
+
+def test_readme_graph_matches_code() -> None:
+    """README·docs의 LangGraph 그림이 실제 코드의 Node·Edge와 같다(scripts/draw_langgraph.py)."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run([sys.executable, str(root / "scripts/draw_langgraph.py"), "--check"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr

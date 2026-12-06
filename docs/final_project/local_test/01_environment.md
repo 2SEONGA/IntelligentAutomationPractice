@@ -6,7 +6,7 @@
 ## 새 팀원의 최초 준비
 
 ```bash
-git checkout local_test
+git checkout data
 python3.12 -m venv .venv
 .venv/bin/pip install -e .
 cp .env.example .env

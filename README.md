@@ -1,49 +1,181 @@
-# 공공 SI 입찰 참여 검토 시스템
+# 공공 SI 입찰 참여 검토 시스템 (RAG + LangGraph)
 
-공공 SI 입찰의 RFP·공고문을 대조하고, 나라장터 정보·회사 자료 RAG·Human Review를 거쳐 사전 검토 보고서를 만드는 프로젝트입니다.
+## 1. 해결하는 업무 문제
 
-## 팀원 로컬 재현: LangGraph 테스트 경로
+공공 SI 사업기획 담당자는 나라장터 공고마다 입찰공고문과 제안요청서(수십~수백 쪽)를 읽고,
+우리 회사(㈜아이티센엔텍)가 법적으로 참여할 수 있는지(업종 등록·기업 규모 제한·부정당제재 등),
+수행할 역량이 있는지, 사업성이 있는지를 정리해 본부장 결재를 받는다. 이 일은 시간이 많이 들고,
+금액·마감일·참가자격을 잘못 읽으면 참여할 수 없는 공고에 제안서를 쓰거나 참여할 공고를 놓친다.
+이 시스템은 공고 문서를 원문 근거(쪽 번호)와 함께 구조화하고, 나라장터 API·문서 RAG·회사 자료 RAG로
+대조해 **Go / 조건부 Go / No-Go / 보류**를 이유와 함께 제안한다. 미확인 값은 자동 확정하지 않고,
+법적 참가자격과 최종 결정은 사람(담당자·본부장)이 확인한다.
 
-최종 프로젝트의 로컬 테스트는 `local_test` 브랜치에서 다음 순서로 실행합니다.
+## 2. 최종 Architecture
+
+전체 Workflow는 LangGraph 하나다. 웹과 CLI는 같은 그래프(`src/bid_review/rag/workflow.py`의 `create_bid_review_graph`)를 실행한다.
+
+```
+입력: 제안요청서 PDF/HWP + 입찰공고문(선택) + 공고번호(선택)
+  │
+  ▼ LangGraph StateGraph (SQLite checkpointer로 중단·재개, Store로 담당자 검토 장기 메모리)
+  T1 문서 추출 ─ 나라장터 공고 조회 ─ T1.5 핵심정보 검증(금액·참가자격·일정, 문서 RAG 추가 검색·재분석)
+     └─ 확인 필요 → Human Review(담당자 승인·수정·반려, interrupt)
+  T2 회사 자료 RAG + 역량 매칭 ─ T3 유사 과거 사업(임베딩 검색) ─ T2·T3 근거 평가
+  T4 보고서(참가 조건 판정·판정 근거·RAG 근거 표) ─ 보고서 검증 ─ t4_route
+     └─ 검증 실패 → 재생성 1회 / 보류·검증 보완 필요 → 최종 검토(본부장 결재, interrupt) / 확정 → 종료
+  │
+  ▼ 출력: 보고서(JSON·MD), 체크리스트, 실행 이력(execution_history), 웹 화면(검토·결재함)
+```
+
+| 구성 | 위치 | 역할 |
+|---|---|---|
+| 그래프·State·Node | `src/bid_review/rag/workflow.py` | Node 18개, 조건부 Edge 3곳(t15_route·human_review·t4_route) |
+| 라우팅 규칙 | `rag/conditional_routing.py`, `rag/final_review.py` | T1.5 보완 계획, T4 이후 분기·최종 검토 |
+| 문서 RAG | `rag/corpus.py`, `rag/retriever.py`, `rag/semantic.py` | 쪽 단위 청크, SQLite FTS5 + OpenAI 임베딩 |
+| 회사 RAG | `rag/company_retriever.py`, `agent02_match.py` | 회사 공개자료 기록 검색 → 기술·역량 '부분 충족' 반영 |
+| 유사 사업 | `rag/past_projects.py` | 과거 나라장터 RFP 164건 임베딩 검색 |
+| 참가 조건 판정 | `participation.py`, `evidence_search.py`, `company_refresh.py` | 공고 참가자격 ↔ 나라장터 업체정보, 확인 필요 조건은 RAG·웹 검색 |
+| 보고서 | `agent04_report.py`, `rag/report_nodes.py`, `rag/report_validation.py` | 판정·판정 근거·검증 |
+| 웹 | `src/bid_review/web/`, `web/` | 공고함·검토·결재함(결재가 최종 검토 interrupt를 재개) |
+
+규칙 상세: [docs/판정_규칙.md](docs/판정_규칙.md) · 데이터: [docs/final_project/데이터_설명.md](docs/final_project/데이터_설명.md)
+
+## 3. LangGraph 그래프
+
+코드에서 만든 그림이다(`python scripts/draw_langgraph.py`로 갱신, `--check`로 일치 확인). 점선은 조건부 Edge다. 같은 그림: [docs/final_project/langgraph_graph.md](docs/final_project/langgraph_graph.md)
+
+<!-- langgraph-graph:start -->
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	t1_extract(t1_extract)
+	g2b_notice_lookup(g2b_notice_lookup)
+	t15_verify(t15_verify)
+	t15_route(t15_route)
+	targeted_retrieval(targeted_retrieval)
+	t15_reverify(t15_reverify)
+	t1_reanalyze(t1_reanalyze)
+	t2_company_rag_retrieval(t2_company_rag_retrieval)
+	t2_company_match(t2_company_match)
+	t3_similar_projects(t3_similar_projects)
+	t23_evaluate(t23_evaluate)
+	t4_report(t4_report)
+	t4_validate(t4_validate)
+	t4_route(t4_route)
+	final_review(final_review)
+	human_review(human_review)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> t1_extract;
+	g2b_notice_lookup --> t15_verify;
+	human_review -. &nbsp;end&nbsp; .-> __end__;
+	human_review -. &nbsp;reverify&nbsp; .-> t15_verify;
+	human_review -. &nbsp;company_match&nbsp; .-> t2_company_rag_retrieval;
+	t15_reverify --> t15_route;
+	t15_route -.-> human_review;
+	t15_route -. &nbsp;reanalyze&nbsp; .-> t1_reanalyze;
+	t15_route -. &nbsp;company_match&nbsp; .-> t2_company_rag_retrieval;
+	t15_route -. &nbsp;retrieve_more&nbsp; .-> targeted_retrieval;
+	t15_verify --> t15_route;
+	t1_extract --> g2b_notice_lookup;
+	t1_reanalyze --> t15_verify;
+	t23_evaluate --> t4_report;
+	t2_company_match --> t3_similar_projects;
+	t2_company_rag_retrieval --> t2_company_match;
+	t3_similar_projects --> t23_evaluate;
+	t4_report --> t4_validate;
+	t4_route -. &nbsp;end&nbsp; .-> __end__;
+	t4_route -.-> final_review;
+	t4_route -. &nbsp;regenerate&nbsp; .-> t4_report;
+	t4_validate --> t4_route;
+	targeted_retrieval --> t15_reverify;
+	final_review --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+```
+<!-- langgraph-graph:end -->
+
+## 4. 설치·실행
 
 ```bash
-git checkout local_test
 python3.12 -m venv .venv
 .venv/bin/pip install -e .
-cp .env.example .env
+cp .env.example .env          # 키를 넣는다(아래 표). 키는 Git·채팅·결과물에 저장하지 않는다
 ```
 
-`.env`에는 본인 또는 팀에서 발급받은 나라장터 키를 넣어야 합니다.
+**LangGraph CLI (한 건 검토)**
 
-```env
-G2B_BID_NOTICE_KEY=
-# 또는 G2B_SERVICE_KEY=
+```bash
+.venv/bin/python scripts/run_langgraph_review.py \
+  --rfp data/test_cases/LT-01/rfp.pdf --notice-pdf data/test_cases/LT-01/notice.pdf \
+  [--notice-no R26BK01762350] [--retrieval-limit 2] [--workflow-mode sequential|parallel]
 ```
 
-OpenAI 기반 의미 검색·CrewAI live 실행까지 재현하려면 `OPENAI_API_KEY`도 필요합니다. 키는 Git·채팅·결과물에 저장하지 않습니다.
+checkpointer 없이 끝까지 실행한다(담당자 확인이 필요하면 `human_review_required`, 최종 검토가 필요하면 `final_review_required`로 끝남).
+중단·재개(Human-in-the-loop)는 `scripts/run_hitl_review.py`(SQLite checkpoint)를 쓴다.
 
-입력 PDF는 `data/test_cases/LT-01`~`LT-08`에 각 사례별 `rfp.pdf`, `notice.pdf`로 포함되어 있습니다. 자세한 시작·승인·재개 절차는 아래 문서를 따릅니다.
+**웹**
 
-- [로컬 실행 환경](docs/final_project/local_test/01_environment.md)
-- [팀 공용 실행 안내](docs/final_project/local_test/07_team_runbook.md)
-- [테스트 결과 공유 초안](docs/final_project/local_test/08_team_share_test_draft.md)
+```bash
+.venv/bin/python run_web.py     # http://127.0.0.1:8000 (화면 코드가 바뀌었으면 처음 실행 때 자동 빌드, Node.js 필요)
+```
 
-> 참고: `outputs/` 아래의 새 실행 결과와 SQLite 체크포인트 DB는 기본적으로 Git ignore 대상입니다. LT-01~08의 선별된 최종 증빙은 예외적으로 커밋되어 있지만, 팀원이 새로 실행한 결과는 별도 보존해야 합니다. 같은 입력의 새 실행은 재현할 수 있지만, 기존 실행을 이어받으려면 해당 PC의 DB가 필요합니다.
+공고함(나라장터 수집·규칙 필터) → 검토(그래프 실행, 핵심정보 검증 승인 = human_review 재개) → 결재함(본부장 결정 = final_review 재개).
+예전 검토를 지금 규칙으로 다시 돌리기: `python scripts/rerun_reviews.py --run`.
 
-## CrewAI 별도 실행 경로
+| 키(`.env`) | 쓰는 곳 | 없을 때 동작 |
+|---|---|---|
+| `G2B_BID_NOTICE_KEY` 또는 `G2B_SERVICE_KEY` | 나라장터 공고 조회·수집, 회사 업체정보·낙찰 자동 갱신 | 공고 조회를 건너뛰고(`not_requested`/`unavailable`) 문서만으로 검증 → 금액·일정 확인이 담당자에게 더 자주 넘어감. 회사 정보는 저장된 파일 사용 |
+| `OPENAI_API_KEY` | 임베딩 의미 검색(문서·회사·유사 사업), 확인 필요 조건 웹 검색, T3 재정렬, live 브리핑 | FTS5 키워드 검색만 사용. T3 유사 사업은 `unavailable`, 웹 검색·브리핑 생략. RAG '부분 충족' 반영은 의미 점수가 없어 일어나지 않음 |
 
-`run.py --mode live`는 CrewAI Agent 1 → Agent 2·3 병렬 → Agent 4를 별도로 검증하는 경로입니다. LangGraph/HITL 명령과 하나의 실행에서 합쳐지지 않으므로, 발표에서는 두 실행 경로를 구분해 설명합니다.
+키 없이도 그래프는 끝까지 실행된다(예: LT-01은 `targeted_retrieval → t15_reverify` 2회 후 담당자 검토, `docs/final_project/local_test/03_test_results.md`).
 
-- CrewAI 단독 입력: `data/input`의 PDF와 `data/company/company` 회사 JSON
-- 키 없는 실행: `.venv/bin/python run.py --mode offline --save-intermediate`
-- 실제 CrewAI 실행: `.env`에 `OPENAI_API_KEY`를 설정한 뒤 `.venv/bin/python run.py --mode live --save-intermediate`
-- 이번 회차 변경 사항: [docs/변경사항_2026-10-27.md](docs/변경사항_2026-10-27.md)
-- 웹페이지: 처음 한 번 `cd web && npm install && npm run build`, 실행은 `.venv/bin/python run_web.py` → http://127.0.0.1:8000 ([실행안내](실행안내.md#웹페이지로-실행))
-  - 메뉴: 대시보드 · 공고함(나라장터 수집·규칙 필터) · 검토 · 결재함 · 의사결정 이력 · 판단 기준(기본 + 사용자 기준 세트, 본부장이 적용), 시작 화면에서 담당자/본부장 역할 선택
-  - 공고 수집 키: `.env`에 `G2B_BID_NOTICE_KEY` (조달청_나라장터 입찰공고정보서비스)
-  - 웹 전체 기능·화면·API·저장 위치 정리: [WEB_README.md](WEB_README.md)
+## 5. State 주요 필드와 Conditional Routing
 
-CrewAI Task의 병렬 실행과 context 연결은 [공식 문서](https://docs.crewai.com/v1.15.28/en/concepts/tasks)를 참고했습니다.
+| State 필드 | 내용 |
+|---|---|
+| `rfp`, `notice_pdf_analysis` | T1 구조화 결과(제안요청서·입찰공고문), 쪽 번호 근거 포함 |
+| `g2b_notice_lookup` | 나라장터 공고·첨부·정정 이력 |
+| `verification`, `routing_plan`, `retrieval_round`, `t15_retrieval_log` | T1.5 검증 결과, 다음 단계 계획(`deferred_manual` 포함), 추가 검색 회차 기록 |
+| `review_history`, `review_decision` | Human Review 감사 기록 |
+| `company_evidence_candidates`, `capability` | T2 회사 RAG 후보, 요구사항별 매칭(`rag_effect`) |
+| `similar_projects`, `t3_query` | T3 유사 과거 사업 |
+| `agent23_evaluation` | T2·T3 근거 평가(needs_review 항목) |
+| `report`, `report_details.rag_usage`, `report_validation`, `report_attempts` | T4 보고서, RAG 근거 → 판단 반영 표, 검증, 재생성 횟수 |
+| `routing_plan_after_report`, `final_decision`, `final_review_history` | T4 이후 분기, 사람이 정한 최종 결정 |
+| `execution_history`, `routing_reasons`, `decision` | Node 실행 순서·분기 사유·처리 상태 |
+
+| 분기 Node | 조건 | 다음 Node |
+|---|---|---|
+| `t15_route` | 공고 식별 충돌·문서 간 충돌 | `human_review` (즉시) |
+| | 금액·날짜 해석 오류, 재분석 0회 | `t1_reanalyze` → `t15_verify` |
+| | 원문 근거 부족, 검색 한도 남음 | `targeted_retrieval` → `t15_reverify` → `t15_route` |
+| | 보완 후에도 미확인(담당자 판단 항목은 `deferred_manual`로 함께) | `human_review` |
+| | 검증 완료 또는 담당자 승인 | `t2_company_rag_retrieval` |
+| `human_review` | 승인 / 수정 / 반려 | T2 / `t15_verify` 재검증 / 종료 |
+| `t4_route` | 보고서 검증 failed, 재생성 0회 | `t4_report` (1회 재생성) |
+| | 재생성 후에도 failed | `final_review` |
+| | 판정 보류 / 검증 needs_review / T2·T3 평가 확인 항목 | `final_review` |
+| | 판정 확정(Go·조건부 Go·No-Go) + 검증 passed | 종료 |
+| `final_review` | 본부장 approve / override / reject (`final_decision` 기록) | 종료 |
+
+## 6. 보조/이전 경로: CrewAI
+
+LangGraph 이전에 만든 CrewAI 4-Agent 파이프라인(`run.py`, `src/bid_review/crew.py`)은 보조 경로로 남겨 두었다.
+최종 시스템의 판정·흐름은 LangGraph가 맡는다.
+
+- LangGraph 안에서의 CrewAI: 그래프 Node 안에서는 CrewAI Agent를 실행하지 않는다(`BidReviewCrew._load_profile`로 회사 JSON을 읽는 도우미만 쓴다).
+  웹 live 모드에서는 그래프가 T4까지 끝난 뒤 `langgraph_job.write_artifacts`가 `BidReviewCrew().brief`를 호출해, 검증된 결과 요약으로 참고 브리핑을 붙인다(판정은 바꾸지 않음).
+- 단독 실행: `.venv/bin/python run.py --mode offline --save-intermediate`(키 없음) / `--mode live`(`OPENAI_API_KEY` 필요). 입력은 `data/input`의 PDF와 `data/company/company`.
+- 이전 변경 기록: [docs/변경사항_2026-10-27.md](docs/변경사항_2026-10-27.md), 웹 기능 정리: [WEB_README.md](WEB_README.md)
+- 팀 로컬 재현 문서(모두 `data` 브랜치 기준): [실행 환경](docs/final_project/local_test/01_environment.md) · [팀 실행 안내](docs/final_project/local_test/06_team_runbook.md) · [테스트 결과](docs/final_project/local_test/03_test_results.md)
+
+> `outputs/` 아래 실행 결과와 SQLite 체크포인트 DB는 Git ignore 대상이다. 기존 실행을 이어받으려면 그 PC의 DB가 필요하다.
 
 ## 설정 파일 (YAML)
 

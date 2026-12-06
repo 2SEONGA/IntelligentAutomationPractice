@@ -1,6 +1,6 @@
 # 07. 팀 공용 로컬 실행 안내 (LT-01)
 
-> 최초 준비는 [01_environment.md](01_environment.md)의 `git checkout local_test` → 가상환경 생성 → `pip install -e .` → `.env` 설정 순서를 먼저 따른다.
+> 최초 준비는 [01_environment.md](01_environment.md)의 `git checkout data` → 가상환경 생성 → `pip install -e .` → `.env` 설정 순서를 먼저 따른다.
 
 ## 먼저 알아둘 점
 
