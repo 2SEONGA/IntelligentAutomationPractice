@@ -58,7 +58,7 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
       <div className="panel stack" style={{ gap: 12 }}>
         <div className="row">
           <Typography className="grow" variant="headline2" weight="bold">1단계 · 참가 가능 여부</Typography>
-          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">필수 참가 조건(법적 자격·입찰 가능 여부)이 충족으로 확인되지 않으면 보류 · 판단 조건은 보고서 고려 사항</Typography>
+          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">필수 참가 조건(법적 자격·입찰 가능 여부): 미충족이면 No-Go, 확인 필요면 보류 · 판단 조건은 보고서 고려 사항</Typography>
         </div>
         <table className="data-table">
           <thead><tr><th style={{ width: 200 }}>항목</th><th>AI 판단 근거</th><th style={{ width: 300 }}>판정 (담당자 수정 가능)</th></tr></thead>
@@ -69,7 +69,7 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
                   <Typography display="block" variant="label1" weight="bold">{item.id} {item.title}</Typography>
                   {item.group === "judgment" || item.group === "other"
                     ? <StatusBadge label="판단 조건 · 보류 사유 아님" tone="none" />
-                    : item.value !== "충족" && <StatusBadge label="필수 참가 조건 · 보류 사유" tone="보류" />}
+                    : item.value !== "충족" && <StatusBadge label="필수 참가 조건 · 미충족 No-Go / 확인 필요 보류" tone="보류" />}
                 </td>
                 <td>{evidence(item)}</td>
                 <td>

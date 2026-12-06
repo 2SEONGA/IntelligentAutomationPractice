@@ -18,8 +18,8 @@ def write(cap: CapabilityMatchingResult, market: MarketResearchResult | None = N
     return ReportWriter({"minimum_project_amount_krw": 0}).write(rfp, cap, market or MarketResearchResult())
 
 
-def test_required_unmet_or_unconfirmed_holds() -> None:
-    assert write(capability(MatchStatus.UNMET)).decision_status.value == "보류"
+def test_required_unmet_is_no_go_and_unconfirmed_holds() -> None:
+    assert write(capability(MatchStatus.UNMET)).decision_status.value == "No-Go"
     assert write(capability(MatchStatus.NEEDS_REVIEW)).decision_status.value == "보류"
     assert write(capability(MatchStatus.MET), market_research_allowed=False).decision_status.value == "보류", \
         "공고문 미확인(입찰 가능 여부 미확인)도 필수 참가 조건 미충족"
@@ -39,5 +39,5 @@ def test_markdown_shows_groups() -> None:
     rfp, market = RFPAnalysisResult(), MarketResearchResult()
     report = ReportWriter({"minimum_project_amount_krw": 0}).write(rfp, cap, market)
     text = report_markdown(report, rfp, cap, market)
-    assert "### 조건 분류" in text and "**필수 참가 조건** (충족으로 확인되지 않으면 보류)" in text
+    assert "### 조건 분류" in text and "**필수 참가 조건** (미충족이면 No-Go, 확인 필요면 보류)" in text
     assert "**판단 조건** (보고서 고려 사항)" in text

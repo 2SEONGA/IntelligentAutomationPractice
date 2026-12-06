@@ -83,9 +83,10 @@ def make(knockout, points):
 def test_summarize_priority() -> None:
     ok = ["충족"] * 4
     unmet = summarize(make(["충족", "미충족", "확인 필요", "충족"], [2] * 5), CHECKLIST)
-    assert unmet["recommendation"] == "보류" and unmet["required_unmet"] == ["K2", "K3"], "필수 참가 조건 미충족은 보류"
+    assert unmet["knockout_result"] == "No-Go" and unmet["recommendation"] == "No-Go 권고", "필수 참가 조건 미충족은 No-Go"
+    assert unmet["required_unmet"] == ["K2", "K3"]
     held = summarize(make(["충족", "확인 필요", "충족", "충족"], [2] * 5), CHECKLIST)
-    assert held["knockout_result"] == "보류" and held["recommendation"] == "보류" and held["knockout_passed"] == 3
+    assert held["knockout_result"] == "보류" and held["recommendation"] == "보류" and held["knockout_passed"] == 2
     assert summarize(make(ok, [2, 2, 2, 0, 0]), CHECKLIST)["recommendation"] == "Go 권고"
     assert summarize(make(ok, [2, 2, 1, 0, 0]), CHECKLIST)["recommendation"] == "사업본부장 검토"
     assert summarize(make(ok, [2, 1, 0, 0, 0]), CHECKLIST)["recommendation"] == "No-Go 권고"
@@ -164,7 +165,7 @@ def test_k2_k3_from_t15() -> None:
     got = k(core(clause="대기업 참여 제한 사업임"))
     assert got["K2"]["ai"] == "미충족" and "1.18억" in got["K2"]["evidence"] and "대기업 참여 제한" in got["K2"]["evidence"]
     assert got["K3"]["ai"] == "충족" and "공동수급불허" in got["K3"]["evidence"]
-    assert summarize(list(got.values()), CHECKLIST)["knockout_result"] == "보류", "K2(입찰 가능 여부) 미충족은 보류"
+    assert summarize(list(got.values()), CHECKLIST)["knockout_result"] == "No-Go", "K2(입찰 가능 여부) 미충족은 No-Go"
     assert k(core(budget=40 * EOK))["K2"]["ai"] == "충족"
     assert k(core(budget=50 * EOK, clause="대기업 참여 제한"))["K2"]["ai"] == "확인 필요", "하한 이상 + 제한 조항은 사람이 확인"
     # RFP와 나라장터 금액이 일치하지 않으면(confirmed 아님) 자동 판정하지 않는다
@@ -192,3 +193,9 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
     print("checklist OK")
+
+
+def test_old_snapshot_without_group_uses_default_groups() -> None:
+    """group이 없는 과거 실행 snapshot도 현재 분류(K4 = 판단 조건)를 따른다."""
+    got = summarize(make(["충족", "충족", "충족", "미충족"], [2, 2, 2, 0, 0]), CHECKLIST)
+    assert got["knockout_result"] == "통과" and got["required_total"] == 3

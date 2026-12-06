@@ -3,17 +3,19 @@
 Missing evidence stays undecided: knockout items fall back to `확인 필요`, scoring items to None.
 
 조건 그룹(config condition_groups):
-- required(필수 참가 조건: 법적 자격·입찰 가능 여부): '충족'으로 확인되지 않으면 보류.
+- required(필수 참가 조건: 법적 자격·입찰 가능 여부): 명확한 미충족이면 No-Go, 확인 필요면 보류.
 - judgment(판단 조건: 사업 규모·경쟁 규모 등), other(기타 조건: 제출 서류·행정 조건):
   보류 사유가 아니라 보고서에서 AI가 고려할 사항(considerations)으로 넘긴다.
 """
 from __future__ import annotations
 
 from difflib import SequenceMatcher
+from functools import lru_cache
 import re
 from typing import Any
 
 from .notice_filter import normalized_amount
+from .settings import load_config
 
 UNKNOWN = "확인 필요"
 REQUIRED, JUDGMENT, OTHER = "required", "judgment", "other"
@@ -58,9 +60,20 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
     return items
 
 
+@lru_cache(maxsize=1)
+def _default_groups() -> dict[str, str]:
+    config = load_config("checklist")
+    return {entry["id"]: entry["group"] for entry in [*config.get("knockout", []), *config.get("scoring", [])]
+            if entry.get("group")}
+
+
 def item_group(entry: dict, kind: str | None = None) -> str:
-    """group이 없는 옛 기준 세트는 knockout → 필수 참가 조건, scoring → 판단 조건으로 본다."""
-    group = entry.get("group") or (REQUIRED if (kind or entry.get("kind")) == "knockout" else JUDGMENT)
+    """group이 없는 옛 기준 세트(실행별 criteria.json snapshot)는 현재 기본 설정의 같은 ID 그룹을 따른다.
+
+    기본 설정에도 없는 ID면 knockout → 필수 참가 조건, scoring → 판단 조건으로 본다.
+    """
+    group = entry.get("group") or _default_groups().get(entry.get("id", "")) \
+        or (REQUIRED if (kind or entry.get("kind")) == "knockout" else JUDGMENT)
     return group if group in GROUP_LABELS else JUDGMENT
 
 
@@ -90,7 +103,7 @@ def apply_overrides(items: list[dict], overrides: dict[str, Any]) -> list[dict]:
 
 
 def summarize(items: list[dict], checklist: dict) -> dict:
-    """보류는 필수 참가 조건이 '충족'으로 확인되지 않을 때만 낸다. 판단·기타 조건은 considerations로 넘긴다."""
+    """필수 참가 조건만 판정을 막는다: 미충족이면 No-Go, 확인 필요면 보류. 판단·기타 조건은 considerations로 넘긴다."""
     required = [item["value"] for item in items if (item.get("group") or item_group(item)) == REQUIRED]
     points = [item["value"] for item in items if item["kind"] == "scoring"]
     score = sum(p for p in points if p is not None)
@@ -102,8 +115,9 @@ def summarize(items: list[dict], checklist: dict) -> dict:
         return "Go 권고" if total >= decision["go"] else "사업본부장 검토" if total >= decision["review"] else "No-Go 권고"
 
     passed = all(value == "충족" for value in required)
-    result = "통과" if passed else "보류"
-    recommendation = band(score) if passed else "보류"
+    # 필수 참가 조건: 명확한 미충족 → No-Go, 확인 필요(미확인) → 보류
+    result = "통과" if passed else "No-Go" if "미충족" in required else "보류"
+    recommendation = band(score) if passed else "No-Go 권고" if result == "No-Go" else "보류"
     notes = considerations(items, checklist)
     if passed and band(score) != band(score_max):  # 미정 항목은 보류 사유가 아니라 보고서 고려 사항
         notes[group_labels(checklist)[JUDGMENT]].insert(

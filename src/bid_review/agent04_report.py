@@ -366,11 +366,15 @@ class ReportWriter:
         unresolved = [item.requirement_id for item in mandatory_matches
                       if item.status in {MatchStatus.NEEDS_REVIEW, MatchStatus.PARTIAL}]
         groups = build_condition_groups(rfp, capability, market, scale, blocked, unresolved)
-        # 보류는 필수 참가 조건(법적 자격·입찰 가능 여부)이 충족으로 확인되지 않을 때만 낸다.
+        # 필수 참가 조건(법적 자격·입찰 가능 여부)만 판정을 막는다.
+        # 공고문 미확인·확인 필요 → 보류, 회사 자료로 명확히 확인된 미충족 → No-Go.
         # 판단 조건·기타 조건은 보류·No-Go로 바꾸지 않고 보고서 고려 사항으로 남겨 AI 권고에 맡긴다.
-        required_ok = not preliminary_only and legal_status == "충족"
         considerations = groups[JUDGMENT_LABEL] + groups[OTHER_LABEL]
-        if not required_ok:
+        if preliminary_only:
+            status = DecisionStatus.HOLD
+        elif legal_status == "미충족":
+            status = DecisionStatus.NO_GO
+        elif legal_status != "충족":
             status = DecisionStatus.HOLD
         elif blocked or unresolved or scale.status in {"기준 미달", "확인 필요"} \
                 or capability.human_review_items or market.unknown_items:
@@ -392,7 +396,9 @@ class ReportWriter:
         actions = _checklist(rfp, capability, market)
         if scale.status == "기준 미달":
             actions.insert(0, "내부 최소 금액 미달 사업의 전략적 참여 예외를 사업본부장이 재검토")
-        if status == DecisionStatus.HOLD:
+        if status == DecisionStatus.NO_GO:
+            one_line = "필수 참가 조건(법적 자격) 미충족이 회사 자료로 확인되어 No-Go 검토 대상입니다. 최신 사실 여부는 원본으로 확인하고, 최종 판단은 사업본부장이 수행합니다."
+        elif status == DecisionStatus.HOLD:
             one_line = "필수 참가 조건(법적 자격·입찰 가능 여부)이 충족으로 확인되지 않아 보류합니다. 공고문 원본 기준으로 확인한 뒤 참여 여부를 결정해야 합니다."
         elif status == DecisionStatus.CONDITIONAL:
             one_line = f"필수 참가 조건은 충족했습니다. 판단·기타 조건 {len(considerations)}건을 고려해 참여 여부를 검토해야 합니다."
@@ -458,7 +464,7 @@ def condition_group_lines(report: BidReviewReport) -> list[str]:
     """조건 분류 섹션. 필수 참가 조건만 보류 사유이고, 판단·기타 조건은 고려 사항이다."""
     if not report.condition_groups:
         return []
-    notes = {REQUIRED_LABEL: "충족으로 확인되지 않으면 보류", JUDGMENT_LABEL: "보고서 고려 사항", OTHER_LABEL: "보고서 고려 사항"}
+    notes = {REQUIRED_LABEL: "미충족이면 No-Go, 확인 필요면 보류", JUDGMENT_LABEL: "보고서 고려 사항", OTHER_LABEL: "보고서 고려 사항"}
     lines = ["", "### 조건 분류"]
     for label, items in report.condition_groups.items():
         lines += ["", f"**{label}** ({notes.get(label, '보고서 고려 사항')})"]
