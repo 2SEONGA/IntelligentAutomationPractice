@@ -285,6 +285,8 @@ def list_runs() -> list[dict]:
 
 
 def _checklist(path: Path, report: dict, rfp: dict | None, capability: dict | None, core_review: dict | None = None) -> dict:
+    # LangGraph 결과(T1.5·T3)가 없으면 CrewAI 실행이 남긴 나라장터 조회·유사 사업 결과(g2b_context.json)를 쓴다.
+    core_review = core_review or _read_json(path.parent / "g2b_context.json")
     name, config = criteria.checklist_for(path.parent)
     awards = (_read_json(AWARDS_FILE) or {}).get("awards", [])
     items = apply_overrides(evaluate(report, rfp, capability, config, awards, core_review),

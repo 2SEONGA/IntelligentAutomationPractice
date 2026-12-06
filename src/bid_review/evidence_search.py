@@ -32,6 +32,15 @@ COMPANY = "㈜아이티센엔텍(구 쌍용정보통신㈜), 사업자등록번�
 WebJudge = Callable[[str, list[str]], tuple[str, list[str]]]
 
 
+def _openai_key() -> str:
+    """OPENAI_API_KEY: 프로세스 환경변수 → 프로젝트 .env (웹 작업 프로세스는 .env를 따로 읽지 않을 수 있다)."""
+    if os.environ.get("OPENAI_API_KEY"):
+        return os.environ["OPENAI_API_KEY"]
+    from dotenv import load_dotenv  # noqa: PLC0415
+    load_dotenv(PROJECT_ROOT / ".env")
+    return os.environ.get("OPENAI_API_KEY", "")
+
+
 def _config() -> dict[str, Any]:
     return load_settings().get("evidence_search") or {}
 
@@ -41,9 +50,25 @@ def cache_path() -> Path:
     return value if value.is_absolute() else PROJECT_ROOT / value
 
 
+# 공고 문구와 관계없이 회사에 대한 같은 사실을 묻는 조건(예: 부정당제재 여부)은 조건 종류로만 캐시한다.
+COMPANY_LEVEL = {"disqualification"}
+
+
 def _key(condition: ParticipationCondition) -> str:
+    if condition.id in COMPANY_LEVEL:
+        return condition.id
     digest = hashlib.sha1(" ".join(condition.texts).encode("utf-8")).hexdigest()[:12]
     return f"{condition.id}:{digest}"
+
+
+def web_search_status() -> str:
+    """화면 표시용: 웹 검색을 실제로 쓸 수 있는지."""
+    cfg = _config()
+    if not cfg.get("enabled", True) or not cfg.get("web", True):
+        return "꺼짐(설정)"
+    if os.environ.get(WEB_ENV, "1") == "0":
+        return "꺼짐(환경변수)"
+    return "사용 가능" if _openai_key() else "사용 불가(OPENAI_API_KEY 없음)"
 
 
 def _domain_ok(url: str, domains: list[str]) -> bool:
@@ -84,7 +109,7 @@ class EvidenceResolver:
         self._rag = rag_search
         self._web = web_judge
         if self._web is None and allow_web and cfg.get("web", True) and os.environ.get(WEB_ENV, "1") != "0" \
-                and os.environ.get("OPENAI_API_KEY"):
+                and _openai_key():
             try:
                 self._web = openai_web_judge(cfg.get("model", "gpt-5.4-mini"))
             except Exception as exc:  # noqa: BLE001

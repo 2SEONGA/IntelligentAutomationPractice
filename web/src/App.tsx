@@ -80,7 +80,7 @@ export default function App() {
       <div className="body">
         <Sidebar active={menuOf(view)} badges={badges} role={role} onNavigate={navigate} />
         <main className="main" key={`${menuOf(view)}-${role}`}>
-          {view.view === "dashboard" && <Dashboard role={role} onNavigate={navigate} />}
+          {view.view === "dashboard" && <Dashboard role={role} status={status} onNavigate={navigate} />}
           {view.view === "notices" && <Notices role={role} status={status} onNavigate={navigate} onChanged={refresh} />}
           {view.view === "approvals" && <Approvals role={role} onNavigate={navigate} />}
           {view.view === "decisions" && <Decisions onNavigate={navigate} />}

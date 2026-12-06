@@ -963,7 +963,15 @@ class T15Verifier:
         api_day = api_raw[:10]
         if not api_day or not dates:
             return  # 비교할 값이 없으면 기존처럼 담당자 확인으로 둔다
-        same = any(str(d)[:10] == api_day for d in dates)
+        api_time = re.search(r"(\d{1,2}):(\d{2})", api_raw[10:])
+
+        def matches(value: str) -> bool:
+            if str(value)[:10] != api_day:
+                return False
+            own = re.search(r"(\d{1,2}):(\d{2})", str(value)[10:])
+            # 둘 다 시각이 있으면 시각까지 같아야 같은 일정이다(같은 날 다른 시각 = 다른 일정일 수 있음)
+            return not (own and api_time) or (int(own.group(1)), own.group(2)) == (int(api_time.group(1)), api_time.group(2))
+        same = any(matches(d) for d in dates)
         for check in claim.checks:
             if check.check_id == "notice_pdf_extraction":
                 check.status = VerificationStatus.CONFIRMED if same else VerificationStatus.HUMAN_REVIEW

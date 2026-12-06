@@ -113,3 +113,27 @@ def test_ensure_fresh_respects_switch(paths, monkeypatch) -> None:
     monkeypatch.setattr(company_refresh, "_service_key", lambda: "")
     assert company_refresh.ensure_fresh()["status"] == "updated"
     assert company_refresh.ensure_fresh()["status"] == "fresh"
+
+
+def test_awards_fetch_stops_when_filter_ignored_and_refreshes_once_a_day(tmp_path) -> None:
+    calls = []
+
+    class Ignoring:
+        def get(self, url, params=None, timeout=None):
+            calls.append(params)
+            assert params["bizno"] == BIZNO and params["inqryDiv"] == "2", "명세상 사업자번호 파라미터는 bizno, 개찰일 기준 2"
+            other = [{"bidwinnrBizno": "1111111111", "bidNtceNo": f"X{i}"} for i in range(999)]
+            return FakeResponse({"response": {"header": {"resultCode": "00"}, "body": {"items": other, "totalCount": 20000}}})
+
+    awards, errors = company_refresh.fetch_recent_awards(Ignoring(), "k", BIZNO, date(2026, 12, 1), date(2026, 12, 6), tmp_path)
+    assert len(calls) == 1 and awards == [] and "필터가 적용되지 않아" in errors[0], "한 페이지만 보고 중단(호출 한도 보호)"
+
+    class Filtered:
+        def get(self, url, params=None, timeout=None):
+            calls.append(params)
+            return FakeResponse(payload([{"bidwinnrBizno": BIZNO, "bidNtceNo": "R1", "bidNtceOrd": "000"}]))
+
+    calls.clear()
+    for _ in range(2):
+        company_refresh.fetch_recent_awards(Filtered(), "k", BIZNO, date(2026, 12, 1), date.today(), tmp_path / "day")
+    assert len(calls) == 1, "이번 달 낙찰도 하루에 한 번만 조회"

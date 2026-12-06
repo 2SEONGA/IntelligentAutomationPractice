@@ -217,6 +217,10 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
             g2b_attachment_comparison=lookup.get("attachment_version_comparison", {}),
             g2b_change_history=lookup.get("change_history", {}),
         )
+        superseded = lookup.get("superseded_order")
+        if superseded and (lookup.get("attachment_version_comparison") or {}).get("status") != "byte_match":
+            # 정정공고로 최신 차수 값과 대조했지만, 올린 제안요청서·공고문은 정정 전 판본일 수 있다.
+            result.conditions.append(f"정정공고(차수 {superseded}→{(lookup.get('notice') or {}).get('bidNtceOrd')}) 최신 첨부 문서 확인 필요")
         identity = state.get("case_identity") or {}
         if not identity.get("notice_no") and result.notice_no:
             identity = {**identity, "notice_no": result.notice_no,

@@ -59,7 +59,7 @@ def test_status_has_no_secret_values() -> None:
     body = client().get("/api/status")
     assert body.status_code == 200
     data = body.json()
-    assert set(data) == {"live_available", "notice_available", "checklist_version", "running_job_id", "role_note"}
+    assert set(data) == {"live_available", "notice_available", "checklist_version", "running_job_id", "role_note", "company_info"}
     for secret in dotenv_values(ROOT / ".env").values():
         if secret and len(secret) >= 8:
             assert secret not in body.text

@@ -98,6 +98,19 @@ function ParticipationPanel({ participation }: { participation: Participation })
           <tbody>{main.map(row)}</tbody>
         </table>
       )}
+      {(participation.search_log ?? []).length > 0 && (
+        <details>
+          <summary style={{ cursor: "pointer" }}>확인 필요 조건 자동 검색 기록 {participation.search_log!.length}건</summary>
+          {participation.search_log!.map((log, i) => (
+            <Typography key={i} display="block" variant="caption1">
+              · {log.step === "rag" ? "회사 정보 RAG" : log.step === "web" ? "웹 검색" : "저장된 확인 결과"}
+              {log.condition ? ` — ${log.condition}` : ""}
+              {log.status ? `: ${log.status}` : ""}{log.answer ? `: ${log.answer}` : ""}
+              {log.urls?.length ? ` (${log.urls.join(", ")})` : ""}{log.hits?.length ? ` (후보 ${log.hits.join(", ")})` : ""}
+            </Typography>
+          ))}
+        </details>
+      )}
       {(reference.length > 0 || participation.dropped_sentences > 0) && (
         <details>
           <summary style={{ cursor: "pointer" }}>

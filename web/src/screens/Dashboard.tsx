@@ -3,7 +3,7 @@ import { Button, Loading, SectionMessage, Typography } from "@montage-ui/core";
 import { getDashboard } from "../api";
 import { can, type Role } from "../role";
 import { eok, toneOf } from "../summary";
-import type { Dashboard as Board, View } from "../types";
+import type { Dashboard as Board, Status, View } from "../types";
 import InfoBar from "../components/InfoBar";
 import StatusBadge from "../components/StatusBadge";
 import LoadError from "../components/LoadError";
@@ -24,9 +24,9 @@ function Card({ label, value, unit = "건", note, tone }: { label: string; value
   );
 }
 
-type Props = { role: Role; onNavigate: (view: View) => void };
+type Props = { role: Role; status?: Status | null; onNavigate: (view: View) => void };
 
-export default function Dashboard({ role, onNavigate }: Props) {
+export default function Dashboard({ role, status, onNavigate }: Props) {
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState("");
 
@@ -40,8 +40,19 @@ export default function Dashboard({ role, onNavigate }: Props) {
   const reviewed = Object.values(distribution).reduce((a, b) => a + b, 0);
   const maxFunnel = Math.max(1, ...funnel.map((f) => f.count));
 
+  const company = status?.company_info;
+  const companyProblem = company && (company.errors.length > 0 || !company.updated_at || company.web_search !== "사용 가능");
   return (
     <>
+      {companyProblem && (
+        <SectionMessage variant="cautionary" description={[
+          company.updated_at ? `회사 정보 마지막 갱신: ${company.updated_at.replace("T", " ")} (나라장터 ${company.g2b ?? "미조회"})` : "회사 정보가 아직 자동 갱신되지 않았어요. 공고를 수집하면 갱신돼요.",
+          ...company.errors.map((e) => `갱신 오류: ${e}`),
+          `확인 필요 조건 웹 검색: ${company.web_search}`,
+        ].join("\n")}>
+          회사 정보·자동 검색 상태를 확인하세요
+        </SectionMessage>
+      )}
       <div className="stack" style={{ gap: 10 }}>
         <Typography display="block" variant="title3" weight="bold">대시보드</Typography>
         {last ? (

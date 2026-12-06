@@ -102,6 +102,12 @@ def _amount(text: str) -> int | None:
     return int(float(match.group(1)) * unit)
 
 
+def _required_amount(text: str) -> int | None:
+    """실적 요구 금액: '○○억 원 이상'처럼 '이상' 바로 앞 금액. 없으면 None(첫 금액을 쓰지 않는다)."""
+    found = re.findall(r"(\d+(?:\.\d+)?\s*(?:조|천억|억))\s*원?\s*이상", text)
+    return max((_amount(f) for f in found), default=None) if found else None
+
+
 def _industry(texts: list[str], facts: dict) -> tuple[str, str, str]:
     q = facts["qualifications"]
     joined = " ".join(texts)
@@ -109,8 +115,10 @@ def _industry(texts: list[str], facts: dict) -> tuple[str, str, str]:
     industries = q.get("industries") or []
     if industries:
         valid = [i for i in industries if i.get("valid")]
-        hit = next((i for i in valid if (i.get("code") and i["code"] in codes)
-                    or _norm(i["name"].split("(")[0]) and _norm(i["name"].split("(")[0]) in _norm(joined)), None)
+        if codes:  # 공고가 업종코드를 적었으면 그 코드만 인정한다(소프트웨어사업자라도 1426 ≠ 1468)
+            hit = next((i for i in valid if i.get("code") in codes), None)
+        else:      # 코드가 없으면 업종 이름 전체(괄호 안 세부 업종 포함)가 공고 문장에 있어야 한다
+            hit = next((i for i in valid if _norm(i["name"]) and _norm(i["name"]) in _norm(joined)), None)
         if hit:
             return MET, f"나라장터 등록 업종 '{hit['name']}'", "g2b_api"
         names = ", ".join(i["name"] for i in valid) or "없음"
@@ -160,7 +168,10 @@ def _disqualification(facts: dict) -> tuple[str, str, str]:
 
 
 def _region(texts: list[str], facts: dict) -> tuple[str, str, str]:
-    wanted = sorted({r for t in texts for r in REGIONS if r in t})
+    # 시·도 이름과 '○○시·○○군·○○구'를 함께 본다(예: '과천시에 주된 영업소').
+    wanted = sorted({r for t in texts for r in REGIONS if r in t}
+                    | {m for t in texts for m in re.findall(r"([가-힣]{2,4}(?:시|군|구))(?:에|에서|내|소재|관내)", t)
+                       if m not in ("공고시", "입찰시", "제출시", "계약시")})
     region = (facts["qualifications"].get("region") or {}).get("value") or facts.get("region")
     if not wanted:
         return REFERENCE, "지역 이름을 찾지 못함", ""
@@ -174,7 +185,7 @@ def _performance(texts: list[str], facts: dict) -> tuple[str, str, str]:
     awards = facts["qualifications"].get("recent_awards")
     if not awards:
         return MISSING, "회사 과거 실적 정보 없음", ""
-    needed = max(filter(None, (_amount(t) for t in texts)), default=None)
+    needed = max(filter(None, (_required_amount(t) for t in texts)), default=None)
     have = awards.get("max_amount_krw") or 0
     detail = f"최근 낙찰 {awards['count']}건, 최대 {have / 10**8:,.0f}억 원"
     if needed and have < needed:

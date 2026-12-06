@@ -7,6 +7,8 @@ export type Status = {
   role_note: string;
   checklist_version: string;
   running_job_id: string | null;
+  /** 회사 정보 자동 갱신 결과와 웹 검색 사용 가능 여부 */
+  company_info?: { updated_at: string | null; g2b: string | null; errors: string[]; web_search: string };
 };
 
 export type RunSummary = {
@@ -60,6 +62,8 @@ export type ParticipationCondition = {
 export type Participation = {
   decision: string; summary: string; conditions: ParticipationCondition[];
   unmet: string[]; missing: string[]; pending: string[]; dropped_sentences: number;
+  /** RAG·웹 검색으로 확인한 기록 */
+  search_log?: { step: string; condition?: string; status?: string; answer?: string; urls?: string[]; rag?: string[]; hits?: string[] }[];
 };
 
 export type Finding = { topic: string; assessment: string; action?: string | null };

@@ -12,6 +12,8 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 
+from .g2b_context import write_context as write_g2b_context
+
 # CrewAI를 가져오기 전에 설정해야 합니다. 일부 환경에서는 기본 사용자 저장소에 쓸 수 없습니다.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 os.environ.setdefault("CREWAI_STORAGE_DIR", str(PROJECT_ROOT / ".crewai_storage"))
@@ -550,6 +552,8 @@ class BidReviewCrew:
             # A live Agent recommendation is an attributed briefing.  Deterministic
             # legal/quality safeguards remain authoritative for the report status.
             report = ReportWriter(self.settings).write(rfp, capability, market, executive_summary=executive_review, company_path=company_path, allow_web=mode == "live")
+            # LangGraph와 같은 나라장터 공고 조회·T3 유사 사업 결과를 남겨 체크리스트(K2·K3·S1~S5)가 쓰게 한다.
+            write_g2b_context(output, pdf_path, rfp, notice)
             self._write(output / report_stem, report, report_markdown(report, rfp, capability, market))
             manifest = {
                 "crew_framework": "CrewAI", "mode": "live", "tasks": [task.name for task in self.crew.tasks],
@@ -590,6 +594,8 @@ class BidReviewCrew:
         if self.verbose:
             print("[규칙 기반] 검증된 세 산출물 종합")
         report = ReportWriter(self.settings).write(rfp, capability, market, company_path=company_path, allow_web=mode == "live")
+        # LangGraph와 같은 나라장터 공고 조회·T3 유사 사업 결과를 남겨 체크리스트(K2·K3·S1~S5)가 쓰게 한다.
+        write_g2b_context(output, pdf_path, rfp, notice)
         input_summaries = build_agent_input_summaries(rfp, capability, market, self.settings["minimum_project_amount_krw"])
         save_detail("01_rfp_analysis", rfp, rfp_markdown(rfp))
         save_detail("02_capability_matching", capability, capability_markdown(capability))

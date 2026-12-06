@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from bid_review.web import notices, runs  # noqa: E402
+from bid_review.web import app as app_module  # noqa: E402
 from bid_review.web.app import create_app  # noqa: E402
 from bid_review.web.jobs import JobManager  # noqa: E402
 from test_app import fake_command, pdf_bytes  # noqa: E402
@@ -46,6 +47,8 @@ class Commands:
 def client() -> tuple[TestClient, Commands]:
     runs.OUTPUTS = Path(tempfile.mkdtemp())
     notices.KEY_OVERRIDE = "test-key-123456"
+    # 실행 PC의 .env에 실제 키가 있는지와 상관없이 같은 결과가 나오게 가짜 키를 쓴다(live 모드·공고 조회 가능 여부).
+    app_module._env = lambda: {"OPENAI_API_KEY": "sk-test-not-real", "G2B_BID_NOTICE_KEY": "test-key-123456"}
     session = FakeSession({"정보시스템": [FULL, HWP_ONLY, HELD]}, files=FILES)
     notices.requests.Session = lambda: session
     commands = Commands()

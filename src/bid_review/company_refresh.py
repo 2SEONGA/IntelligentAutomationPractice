@@ -118,27 +118,38 @@ def _month_range(start: date, end: date) -> list[tuple[int, int]]:
     return months
 
 
+MAX_AWARD_PAGES = 5  # 달마다 최대 페이지(999건/페이지). 사업자번호 필터가 적용되면 1페이지로 끝난다.
+
+
 def fetch_recent_awards(session, key: str, bizno: str, since: date, today: date, cache_dir: Path) -> tuple[list[dict], list[str]]:
-    """since 이후 달의 낙찰을 사업자번호로 받는다. 지난 달은 한 번만 받아 캐시하고, 이번 달은 매번 새로 받는다."""
+    """since 이후 달의 낙찰을 사업자번호(bizno)로 받는다. 지난 달은 한 번만, 이번 달은 하루 한 번만 받는다.
+
+    조회구분 2 = 개찰일시 기준(낙찰정보서비스 getScsbidListSttusServcPPSSrch). 필터가 무시된 응답이면 멈추고 기록한다.
+    """
     awards, errors = [], []
     cache_dir.mkdir(parents=True, exist_ok=True)
     for y, m in _month_range(since, today):
         cached = cache_dir / f"{y}{m:02d}.json"
         current = (y, m) == (today.year, today.month)
-        if cached.is_file() and not current:
+        fresh_today = cached.is_file() and date.fromtimestamp(cached.stat().st_mtime) == today
+        if cached.is_file() and (not current or fresh_today):
             awards += json.loads(cached.read_text(encoding="utf-8"))
             continue
         last = today.day if current else 28 if m == 2 else 30 if m in (4, 6, 9, 11) else 31
         month_hits, page = [], 1
         try:
             while True:
-                params = {"serviceKey": key, "type": "json", "numOfRows": 999, "pageNo": page, "inqryDiv": "1",
-                          "inqryBgnDt": f"{y}{m:02d}010000", "inqryEndDt": f"{y}{m:02d}{last:02d}2359", "bidwinnrBizno": bizno}
+                params = {"serviceKey": key, "type": "json", "numOfRows": 999, "pageNo": page, "inqryDiv": "2",
+                          "inqryBgnDt": f"{y}{m:02d}010000", "inqryEndDt": f"{y}{m:02d}{last:02d}2359", "bizno": bizno}
                 payload = session.get(AWARDS_API, params=params, timeout=90).json()
                 items = _items(payload)
-                month_hits += [i for i in items if str(i.get("bidwinnrBizno", "")).replace("-", "") == bizno]
+                mine = [i for i in items if str(i.get("bidwinnrBizno", "")).replace("-", "") == bizno]
+                month_hits += mine
                 total = int(((payload.get("response") or {}).get("body") or {}).get("totalCount") or 0)
-                if page * 999 >= total or page >= 30:
+                if items and len(mine) < len(items) and total > 999:
+                    errors.append(f"낙찰 {y}{m:02d}: 사업자번호 필터가 적용되지 않아 조회 중단(호출 한도 보호)")
+                    break
+                if page * 999 >= total or page >= MAX_AWARD_PAGES:
                     break
                 page += 1
         except (requests.RequestException, ValueError) as exc:
