@@ -1,6 +1,8 @@
 """① 공고 수집 · ② 규칙 필터 · ②-1 담당자 확인 · ③ 첨부 확보 (G2B 입찰공고정보서비스)."""
 from __future__ import annotations
 
+from ..privacy import strip_contact_fields
+
 from datetime import date, datetime, timedelta
 import hashlib
 import json
@@ -329,7 +331,8 @@ def _fetch(session, keyword: str, begin: date, end: date) -> list[dict]:
         body = envelope.get("body") or {}
         page = body.get("items") or []
         page = page.get("item", []) if isinstance(page, dict) else page
-        items += [i for i in page if isinstance(i, dict) and i.get("bidNtceNo")]
+        # 담당 공무원 이름·전화·이메일은 쓰지 않으므로 받는 즉시 지운다
+        items += [strip_contact_fields(i) for i in page if isinstance(i, dict) and i.get("bidNtceNo")]
         if params["pageNo"] * params["numOfRows"] >= int(body.get("totalCount") or 0):
             return items
         params["pageNo"] += 1
@@ -380,7 +383,7 @@ def fetch_notice_by_number(bid_ntce_no: str, bid_ntce_ord: str = "000", session=
                and str(item.get("bidNtceOrd", "000")).strip().zfill(3) == bid_ntce_ord]
     if not matches:
         return None
-    record = matches[0]
+    record = strip_contact_fields(matches[0])
     try:
         attachment_lookup = fetch_notice_attachment_info(bid_ntce_no, bid_ntce_ord, session=session)
     except NoticeError as exc:
@@ -423,6 +426,7 @@ def load_notices() -> dict:
 
 
 def _save(store: dict) -> None:
+    store = strip_contact_fields(store)  # 예전에 저장된 공고의 담당자 필드도 다음 저장 때 지운다
     path = STORE()
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False, suffix=".tmp") as handle:

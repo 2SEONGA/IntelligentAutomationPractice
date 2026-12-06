@@ -14,15 +14,11 @@ from zoneinfo import ZoneInfo
 import yaml
 
 from ..agent01_rfp import RFPExtractor, _is_toc_page
+from ..privacy import EMAIL, PHONE, drop_contact_lines
 from ..settings import PROJECT_ROOT, load_settings
 
 
-PHONE_OR_EMAIL = re.compile(
-    r"(?:[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|"
-    r"(?:\+?82[- .]?)?0\d{1,2}[- .]?\d{3,4}[- .]?\d{4})",
-    re.IGNORECASE,
-)
-CONTACT_LABEL = re.compile(r"성명|연락처|이메일|전자우편|전화번호|휴대전화|팩스번호")
+PHONE_OR_EMAIL = re.compile(f"(?:{EMAIL.pattern})|(?:{PHONE.pattern})", re.IGNORECASE)  # 기존 이름 유지(다른 모듈·테스트)
 SECTION_HEADING = re.compile(
     r"^(?:[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\s*[.)．、]?\s*\S.*|"
     r"\d+(?:\.\d+){0,3}\s*[.)．、]?\s*\S.*|"
@@ -78,27 +74,8 @@ def _sha256(path: Path) -> str:
 
 
 def _privacy_filter(text: str) -> tuple[str, int]:
-    """Drop contact rows and redact any remaining phone/email tokens."""
-    kept: list[str] = []
-    removed_rows = 0
-    skip_next_value_row = False
-    for raw_line in text.splitlines():
-        line = re.sub(r"\s+", " ", raw_line).strip()
-        if not line:
-            skip_next_value_row = False
-            continue
-        has_contact = bool(PHONE_OR_EMAIL.search(line))
-        has_contact_label = bool(CONTACT_LABEL.search(line))
-        if has_contact or has_contact_label:
-            removed_rows += 1
-            skip_next_value_row = has_contact_label and not has_contact
-            continue
-        if skip_next_value_row:
-            removed_rows += 1
-            skip_next_value_row = False
-            continue
-        kept.append(line)
-    return "\n".join(kept), removed_rows
+    """담당자 연락처가 있는 줄을 빼고 남은 이름·번호를 지운다(bid_review.privacy.drop_contact_lines)."""
+    return drop_contact_lines(text)
 
 
 def _split_text(text: str, max_chars: int = MAX_CHUNK_CHARACTERS) -> list[str]:

@@ -12,6 +12,7 @@ from pathlib import Path
 import pdfplumber
 from pypdf import PdfReader
 
+from .privacy import scrub_text
 from .models import (
     DocumentConflict, EligibilityRequirement, Evidence, ExtractionIssue, FieldSelectionReason, MandatoryStatus, PageAnalysis,
     ProjectSummary, RFPAnalysisResult, RFPBasicInfo, RFPBasicInfoCandidates,
@@ -123,6 +124,12 @@ class PageText:
     rationale: str = ""
     ocr_required: bool = False
     ocr_reason: str | None = None
+
+    def __post_init__(self) -> None:
+        # 담당자 이름·전화·이메일은 쓰지 않으므로 문서를 읽는 즉시 지운다(기관명·금액·일정은 그대로). 원본 PDF는 그대로.
+        self.text = scrub_text(self.text)
+        self.layout_text = scrub_text(self.layout_text)
+        self.table_rows = [scrub_text(row) for row in self.table_rows]
     ocr_applied: bool = False
 
 

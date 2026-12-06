@@ -11,6 +11,8 @@
 """
 from __future__ import annotations
 
+from .privacy import strip_contact_fields
+
 import json
 import os
 from datetime import date, datetime, timedelta
@@ -99,8 +101,8 @@ def fetch_g2b_company(session, key: str, bizno: str) -> dict[str, Any]:
             if items and not mine:  # 사업자번호 필터가 무시됨 → "제재 없음"으로 읽지 않는다
                 result["errors"].append(f"{operation}: 사업자번호 필터가 적용되지 않은 응답")
                 break
-            if slot == "basic":
-                result["basic"] = mine[0] if mine else None
+            if slot == "basic":  # 대표자 이름·전화·팩스는 쓰지 않으므로 저장하지 않는다
+                result["basic"] = strip_contact_fields(mine[0]) if mine else None
             elif slot == "industries":
                 result["industries"] = mine
             else:
@@ -297,7 +299,7 @@ def refresh_company_profile(session=None, today: date | None = None, *, use_netw
     profile = dict(base)
     profile["records"] = [r for r in base.get("records", []) if not str(r.get("id", "")).startswith(AUTO_PREFIXES)] + records
     profile["qualifications"] = qualifications
-    profile["auto_update"] = {**status, "g2b_raw": g2b}
+    profile["auto_update"] = {**status, "g2b_raw": strip_contact_fields(g2b)}
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(profile, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"status": "updated", "path": str(out_path), "records": len(records), **{k: v for k, v in status.items() if k != "updated_at"}}
