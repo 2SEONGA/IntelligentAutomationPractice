@@ -6,6 +6,7 @@ outputs. This module turns them into an ID-free presales decision brief.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from pathlib import Path
 from datetime import date
 import re
 from typing import Any
@@ -13,7 +14,9 @@ from typing import Any
 from .models import BidReviewReport, CapabilityMatchingResult, DecisionStatus, ExecutiveDecisionSummary, MarketResearchResult, MatchStatus, ReportFinding, RFPAnalysisResult
 from .money import format_krw
 from .policy import SOURCE_ARTIFACTS, VISIBLE_COMPANY_NAME
+from .participation import evaluate as evaluate_participation, load_profile
 from .project_scale import review_project_scale
+from .settings import default_company_path
 
 
 UNCONFIRMED = "원문 확인 필요"
@@ -313,30 +316,12 @@ NOTICE_MISSING = "입찰공고문 미제출. 입찰공고문 제출 필요"
 NOTICE_READ_ERROR = "입찰공고문 원문 읽기 오류. 공고번호·발주기관·마감일을 읽을 수 있는 입찰공고문으로 다시 제출 필요"
 
 
-def _legal_hold_reason(rfp: RFPAnalysisResult, capability: CapabilityMatchingResult, limit: int = 3) -> str:
-    """보류 사유: 충족으로 확인되지 않은 법적 참가자격 항목을 이름으로 적는다. 예: 법적 참가자격(…) 확인 필요."""
-    if not capability.eligibility_matches:
-        return "법적 참가자격(회사 자격 매칭 결과 없음) 확인 필요"
-    names: list[str] = []
-    for item, match in zip(rfp.eligibility_requirements, capability.eligibility_matches):
-        if match.status == MatchStatus.MET:
-            continue
-        label = _risk_label(item.details or item.name)
-        if label == "제안서·가격입찰서 제출 및 유효성 요건":
-            continue  # 제출 절차는 참가자격이 아니라 제출 체크리스트
-        names.append(label or _compact(item.name or item.details, 30))
-    names = list(dict.fromkeys(n for n in names if n))
-    if not names:
-        return "법적 참가자격 확인 필요"
-    shown = ", ".join(names[:limit]) + (f" 외 {len(names) - limit}건" if len(names) > limit else "")
-    return f"법적 참가자격({shown}) 확인 필요"
-
-
 class ReportWriter:
     """Creates a decision brief from validated, already-structured artifacts."""
 
     def __init__(self, settings: dict | None = None):
-        self.minimum_krw = (settings or {}).get("minimum_project_amount_krw", 0)
+        self.settings = settings or {}
+        self.minimum_krw = self.settings.get("minimum_project_amount_krw", 0)
 
     def write(
         self,
@@ -344,68 +329,82 @@ class ReportWriter:
         capability: CapabilityMatchingResult,
         market: MarketResearchResult,
         executive_summary: ExecutiveDecisionSummary | None = None,
+        *,
+        company_path: str | Path | None = None,
+        t15_conditions: list[str] | None = None,
     ) -> BidReviewReport:
+        """company_path: 회사 정보 파일(생략하면 기본·자동 갱신 회사 정보). t15_conditions: T1.5가 넘긴 조건부 Go 조건."""
         preliminary_only = not rfp.market_research_allowed
-        legal_status = _aggregate_status(capability.eligibility_matches)
         scale = review_project_scale(rfp, self.minimum_krw)
         mandatory_ids = {item.id for item in rfp.requirements if item.mandatory_status.value == "필수"}
-        mandatory_ids.update(item.id for item in rfp.staffing_requirements if item.mandatory)
+        staffing_ids = {item.id for item in rfp.staffing_requirements if item.mandatory}
+        mandatory_ids.update(staffing_ids)
         mandatory_matches = [item for item in capability.requirement_matches if item.requirement_id in mandatory_ids]
-        blocked = [item.requirement_id for item in mandatory_matches if item.status == MatchStatus.UNMET]
+        # 기술 요구사항 미충족은 수행 능력 부족(No-Go 근거), 인력 미충족은 마감 전 충원 가능(조건부 Go 조건)
+        blocked = [i.requirement_id for i in mandatory_matches if i.status == MatchStatus.UNMET and i.requirement_id not in staffing_ids]
+        staff_short = [i.requirement_id for i in mandatory_matches if i.status == MatchStatus.UNMET and i.requirement_id in staffing_ids]
         unresolved = any(item.status in {MatchStatus.NEEDS_REVIEW, MatchStatus.PARTIAL} for item in mandatory_matches)
-        # 보류는 법적 참가자격을 확인하지 못한 경우에만 낸다(무엇을 확인해야 하는지 hold_reason에 명시).
-        # 기술·인력 등 필수 요구사항의 확인 필요·부분 충족, 사업금액 확인 필요는 조건부 Go로 두고 조건을 붙인다.
+        t15_conditions = list(t15_conditions or [])
+        # 공고별 참가 조건(법적 필수 / 기간 안에 확보 가능 / 참고)을 회사 정보와 대조한다.
+        budget = rfp.basic_info.budget_krw.value if isinstance(rfp.basic_info.budget_krw.value, int) else rfp.project_summary.budget_krw
+        participation = evaluate_participation(
+            rfp, load_profile(company_path or default_company_path()), budget=budget,
+            large_firm_min=int(self.settings.get("large_firm_min_amount_krw", 4_000_000_000)))
+        # 판정 4가지: 법적 필수 미충족 → No-Go / 법적 필수 정보 없음 → 보류 / 확보할 조건 남음 → 조건부 Go / 그 외 Go
         hold_reason = ""
+        pending: list[str] = []
         if preliminary_only:
             status = DecisionStatus.HOLD
             hold_reason = NOTICE_MISSING if rfp.analysis_scope == "rfp_only" else NOTICE_READ_ERROR
-        elif legal_status == "미충족":
+        elif participation.decision == "No-Go" or blocked or scale.status == "기준 미달":
             status = DecisionStatus.NO_GO
-        elif blocked or scale.status == "기준 미달":
-            status = DecisionStatus.NO_GO
-        elif legal_status != "충족":
+        elif participation.decision == "보류":
             status = DecisionStatus.HOLD
-            hold_reason = _legal_hold_reason(rfp, capability)
-        elif unresolved or scale.status == "확인 필요" or capability.human_review_items or market.unknown_items:
-            status = DecisionStatus.CONDITIONAL
+            hold_reason = f"법적 참가자격({', '.join(participation.missing)}) 확인 필요"
         else:
-            status = DecisionStatus.GO
+            pending = list(participation.pending)
+            if staff_short:
+                pending.append("투입 인력 충원")
+            if unresolved:
+                pending.append("기술·인력 필수 요구사항(확인 필요·부분 충족)")
+            if scale.status == "확인 필요":
+                pending.append("사업금액")
+            pending += t15_conditions
+            status = DecisionStatus.CONDITIONAL if pending else DecisionStatus.GO
 
         risks = _top_risks(rfp, capability)
         market_status, market_reason, market_action = _market_status(rfp, market)
         conditions = [row["item"] for row in risks]
+        conditions = [f"[{c.category}] {c.label}: {c.status} — {c.basis}" for c in participation.conditions
+                      if c.category != "참고"] + conditions
+        conditions += t15_conditions
         if blocked:
-            conditions.append("필수 수행조건 미충족: " + ", ".join(blocked))
+            conditions.append("필수 기술 요구사항 미충족: " + ", ".join(blocked))
+        if staff_short:
+            conditions.append("필수 투입 인력 부족(마감 전 충원 필요): " + ", ".join(staff_short))
         if scale.status in {"기준 미달", "확인 필요"}:
             conditions.append(scale.rationale)
         if preliminary_only:
             conditions.insert(0, "공고문 원본 확인 전에는 법적 참가자격과 최종 입찰 참여 여부를 확정할 수 없습니다.")
         if market.unknown_items:
             conditions.append("출처가 있는 시장·경쟁 근거가 충분히 확보되지 않았습니다.")
-        actions = _checklist(rfp, capability, market)
+        conditions = list(dict.fromkeys(conditions))
+        actions = [c.basis for c in participation.conditions if c.status in {"확보 필요", "제출 준비"}]
+        actions += [f"{label} 확인" for label in participation.missing]
+        actions = list(dict.fromkeys(actions + _checklist(rfp, capability, market)))[:10]
         if scale.status == "기준 미달":
             actions.insert(0, "내부 최소 금액 미달 사업의 전략적 참여 예외를 사업본부장이 재검토")
         if status == DecisionStatus.HOLD and preliminary_only:
             one_line = f"{hold_reason}. 입찰공고문의 참가자격을 확인해야 참여 여부를 결정할 수 있습니다."
         elif status == DecisionStatus.HOLD:
-            one_line = f"{hold_reason}: 법적 참가자격을 확인한 뒤 참여 여부를 결정해야 합니다."
+            one_line = f"{hold_reason}: 회사 정보로 판단할 수 없는 법적 필수 조건이 있어 확인 후 결정해야 합니다."
         elif status == DecisionStatus.NO_GO:
-            one_line = "공고문 원본 기준의 참가자격과 핵심 증빙을 확인한 뒤 참여 여부를 결정해야 합니다."
+            reasons = participation.unmet + (["필수 기술 요구사항"] if blocked else []) + (["내부 사업규모 기준"] if scale.status == "기준 미달" else [])
+            one_line = f"{', '.join(reasons) or '필수 조건'} 미충족으로 원칙적 No-Go 검토 대상입니다. 최종 판단은 사업본부장이 수행합니다."
         elif status == DecisionStatus.CONDITIONAL:
-            pending = []
-            if unresolved:
-                pending.append("기술·인력 필수 요구사항(확인 필요·부분 충족)")
-            if scale.status == "확인 필요":
-                pending.append("사업금액")
-            if capability.human_review_items:
-                pending.append("담당자 확인 항목")
-            if market.unknown_items:
-                pending.append("시장·경쟁 근거")
-            one_line = f"법적 참가자격은 충족했습니다. 조건부로 참여를 검토하되 제출 전에 {', '.join(pending)}을(를) 확인해야 합니다."
+            one_line = f"법적 필수 조건은 충족했습니다. 마감 전까지 {', '.join(pending)}을(를) 확보·확인하면 참여할 수 있습니다."
         else:
-            one_line = "핵심 증빙과 제출 요건을 보완하면 입찰 참여를 검토할 수 있습니다."
-        if status == DecisionStatus.NO_GO:
-            one_line = "확인된 필수조건 미충족 또는 내부 사업규모 기준 미달로 원칙적 No-Go 검토 대상입니다. 최종 판단은 사업본부장이 수행합니다."
+            one_line = "법적 필수 조건을 모두 충족했고 마감 전까지 확보할 조건이 없습니다."
         findings = [
             ReportFinding(topic="분석 범위", assessment=_analysis_scope(rfp), evidence_references=["debug/01_rfp_analysis.json > quality_gate"]),
             ReportFinding(topic="문서 품질", assessment=_document_status(rfp), evidence_references=["debug/01_rfp_analysis.json > quality_gate"]),
@@ -425,6 +424,7 @@ class ReportWriter:
             final_decision="미결정",
             project_scale=scale,
             hold_reason=hold_reason,
+            participation=participation,
         )
 
     def write_quality_gate_hold(self, rfp: RFPAnalysisResult) -> BidReviewReport:
@@ -451,6 +451,24 @@ class ReportWriter:
             source_artifacts=["debug/01_rfp_analysis.json"], final_decision="미결정",
             hold_reason=NOTICE_READ_ERROR,
         )
+
+
+def participation_lines(report: BidReviewReport) -> list[str]:
+    """공고별 참가 조건 표: 법적 필수 / 기간 안에 확보 가능 (참고는 건수만)."""
+    result = report.participation
+    if not result:
+        return []
+    lines = ["### 참가 조건 판정", "", f"{result.summary}", "",
+             "| 구분 | 조건 | 판정 | 근거(출처) | 공고문 |", "|---|---|---|---|---|"]
+    for c in result.conditions:
+        if c.category == "참고":
+            continue
+        where = f"{'공고문' if 'notice_pdf' in c.documents else '제안요청서'} {', '.join(map(str, c.pages))}쪽" if c.pages else ""
+        lines.append(f"| {c.category} | {c.label} | {c.status} | {c.basis}{f' ({c.source})' if c.source else ''} | {where} |")
+    reference = sum(c.category == "참고" for c in result.conditions)
+    if reference or result.dropped_sentences:
+        lines += ["", f"참고 조건 {reference}건, 참가자격 절 밖이라 조건으로 보지 않은 문장 {result.dropped_sentences}건."]
+    return lines + [""]
 
 
 def briefing_lines(agent) -> list[str]:
@@ -532,6 +550,7 @@ def report_markdown(report: BidReviewReport, rfp: RFPAnalysisResult | None = Non
         f"검토 대상 법인: {VISIBLE_COMPANY_NAME}", f"검토 기준일: {date.today().isoformat()}",
         f"분석 범위: {_analysis_scope(rfp)}", f"문서 상태: {_document_status(rfp)}", "",
         "## 검토 결론", "", f"> **권고: {report.decision_label or report.decision_status.value}**", ">", f"> 한 줄 요약: {report.executive_summary}", "",
+        *participation_lines(report),
         "### 핵심 판단 근거",
     ]
     if strengths:

@@ -217,7 +217,7 @@ export default function Criteria({ role }: { role: Role }) {
             `마감까지 ${f.deadline_warn_days}일 넘게 남음`,
             `${f.exclude_contract_terms.join(", ")} 아님`,
           ] },
-          { tone: "caut", title: "담당자 확인 필요", note: "공고문 원문을 보고 포함·제외 (HITL-2)", items: [
+          { tone: "caut", title: "검토 시작 전 확인 필요", note: "공고문 원문을 보고 포함·제외 (HITL-2)", items: [
             "사업금액 정보 없음 또는 VAT 포함 여부 미확인",
             `마감일 없음 또는 ${f.deadline_warn_days}일 이내`,
             ...f.confirm_contract_terms.map((t: string) => `${t} 공고`),

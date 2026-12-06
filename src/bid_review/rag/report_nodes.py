@@ -51,7 +51,9 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
             state.get("similar_projects_status", "not_run"),
             checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
-        report = ReportWriter(load_settings()).write(rfp, capability, market)
+        report = ReportWriter(load_settings()).write(
+            rfp, capability, market, company_path=state.get("company_path"),
+            t15_conditions=(state.get("verification") or {}).get("conditions") or [])
     except (ValidationError, ValueError) as exc:
         return {"report": None, "report_details": None, "market": None, "t4_status": "failed",
                 "errors": [*state.get("errors", []), f"T4 입력·생성 오류: {exc}"]}

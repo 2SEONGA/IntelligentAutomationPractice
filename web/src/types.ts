@@ -52,6 +52,16 @@ export type Decision = {
   decision_history: Omit<Decision, "decision_history">[];
 };
 
+export type ParticipationCondition = {
+  id: string; label: string; category: "법적 필수" | "기간 안에 확보 가능" | "참고";
+  status: "충족" | "미충족" | "정보 없음" | "확보 필요" | "제출 준비" | "참고";
+  basis: string; source: string; texts: string[]; pages: number[]; documents: string[];
+};
+export type Participation = {
+  decision: string; summary: string; conditions: ParticipationCondition[];
+  unmet: string[]; missing: string[]; pending: string[]; dropped_sentences: number;
+};
+
 export type Finding = { topic: string; assessment: string; action?: string | null };
 
 export type Report = {
@@ -59,6 +69,8 @@ export type Report = {
   /** 표시용 판정. 보류면 "보류-<확인할 항목> 확인 필요" */
   decision_label?: string;
   hold_reason?: string;
+  /** 공고별 참가 조건 판정 (법적 필수 / 기간 안에 확보 가능 / 참고) */
+  participation?: Participation | null;
   executive_summary: string;
   key_findings: Finding[];
   bid_conditions: string[];

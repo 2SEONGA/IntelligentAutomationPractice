@@ -426,7 +426,9 @@ def test_eligibility_api_crosscheck() -> None:
     assert matched["g2b_joint_contract"].status == S.CONFIRMED
 
     missing = {c.field: c for c in api_eligibility_claims(record, rfp("나라장터 입찰참가자격 등록"))}
-    assert missing["g2b_license_limit"].status == S.HUMAN_REVIEW and missing["g2b_joint_contract"].status == S.HUMAN_REVIEW
+    # 제안요청서에 업종 제한 문구가 없어도 나라장터·공고문 기준으로 진행한다(멈추지 않음). 공동수급은 기존대로 확인.
+    assert missing["g2b_license_limit"].status == S.CONFIRMED and "나라장터·공고문 기준" in missing["g2b_license_limit"].checks[0].detail
+    assert missing["g2b_joint_contract"].status == S.HUMAN_REVIEW
 
     conflict = {c.field: c for c in api_eligibility_claims(record, rfp("공동수급 허용 (구성원 3인 이내)"))}
     assert conflict["g2b_joint_contract"].status == S.CONFLICT

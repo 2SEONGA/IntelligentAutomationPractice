@@ -12,7 +12,10 @@ export type CoreItem = {
   notice?: boolean;   // 쪽수가 입찰공고문 기준인지
 };
 
-export type CoreSummary = { headline: string; mustCheck: CoreItem[]; reference: CoreItem[]; confirmed: number; total: number };
+export type CoreSummary = {
+  headline: string; mustCheck: CoreItem[]; reference: CoreItem[]; confirmed: number; total: number;
+  conditions: string[];  // 조건부 Go 조건으로 넘긴 항목
+};
 
 const FIELD_TITLES: Record<string, string> = {
   budget_krw: "사업금액(배정예산)",
@@ -88,15 +91,18 @@ export function summarizeCoreReview(verification: any): CoreSummary {
     }
   }
   mustCheck.sort((a, b) => Number(b.conflict) - Number(a.conflict));
+  // 정정공고는 멈추지 않는다: 최신 차수로 바꿔 대조했다는 사실만 참고로 보여준다.
   const changes = verification?.g2b_change_history?.status === "changes_found" ? (verification.g2b_change_history.changes ?? []).length : 0;
   if (changes) {
-    mustCheck.unshift({
+    reference.unshift({
       key: "change-history", title: `정정공고 ${changes}건`, conflict: false,
-      question: "정정된 내용(금액·마감·자격)이 지금 검토한 문서에 반영됐는지 확인해 주세요.",
+      question: "최신 차수 공고 기준으로 금액·마감·자격을 대조했어요. 값이 다르면 위 '꼭 확인할 것'에 나와요.",
     });
   }
+  // 멈추지 않지만 보고서에서 조건부 Go 조건으로 넘기는 항목 (예: 세금 포함 유무 확인 필요)
+  const conditions: string[] = Array.isArray(verification?.conditions) ? verification.conditions : [];
   const headline = mustCheck.length
     ? `꼭 확인할 것 ${mustCheck.length}가지${reference.length ? ` · 참고 ${reference.length}건` : ""}`
     : reference.length ? `판정에 영향을 주는 미확인 항목은 없어요 · 참고 ${reference.length}건` : "모든 핵심정보가 확인됐어요";
-  return { headline, mustCheck, reference, confirmed, total };
+  return { headline, mustCheck, reference, confirmed, total, conditions };
 }

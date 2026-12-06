@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .. import company_refresh
 from ..settings import PROJECT_ROOT, load_config
 from . import criteria, langgraph_job, notices, runs
 from .dashboard import compute_dashboard
@@ -265,11 +266,18 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
         if not collect_lock.acquire(blocking=False):
             raise HTTPException(409, "이미 공고를 수집하는 중입니다.")
         try:
-            return notices.collect(body.days or rules["default_days"], body.keywords or rules["collect_keywords"])
+            result = notices.collect(body.days or rules["default_days"], body.keywords or rules["collect_keywords"])
         except notices.NoticeError as exc:
             raise HTTPException(502, str(exc)) from None
         finally:
             collect_lock.release()
+        # 공고를 새로 수집할 때마다 회사 정보도 새로 만든다(나라장터 업체정보 + 낙찰 실적 추정). 실패해도 수집 결과는 돌려준다.
+        if company_refresh.refresh_enabled():
+            try:
+                result["company_refresh"] = company_refresh.refresh_company_profile(session=notices.requests.Session())
+            except Exception as exc:  # noqa: BLE001
+                result["company_refresh"] = {"status": "failed", "reason": type(exc).__name__}
+        return result
 
     @app.put("/api/notices/{nid}/review")
     def review_notice(nid: str, body: ReviewBody, role: str = Depends(require("staff"))) -> dict:

@@ -155,7 +155,10 @@ def test_t15_api_crosscheck_vat_exception() -> None:
             return next(c for c in result.claims if c.field == "g2b_crosscheck_budget_krw")
         assert budget_claim("117700000").status == verification.VerificationStatus.CONFIRMED
         assert budget_claim("130000000").status == verification.VerificationStatus.CONFLICT
-        assert budget_claim("107000000").status == verification.VerificationStatus.HUMAN_REVIEW
+        # VAT 기준이 모호하면 멈추지 않고 '세금 포함 유무 확인 필요'를 조건부 Go 조건으로 넘긴다.
+        unclear = budget_claim("107000000")
+        assert unclear.status == verification.VerificationStatus.CONFIRMED
+        assert any(c.check_id == verification.VAT_CHECK_ID for c in unclear.checks)
     finally:
         verification.search_keyword = original
 

@@ -417,6 +417,29 @@ class ReportFinding(BaseModel):
     action: str | None = None
 
 
+class ParticipationCondition(BaseModel):
+    """공고별 참가 조건 하나(같은 규칙에 걸린 공고문 문장을 묶은 것)."""
+    id: str
+    label: str
+    category: Literal["법적 필수", "기간 안에 확보 가능", "참고"]
+    status: Literal["충족", "미충족", "정보 없음", "확보 필요", "제출 준비", "참고"]
+    basis: str = ""          # 회사 정보와 대조한 근거
+    source: str = ""         # 근거 출처: 나라장터 조회 / 과거 낙찰 실적 추정 / 회사 자료 ...
+    texts: list[str] = Field(default_factory=list)  # 공고문 원문 문장
+    pages: list[int] = Field(default_factory=list)
+    documents: list[str] = Field(default_factory=list)
+
+
+class ParticipationResult(BaseModel):
+    decision: Literal["Go", "조건부 Go", "No-Go", "보류"]
+    summary: str
+    conditions: list[ParticipationCondition] = Field(default_factory=list)
+    unmet: list[str] = Field(default_factory=list)
+    missing: list[str] = Field(default_factory=list)
+    pending: list[str] = Field(default_factory=list)
+    dropped_sentences: int = 0  # 참가자격 절 밖이라 조건으로 보지 않은 문장 수
+
+
 class BidReviewReport(BaseModel):
     decision_status: DecisionStatus
     executive_summary: str
@@ -429,6 +452,8 @@ class BidReviewReport(BaseModel):
     project_scale: ProjectScaleReview | None = None
     # 보류일 때 무엇을 확인해야 보류가 풀리는지. 예: "법적 참가자격(소프트웨어사업자 등록) 확인 필요"
     hold_reason: str = ""
+    # 공고별 참가 조건 판정(법적 필수 / 기간 안에 확보 가능 / 참고)
+    participation: ParticipationResult | None = None
     # 화면·보고서 표시용 판정. 보류면 "보류-<hold_reason>", 아니면 decision_status 값과 같다.
     decision_label: str = ""
 

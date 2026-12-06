@@ -1,0 +1,4 @@
+"""테스트 공통 설정: 회사 정보 자동 갱신(나라장터 조회·파일 생성)을 끈다. 갱신 자체는 test_company_refresh.py가 검사한다."""
+import os
+
+os.environ.setdefault("BID_REVIEW_COMPANY_REFRESH", "0")

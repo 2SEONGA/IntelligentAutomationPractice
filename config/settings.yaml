@@ -109,3 +109,7 @@ live_growth:
 # 회사 역량 원자료(T2 매칭·근거 평가). 웹·CLI·스크립트·LangGraph가 모두 이 파일을 기본으로 쓴다.
 # 상대경로는 프로젝트 루트 기준. 환경변수 BID_REVIEW_COMPANY_PATH가 있으면 그것이 우선한다.
 company_profile_file: "data/company/company"
+# 회사 정보 자동 갱신(company_refresh): 사업자등록번호로 나라장터 업체정보를 조회하고, 회사 과거 실적(낙찰)으로 자격을 추정해
+# 아래 생성 파일에 기본 회사 자료 + 자동 기록을 합쳐 쓴다. 공고 수집 때마다, 검토 시작 때 12시간이 지났으면 다시 만든다.
+company_bizno: "2028132975"  # ㈜아이티센엔텍(구 쌍용정보통신) — 낙찰 데이터의 사업자번호
+company_generated_file: "outputs/company/company_profile.json"

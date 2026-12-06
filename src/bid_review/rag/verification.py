@@ -90,6 +90,8 @@ class CoreInfoVerification(BaseModel):
     status: VerificationStatus
     categories: dict[str, CategoryVerification]
     routing_reasons: list[str] = Field(default_factory=list)
+    # 멈추지는 않지만 보고서에서 조건부 Go 조건으로 넘길 항목 (예: "세금 포함 유무 확인 필요")
+    conditions: list[str] = Field(default_factory=list)
 
 
 def _api_citation(notice_record: dict[str, Any], field: str, section: str, quote: str) -> EvidenceCitation:
@@ -124,12 +126,10 @@ def api_eligibility_claims(notice_record: dict[str, Any] | None, rfp_claims: lis
             hits = [field for field, text in texts.items() if core and core in squash(text)]
             checks.append(VerificationCheck(
                 check_id=f"license_{len(checks) + 1}", label=f"업종 제한 {name}",
-                status=VerificationStatus.CONFIRMED if hits else VerificationStatus.HUMAN_REVIEW,
+                status=VerificationStatus.CONFIRMED,
                 detail=(f"API 업종 제한이 {', '.join(hits)}에도 있습니다." if hits
-                        else "RFP 참가자격 인용과 색인된 공고문에서 이 업종을 찾지 못했습니다. 원문 전체를 확인해 주세요."),
+                        else f"제안요청서에 업종 제한 문구가 없어 나라장터·공고문 기준('{name}')으로 진행합니다."),
             ))
-            if not hits:
-                unresolved.append(f"나라장터 업종 제한 '{name}'이 RFP 참가자격에 반영됐는지 확인해 주세요.")
         if not limits:
             checks.append(VerificationCheck(
                 check_id="license_lookup", label="면허제한정보 조회", status=VerificationStatus.HUMAN_REVIEW,
@@ -394,6 +394,10 @@ def _deduplicate_candidates(candidates: list[RFPFieldCandidate], key, rank) -> l
     return list(unique.values())
 
 
+VAT_CONDITION = "세금 포함 유무 확인 필요"
+VAT_CHECK_ID = "vat_basis_unclear"
+
+
 class T15Verifier:
     """Run field-specific deterministic checks before any company matching."""
 
@@ -435,11 +439,12 @@ class T15Verifier:
             for key, category in categories.items()
             if category.status != VerificationStatus.CONFIRMED
         ]
-        change_reason = change_history_reason(g2b_change_history)
-        if change_reason:  # 정정이 있으면 인용 판본이 최신인지 사람이 대조하기 전까지 T2로 자동 진행하지 않음
-            reasons.append(change_reason)
-            if status == VerificationStatus.CONFIRMED:
-                status = VerificationStatus.HUMAN_REVIEW
+        # 정정공고는 그 자체로 멈추지 않는다. 조회 단계(lookup_g2b_notice)가 최신 차수 레코드로 바꿔 대조하므로,
+        # 정정된 금액·마감이 문서와 다르면 위 교차 확인에서 충돌로 잡힌다.
+        conditions = list(dict.fromkeys(
+            VAT_CONDITION for category in categories.values() for claim in category.claims
+            for check in claim.checks if check.check_id == VAT_CHECK_ID
+        ))
         return CoreInfoVerification(
             document_id=document_id,
             notice_no=notice_no,
@@ -454,6 +459,7 @@ class T15Verifier:
             status=status,
             categories=categories,
             routing_reasons=reasons,
+            conditions=conditions,
         )
 
     def _verify_amounts(
@@ -512,15 +518,15 @@ class T15Verifier:
                     vat_state, vat_note = VerificationStatus.CONFIRMED, "원문 발췌에 부가세 포함이 명시되어 있습니다."
                 elif basis == "excluded":
                     vat_state, vat_note = VerificationStatus.CONFIRMED, "원문 발췌에 부가세 별도가 명시되어 있습니다."
-                elif vat.mentions_tax(raw):
-                    vat_state, vat_note = VerificationStatus.HUMAN_REVIEW, "세금 언급은 있지만 포함/별도 관계가 명확하지 않습니다."
                 else:
-                    vat_state, vat_note = VerificationStatus.RETRIEVE_MORE, "현재 금액 발췌에서 VAT 조건을 확인하지 못했습니다."
+                    # 포함/별도가 모호하면 멈추지 않는다. 금액은 그대로 쓰고 보고서에서 조건부 Go 조건으로 넘긴다.
+                    reason = "세금 언급은 있지만 포함/별도 관계가 명확하지 않습니다." if vat.mentions_tax(raw) \
+                        else "금액 발췌에 부가세 포함/별도가 적혀 있지 않습니다."
+                    vat_state, vat_note = VerificationStatus.CONFIRMED, f"{reason} → {VAT_CONDITION}(조건부 Go 조건)"
                 claim.checks.append(VerificationCheck(
-                    check_id="vat_condition", label="부가세 조건", status=vat_state, detail=vat_note,
+                    check_id="vat_condition" if vat_state == VerificationStatus.CONFIRMED and "→" not in vat_note else VAT_CHECK_ID,
+                    label="부가세 조건", status=vat_state, detail=vat_note,
                 ))
-                if vat_state != VerificationStatus.CONFIRMED:
-                    claim.unresolved_questions.append("부가세 포함/별도 조건을 원문에서 확인해 주세요.")
 
                 if re.search(r"연차별|연도별|매년|년간", raw):
                     scope_state, scope = VerificationStatus.CONFIRMED, "annual_or_periodic"
@@ -646,13 +652,12 @@ class T15Verifier:
                         category="amount", field=f"g2b_crosscheck_{field}", claim=api_amount,
                         normalized_value={"amount_krw": api_amount, "field": api_field,
                                           "possible_vat_exclusive_base_krw": min(base_item.value, api_amount)},
-                        status=VerificationStatus.HUMAN_REVIEW,
+                        status=VerificationStatus.CONFIRMED,
                         checks=[VerificationCheck(
-                            check_id="notice_crosscheck_vat_basis", label="공고/RFP VAT 기준 교차 확인",
-                            status=VerificationStatus.HUMAN_REVIEW,
-                            detail=f"나라장터 {label}({vat.BASIS_LABELS[api_basis]}) 대조: {detail}",
+                            check_id=VAT_CHECK_ID, label="공고/RFP VAT 기준 교차 확인",
+                            status=VerificationStatus.CONFIRMED,
+                            detail=f"나라장터 {label}({vat.BASIS_LABELS[api_basis]}) 대조: {detail} → {VAT_CONDITION}(조건부 Go 조건)",
                         )], citations=citations,
-                        unresolved_questions=["RFP 금액과 공고 금액의 VAT 포함/별도 기준을 원문에서 확인해 주세요."],
                         retrieval_queries=[label, "부가가치세 별도", "부가가치세 포함"],
                     ))
                 else:
@@ -910,6 +915,8 @@ class T15Verifier:
                         detail="절대 날짜 또는 확인된 상대 기간으로 안전하게 정규화할 수 없습니다.",
                     ))
                     claim.unresolved_questions.append("날짜 기준 사건, 시각, 수행기간/제출기한 종류를 확인해 주세요.")
+                if candidate.source_document == "notice_pdf":
+                    self._settle_notice_date(claim, absolute_dates, notice_record)
                 claim.status = _state_for_checks(claim.checks)
                 claims.append(claim)
 
@@ -956,6 +963,22 @@ class T15Verifier:
                 if item.metadata.get("page") is not None
             )
         return pages
+
+    @staticmethod
+    def _settle_notice_date(claim: VerifiedClaim, dates: list[str], notice_record: dict[str, Any] | None) -> None:
+        """공고문 PDF에서 읽은 일정이 나라장터 입찰마감일(bidClseDt)과 같은 날이면 자동 확정, 다르면 담당자 확인."""
+        api_raw = str((notice_record or {}).get("bidClseDt") or "")
+        api_day = api_raw[:10]
+        if not api_day or not dates:
+            return  # 비교할 값이 없으면 기존처럼 담당자 확인으로 둔다
+        same = any(str(d)[:10] == api_day for d in dates)
+        for check in claim.checks:
+            if check.check_id == "notice_pdf_extraction":
+                check.status = VerificationStatus.CONFIRMED if same else VerificationStatus.HUMAN_REVIEW
+                check.detail = (f"공고문 일정이 나라장터 입찰마감일({api_raw})과 같아 자동 확정했습니다." if same
+                                else f"공고문 일정 {', '.join(map(str, dates))}이(가) 나라장터 입찰마감일({api_raw})과 다릅니다. 어느 쪽이 맞는지 확인해 주세요.")
+        if not same:
+            claim.unresolved_questions.append(f"공고문 일정과 나라장터 입찰마감일({api_raw})이 다릅니다.")
 
     @staticmethod
     def _normalize_dates(value: str) -> list[str]:

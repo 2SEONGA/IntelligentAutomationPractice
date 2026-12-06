@@ -1,4 +1,5 @@
 """보류 규칙: 법적 참가자격 미확인만 보류(사유 명시), 기술·인력 확인 필요는 조건부 Go."""
+import json
 import os
 from pathlib import Path
 
@@ -14,29 +15,72 @@ def match(rid: str, status: MatchStatus) -> RequirementMatch:
     return RequirementMatch(requirement_id=rid, status=status, gap_or_check_item="-", score=0, score_rationale="-")
 
 
-def write(legal: MatchStatus, staffing: MatchStatus = MatchStatus.MET, **rfp_fields):
+NOTICE_SECTION = "3. 입찰참가자격"
+CONDITIONS = [
+    "[소프트웨어사업자(컴퓨터관련서비스사업)(1468)] 업종을 등록한 자",
+    "「국가를 당사자로 하는 계약에 관한 법률」 시행령 제76조에 의한 부정당업자로 제재를 받지 아니한 자",
+    "매출액 8천억 이상인 대기업인 소프트웨어사업자는 본 입찰에 참여할 수 없습니다.",
+]
+QUALIFIED = {"qualifications": {
+    "industries": [{"name": "소프트웨어사업자(컴퓨터관련서비스사업)", "code": "1468", "valid": True}],
+    "sanction": {"status": "없음", "source": "g2b_api", "detail": "2026-12-06"}},
+    "records": [{"id": "F", "revenue_krw": 572026600945, "financial_basis": "연결재무제표 기준, 2025년 12월 말"}]}
+
+
+def write(tmp_path, profile=QUALIFIED, staffing: MatchStatus = MatchStatus.MET, extra=(), t15=None, **rfp_fields):
+    company = tmp_path / "company.json"
+    company.write_text(json.dumps(profile, ensure_ascii=False), encoding="utf-8")
+    rfp_fields.setdefault("market_research_allowed", True)
+    rfp_fields.setdefault("analysis_scope", "notice_and_rfp")
     rfp = RFPAnalysisResult(
-        eligibility_requirements=[EligibilityRequirement(name="나라장터 경쟁입찰참가자격 등록", details="나라장터 경쟁입찰참가자격 등록 업체",
-                                                         evidence=Evidence(document="rfp.pdf"))],
+        eligibility_requirements=[EligibilityRequirement(name=text[:20], details=text, evidence=Evidence(
+            document="notice.pdf", source_document="notice_pdf", pdf_page=3, section=NOTICE_SECTION)) for text in [*CONDITIONS, *extra]],
         staffing_requirements=[StructuredRequirement(id="STAFF-001", requirement_text="PM 정보관리기술사", mandatory=True, source_page=1, source_excerpt="PM 정보관리기술사")],
         **rfp_fields)
-    capability = CapabilityMatchingResult(eligibility_matches=[match("ELIG-001", legal)],
-                                          requirement_matches=[match("STAFF-001", staffing)],
+    capability = CapabilityMatchingResult(requirement_matches=[match("STAFF-001", staffing)],
                                           staffing_matches=[match("STAFF-001", staffing)],
                                           fit_score=FitScore(value=50, formula="-"))
-    return ReportWriter({"minimum_project_amount_krw": 0}).write(rfp, capability, MarketResearchResult())
+    return ReportWriter({"minimum_project_amount_krw": 0}).write(rfp, capability, MarketResearchResult(),
+                                                                 company_path=company, t15_conditions=t15)
 
 
-def test_legal_unconfirmed_is_hold_with_named_item() -> None:
-    report = write(MatchStatus.NEEDS_REVIEW)
+def test_all_legal_met_is_go(tmp_path) -> None:
+    report = write(tmp_path)
+    assert report.decision_status.value == "Go", report.executive_summary
+    assert [c.status for c in report.participation.conditions if c.category == "법적 필수"] == ["충족"] * 3
+
+
+def test_legal_unknown_is_hold_naming_the_condition(tmp_path) -> None:
+    report = write(tmp_path, profile={"qualifications": {"industries": QUALIFIED["qualifications"]["industries"]}})
     assert report.decision_status.value == "보류"
-    assert report.decision_label == "보류-법적 참가자격(나라장터 경쟁입찰참가자격 및 관련 등록 요건) 확인 필요"
+    assert report.decision_label == "보류-법적 참가자격(결격 사유(부정당제재 등), 기업 규모 제한) 확인 필요"
 
 
-def test_notice_unconfirmed_is_hold_with_reason() -> None:
-    missing = write(MatchStatus.MET, market_research_allowed=False, analysis_scope="rfp_only")
+def test_legal_unmet_is_no_go(tmp_path) -> None:
+    profile = {**QUALIFIED, "qualifications": {**QUALIFIED["qualifications"],
+                                                "industries": [{"name": "정보통신공사업", "code": "0036", "valid": True}]}}
+    report = write(tmp_path, profile=profile)
+    assert report.decision_status.value == "No-Go" and report.participation.unmet == ["업종·면허 등록"]
+
+
+def test_securable_conditions_are_conditional(tmp_path) -> None:
+    joint = write(tmp_path, extra=["공동이행방식으로만 입찰참여가 가능하며 공동수급체 구성원은 각각 입찰참가자격을 갖추어야 합니다."])
+    assert joint.decision_status.value == "조건부 Go" and "공동수급(공동이행) 구성" in joint.executive_summary
+    optional = write(tmp_path, extra=["공동수급은 공동이행방식 또는 분담이행방식으로 할 수 있습니다."])
+    assert optional.decision_status.value == "Go", "공동수급이 선택이면 조건부 Go 사유가 아님"
+    pledge = write(tmp_path, extra=["입찰자는 시행령 제12조제3항 각 호에 해당하지 아니한다는 서약서를 제출하여야 합니다."])
+    assert pledge.decision_status.value == "Go", "서약서 제출만으로는 조건부 Go가 아님"
+
+
+def test_vat_condition_from_t15_is_conditional(tmp_path) -> None:
+    report = write(tmp_path, t15=["세금 포함 유무 확인 필요"])
+    assert report.decision_status.value == "조건부 Go" and "세금 포함 유무 확인 필요" in report.executive_summary
+
+
+def test_notice_unconfirmed_is_hold_with_reason(tmp_path) -> None:
+    missing = write(tmp_path, market_research_allowed=False, analysis_scope="rfp_only")
     assert missing.decision_label == "보류-입찰공고문 미제출. 입찰공고문 제출 필요"
-    unreadable = write(MatchStatus.MET, market_research_allowed=False, analysis_scope="notice_and_rfp")
+    unreadable = write(tmp_path, market_research_allowed=False, analysis_scope="notice_and_rfp")
     assert unreadable.decision_label.startswith("보류-입찰공고문 원문 읽기 오류")
 
 
@@ -46,16 +90,11 @@ def test_gate_holds_name_the_file_problem() -> None:
     assert writer.write_notice_gate_hold(RFPAnalysisResult()).decision_label.startswith("보류-입찰공고문 원문 읽기 오류")
 
 
-@pytest.mark.parametrize("status", [MatchStatus.NEEDS_REVIEW, MatchStatus.PARTIAL])
-def test_staffing_unconfirmed_or_partial_is_conditional(status) -> None:
-    report = write(MatchStatus.MET, staffing=status)
+@pytest.mark.parametrize("status", [MatchStatus.NEEDS_REVIEW, MatchStatus.PARTIAL, MatchStatus.UNMET])
+def test_staffing_gaps_are_conditional(tmp_path, status) -> None:
+    """인력은 마감 전까지 충원·확약할 수 있어 미충족이어도 조건부 Go."""
+    report = write(tmp_path, staffing=status)
     assert report.decision_status.value == "조건부 Go" and report.decision_label == "조건부 Go"
-    assert "기술·인력" in report.executive_summary
-
-
-def test_clear_unmet_stays_no_go() -> None:
-    assert write(MatchStatus.UNMET).decision_status.value == "No-Go"
-    assert write(MatchStatus.MET, staffing=MatchStatus.UNMET).decision_status.value == "No-Go"
 
 
 def test_company_path_default_works_from_any_directory(tmp_path, monkeypatch) -> None:

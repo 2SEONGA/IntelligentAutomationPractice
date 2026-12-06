@@ -120,6 +120,9 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
                 {summary.mustCheck.map((item) => <li key={item.key}>{itemLine(item)}</li>)}
               </ol>
             )}
+            {summary.conditions.length > 0 && (
+              <SectionMessage variant="info">조건부 Go 조건으로 보고서에 넘겨요: {summary.conditions.join(", ")}</SectionMessage>
+            )}
             {summary.reference.length > 0 && (
               <details>
                 <summary style={{ cursor: "pointer" }}>참고 항목 {summary.reference.length}건 (판정에 직접 영향 없음)</summary>

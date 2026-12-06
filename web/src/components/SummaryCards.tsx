@@ -1,5 +1,5 @@
 import { SectionMessage, Typography } from "@montage-ui/core";
-import type { RunDetail } from "../types";
+import type { Participation, ParticipationCondition, RunDetail } from "../types";
 import { amountRatio, eok, recommendationsDiffer, scoreLabel, toneOf } from "../summary";
 import StatusBadge from "./StatusBadge";
 
@@ -60,11 +60,52 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
           </Typography>
         </Card>
       </div>
+      {report.participation && <ParticipationPanel participation={report.participation} />}
       {recommendationsDiffer(report.decision_status, summary.recommendation) && (
         <SectionMessage variant="cautionary" description={`보고서는 '${report.decision_status}', 체크리스트는 '${summary.recommendation}'입니다.`}>
           보고서 권고와 체크리스트 권고가 다릅니다. 근거를 확인하세요
         </SectionMessage>
       )}
     </>
+  );
+}
+
+const STATUS_TONE: Record<string, string> = { "충족": "Go", "미충족": "No-Go", "정보 없음": "보류", "확보 필요": "조건부 Go", "제출 준비": "none", "참고": "none" };
+
+/** 공고별 참가 조건: 법적 필수 / 기간 안에 확보 가능을 표로, 참고는 접어서 보여준다. */
+function ParticipationPanel({ participation }: { participation: Participation }) {
+  const main = participation.conditions.filter((c) => c.category !== "참고");
+  const reference = participation.conditions.filter((c) => c.category === "참고");
+  const row = (c: ParticipationCondition) => (
+    <tr key={c.id}>
+      <td>{c.category}</td>
+      <td><b>{c.label}</b></td>
+      <td><StatusBadge label={c.status} tone={STATUS_TONE[c.status] ?? "none"} /></td>
+      <td>{c.basis}{c.source ? <Typography variant="caption1" color="semantic.foreground.neutral.secondary"> ({c.source})</Typography> : null}</td>
+      <td>
+        {c.pages.length ? `${c.documents.includes("notice_pdf") ? "공고문" : "제안요청서"} ${c.pages.join(", ")}쪽` : ""}
+        {c.texts[0] && <details><summary style={{ cursor: "pointer" }}>원문</summary>{c.texts.map((t) => <div key={t}>· {t}</div>)}</details>}
+      </td>
+    </tr>
+  );
+  return (
+    <div className="panel stack" style={{ gap: 8 }}>
+      <Typography variant="headline2" weight="bold">참가 조건 판정</Typography>
+      <Typography variant="body2">{participation.summary}</Typography>
+      {main.length > 0 && (
+        <table className="data-table">
+          <thead><tr><th>구분</th><th>조건</th><th>판정</th><th>근거</th><th>공고문</th></tr></thead>
+          <tbody>{main.map(row)}</tbody>
+        </table>
+      )}
+      {(reference.length > 0 || participation.dropped_sentences > 0) && (
+        <details>
+          <summary style={{ cursor: "pointer" }}>
+            참고 조건 {reference.length}건 · 참가자격 절 밖이라 조건으로 보지 않은 문장 {participation.dropped_sentences}건
+          </summary>
+          <table className="data-table"><tbody>{reference.map(row)}</tbody></table>
+        </details>
+      )}
+    </div>
   );
 }

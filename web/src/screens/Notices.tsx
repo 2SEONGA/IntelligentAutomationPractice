@@ -16,7 +16,7 @@ import BatchStart from "../components/BatchStart";
 import { AMOUNT_LABEL, DEADLINE_LABEL, amountBucket, deadlineBucket } from "../filters";
 
 type TabKey = "검토 대상" | "확인 필요" | "제외" | "started";
-const TABS: [TabKey, string][] = [["검토 대상", "검토 대상"], ["확인 필요", "담당자 확인 필요"], ["제외", "제외"], ["started", "검토 중·완료"]];
+const TABS: [TabKey, string][] = [["검토 대상", "검토 대상"], ["확인 필요", "검토 시작 전 확인 필요"], ["제외", "제외"], ["started", "검토 중·완료"]];
 const VERDICT_TONE: Record<string, string> = { "검토 대상": "Go", "확인 필요": "보류", 제외: "No-Go" };
 type Pending = { id: string; kind: "include" | "exclude" | "start" };
 

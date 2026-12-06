@@ -1,0 +1,77 @@
+# 공고별 참가 조건 판정 규칙 (participation.py)
+#
+# 1) 실제 조건만 뽑는다: 입찰공고문이 있으면 공고문의 '참가자격' 절, 없으면 제안요청서의 '참가자격' 절 문장만 쓴다.
+#    같은 규칙에 걸린 문장은 하나의 조건으로 묶는다(문장 수가 아니라 조건 수로 판정).
+# 2) 조건을 분류한다.
+#    legal      법적 필수        — 지금 갖추고 있어야 함(면허·업종 등록, 결격 사유 없음, 기업 규모, 지역, 과거 실적)
+#    securable  기간 안에 확보 가능 — 마감 전까지 준비 가능(공동수급 구성, 서약서·확약서, 보증서, 인력 충원)
+#    reference  참고              — 판정에 영향 없음(절차 안내, 기타 사항)
+# 3) 회사 정보(기본 회사 자료 + 나라장터 자동 수집 + 과거 실적 추정)와 대조한다.
+# 4) 판정: 법적 필수 미충족 → No-Go / 법적 필수 정보 없음 → 보류 / 확보 가능 조건이 남음 → 조건부 Go / 모두 충족 → Go
+#
+# 규칙은 위에서부터 검사하고 처음 맞는 규칙을 쓴다. 패턴은 정규식.
+
+# 조건으로 볼 절(section) 이름에 들어 있는 말
+qualification_sections: ["참가자격", "입찰참가", "참여자격", "자격요건"]
+
+# 조건이 아닌 안내 문장(절차·서식·제출 방법). 다른 규칙에 걸리지 않으면 '참고'로 둔다.
+procedure_patterns: ["제출방법", "제출서류", "무효입찰", "참조", "운용요령에 따", "명시되지 않은 사항", "^-+$", "문의"]
+
+rules:
+  # --- 기간 안에 확보 가능 (먼저 검사: '공동수급체 구성원은 ... 입찰참가자격을 갖추어야' 같은 문장은 구성 조건) ---
+  - id: joint_venture
+    category: securable
+    label: "공동수급(공동이행) 구성"
+    patterns: ["공동수급", "공동이행", "공동도급", "분담이행", "컨소시엄"]
+    action: "공고 조건(구성원 수·지분율·참가자격)에 맞게 공동수급체를 구성하고 협정서를 기한 내 제출"
+    # 공동수급이 '의무'일 때만 확보할 조건이다. 허용(선택)이면 참고로 둔다.
+    required_patterns: ["으로만", "만\\s*(입찰|참여)", "의무", "반드시", "하여야\\s*합니다"]
+  - id: pledge
+    category: securable
+    label: "서약서·확약서 제출"
+    patterns: ["서약서", "확약서", "각서"]
+    action: "입찰 시 서약서·확약서 제출"
+    blocks: false  # 제출만 하면 되는 서류라 조건부 Go 사유가 아니다(제출 준비 목록에만 올림)
+  - id: guarantee
+    category: securable
+    label: "보증금·보증서"
+    patterns: ["보증금", "보증서"]
+    action: "입찰보증금·보증서 준비"
+    blocks: false
+  - id: staffing
+    category: securable
+    label: "투입 인력 확보"
+    patterns: ["투입인력", "참여인력", "기술자.*(보유|투입)", "인력.*(보유|확보)"]
+    action: "요구 인력(자격·경력)을 마감 전까지 확보·확약"
+
+  # --- 법적 필수 ---
+  - id: industry_registration
+    category: legal
+    label: "업종·면허 등록"
+    patterns: ["업종을 등록", "업종코드", "등록한 자", "등록된 업체", "면허", "\\(\\d{4}\\)"]
+  - id: firm_size
+    category: legal
+    label: "기업 규모 제한"
+    patterns: ["대기업", "상호출자제한", "중소기업자", "중소 소프트웨어사업자", "중소기업만"]
+  - id: disqualification
+    category: legal
+    label: "결격 사유(부정당제재 등)"
+    patterns: ["부정당", "조세포탈", "유죄판결", "입찰참가자격\\s*제한", "제재"]
+  - id: region
+    category: legal
+    label: "지역 제한"
+    patterns: ["소재한", "주된 영업소", "지역제한", "소재지를 둔"]
+  - id: past_performance
+    category: legal
+    label: "과거 수행 실적"
+    patterns: ["실적", "수행한 경험", "납품한 경험"]
+  - id: certification
+    category: legal
+    label: "인증·확인서"
+    patterns: ["인증", "직접생산확인", "확인서를 소지"]
+
+# 회사 규모 사실(공시·공정위 지정 여부). 자동 수집으로 알 수 없는 값이라 여기서 관리한다.
+company_facts:
+  sme: false                          # 중소기업기본법상 중소기업 여부
+  mutual_investment_restricted: false # 공정위 상호출자제한기업집단 소속 여부
+  # 매출액은 회사 자료의 재무 기록(revenue_krw) 중 최근 연간 값을 쓴다.

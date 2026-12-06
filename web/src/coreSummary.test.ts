@@ -29,9 +29,12 @@ test("decisive items go first, others are reference, duplicates collapse", () =>
   assert.equal(summary.headline, "꼭 확인할 것 2가지 · 참고 1건");
 });
 
-test("change history becomes one must-check line; all confirmed reads plainly", () => {
-  const changed = summarizeCoreReview({ categories: {}, g2b_change_history: { status: "changes_found", changes: [{}, {}] } });
-  assert.equal(changed.mustCheck[0].title, "정정공고 2건");
+test("change history is reference only; conditions pass through; all confirmed reads plainly", () => {
+  const changed = summarizeCoreReview({ categories: {}, g2b_change_history: { status: "changes_found", changes: [{}, {}] },
+    conditions: ["세금 포함 유무 확인 필요"] });
+  assert.equal(changed.mustCheck.length, 0, "정정공고만으로는 멈추지 않음");
+  assert.equal(changed.reference[0].title, "정정공고 2건");
+  assert.deepEqual(changed.conditions, ["세금 포함 유무 확인 필요"]);
   assert.equal(summarizeCoreReview({ categories: { amount: { claims: [claim("budget_krw", "confirmed")] } } }).headline,
     "모든 핵심정보가 확인됐어요");
 });

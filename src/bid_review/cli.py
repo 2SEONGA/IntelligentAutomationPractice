@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .settings import PROJECT_ROOT, default_company_path
+from .settings import PROJECT_ROOT, resolve_company_path
 
 
 def main() -> None:
@@ -71,8 +71,8 @@ def main() -> None:
 
     if args.company and not Path(args.company).is_file():
         parser.error(f"회사 JSON 파일이 없습니다: {args.company}")
-    if not args.company:  # 실행 위치와 관계없이 기본 회사 자료를 찾는다
-        found = default_company_path()
+    if not args.company:  # 실행 위치와 관계없이 회사 정보를 찾는다(오래됐으면 자동 갱신)
+        found = resolve_company_path(None)
         args.company = str(found) if found else None
 
     if not Path(args.config).is_file():

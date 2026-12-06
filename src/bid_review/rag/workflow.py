@@ -153,6 +153,21 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
             return {"g2b_notice_lookup": {
                 "status": "not_found", "error": "공고번호와 차수에 일치하는 나라장터 레코드가 없습니다.",
             }}
+        # 정정공고가 있으면 멈추지 않고 최신 차수 레코드로 바꿔 진행한다(금액·마감·자격 대조는 최신 값 기준).
+        requested_order = str(state.get("notice_order") or "000").zfill(3)
+        orders = [str(row.get("bidNtceOrd") or "").strip() for row in (lookup.get("change_history") or {}).get("changes", [])]
+        latest_order = max([o.zfill(3) for o in orders if o.isdigit()] + [requested_order])
+        identity_state = state["case_identity"]
+        if latest_order != requested_order:
+            try:
+                latest = fetch_notice_by_number(notice_no, latest_order)
+            except NoticeError:
+                latest = None
+            if latest is not None:
+                latest["change_history"] = lookup.get("change_history") or latest.get("change_history")
+                latest["superseded_order"] = requested_order
+                lookup = latest
+                identity_state = {**identity_state, "notice_order": latest_order, "superseded_order": requested_order}
         attachment_info = lookup.get("attachment_lookup") or {}
         if attachment_info.get("status") == "found":
             comparison = compare_notice_pdf_bytes(
@@ -164,7 +179,7 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
                           else "g2b_notice_attachment_missing"}
         lookup["attachment_version_comparison"] = comparison
         return {"g2b_notice_lookup": {"status": "found", **lookup},
-                "case_identity": validate_api_identity(state["case_identity"], lookup)}
+                "case_identity": validate_api_identity(identity_state, lookup)}
 
     def index_run_documents(state: BidReviewState) -> dict[str, str]:
         """웹 실행(grow_indexes)이면 이번 RFP·공고문을 T1.5 검색 색인에 넣는다. 이미 있으면 바로 넘어간다."""
