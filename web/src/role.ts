@@ -36,12 +36,14 @@ export function saveRole(role: Role | null): void {
 
 export type ApprovalStatus = "검토 완료" | "결재 대기" | "보완 요청" | "결정 완료";
 export type ResultPermissions = {
-  editChecklist: boolean; submit: boolean; resubmit: boolean; rerun: boolean; reject: boolean; decide: boolean; note: string;
+  editChecklist: boolean; submit: boolean; resubmit: boolean; rerun: boolean; reject: boolean; decide: boolean;
+  /** 보류 검토 건에 입찰공고문을 추가해 다시 실행 (보고서 판정이 보류일 때만 화면에 보인다) */
+  addNotice: boolean; note: string;
 };
 
 /** What the result screen may offer, from role × approval status (server enforces the same; spec 4.1·4.5). */
 export function resultPermissions(role: Role, status: ApprovalStatus, isCurrent: boolean): ResultPermissions {
-  const none = { editChecklist: false, submit: false, resubmit: false, rerun: false, reject: false, decide: false };
+  const none = { editChecklist: false, submit: false, resubmit: false, rerun: false, reject: false, decide: false, addNotice: false };
   if (!isCurrent) return { ...none, note: "옛 보고서는 보기만 할 수 있어요. 현재 보고서에서 결재를 진행하세요." };
   const staff = role === "staff";
   const director = role === "director";
@@ -50,6 +52,7 @@ export function resultPermissions(role: Role, status: ApprovalStatus, isCurrent:
     submit: staff && status === "검토 완료",
     resubmit: staff && status === "보완 요청",
     rerun: staff && status === "보완 요청",
+    addNotice: staff && (status === "검토 완료" || status === "보완 요청"),
     reject: director && status === "결재 대기",
     decide: director && (status === "결재 대기" || status === "결정 완료"),
   };

@@ -65,6 +65,13 @@ export const transition = (id: string, action: "submit" | "resubmit" | "reject",
   call<Workflow>(`/api/runs/${id}/workflow`, send("PUT", { action, reason, request }));
 export const rerun = (id: string, mode: string) =>
   call<{ job_id: string }>(`/api/runs/${id}/rerun`, send("POST", { mode }));
+/** 보류된 검토 건에 입찰공고문을 추가(교체)하고 같은 제안요청서로 다시 실행 */
+export const addNoticeAndRerun = (id: string, notice: File, mode: string) => {
+  const form = new FormData();
+  form.append("notice", notice);
+  form.append("mode", mode);
+  return call<{ job_id: string }>(`/api/runs/${id}/notice`, { method: "POST", body: form });
+};
 export const startAll = (mode: string) => call<{ total: number }>("/api/notices/start-all", send("POST", { mode }));
 export const getBatch = () => call<BatchState>("/api/notices/batch");
 export const stopBatch = () => call<BatchState>("/api/notices/batch/stop", { method: "POST" });

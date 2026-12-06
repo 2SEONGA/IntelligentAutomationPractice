@@ -9,6 +9,7 @@ import { similarProjectTitle } from "../../market";
 import StatusBadge from "../StatusBadge";
 import StateHistory from "../StateHistory";
 import ReviewMemoryPanel from "../ReviewMemoryPanel";
+import { isNoticeCitation, summarizeCoreReview, type CoreItem } from "../../coreSummary";
 
 type Props = { run: RunDetail; role: Role; onChanged: () => void; onOpenRun?: (runId: string) => void };
 const LABELS: Record<string, string> = { amount: "금액", eligibility: "참가자격", schedule: "기간·일정" };
@@ -17,8 +18,7 @@ const STATUS: Record<string, string> = {
 };
 
 // 공고문 인용: 실행 폴더 공고문(notice.pdf/.hwpx/.hwp)에서 추출했거나 RAG 색인의 공고문 chunk(document_type은 형식과 상관없이 notice_pdf)
-const NOTICE_FILES = ["notice.pdf", "notice.hwpx", "notice.hwp"];
-const isNotice = (citation: any) => NOTICE_FILES.includes(citation.source_path) || citation.document_type === "notice_pdf";
+const isNotice = isNoticeCitation;
 
 export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props) {
   const [reason, setReason] = useState("");
@@ -36,6 +36,16 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
   const hasValidConfirmedBudget = confirmedBudgetKrw != null && Number.isSafeInteger(confirmedBudgetKrw);
   const noticeFile = run.files.notice ?? run.files.notice_pdf ?? null;  // 실제 저장된 공고문(PDF가 아니면 HWPX·HWP)
   const canEdit = role === "staff" && run.is_current && ["검토 완료", "보완 요청"].includes(run.workflow.status);
+  const summary = verification ? summarizeCoreReview(verification) : null;
+  const itemLine = (item: CoreItem) => (
+    <span>
+      <b>{item.title}</b>{item.conflict ? " · 문서끼리 값이 달라요" : ""} — {item.question}
+      {item.page ? <> {" "}<PageLink runId={run.id} page={item.page}
+        pdfAvailable={item.notice ? !!noticeFile : !!run.files.pdf}
+        fileName={item.notice ? noticeFile ?? "notice.pdf" : "rfp.pdf"} />
+        <Typography variant="caption1" color="semantic.foreground.neutral.secondary"> ({item.notice ? "입찰공고문" : "제안요청서"} {item.page}쪽)</Typography></> : null}
+    </span>
+  );
 
   const act = async (action: "analyze" | "approve_and_run_t2" | "reject") => {
     setBusy(true);
@@ -99,6 +109,31 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
         {review?.decision === "human_rejected" && (
           <SectionMessage variant="negative">담당자가 T2 진행을 반려했습니다. 사유: {review.review_note}</SectionMessage>
         )}
+        {summary && (
+          <div className="stack" style={{ gap: 8 }}>
+            <Typography variant="headline2" weight="bold">{summary.headline}</Typography>
+            <Typography variant="caption1" color="semantic.foreground.neutral.secondary">
+              핵심정보 {summary.total}개 중 {summary.confirmed}개는 자동으로 확인됐어요. 아래만 원문과 비교해 보면 됩니다.
+            </Typography>
+            {summary.mustCheck.length > 0 && (
+              <ol className="stack" style={{ gap: 6, margin: 0, paddingLeft: 20 }}>
+                {summary.mustCheck.map((item) => <li key={item.key}>{itemLine(item)}</li>)}
+              </ol>
+            )}
+            {summary.reference.length > 0 && (
+              <details>
+                <summary style={{ cursor: "pointer" }}>참고 항목 {summary.reference.length}건 (판정에 직접 영향 없음)</summary>
+                <ul className="stack" style={{ gap: 6, marginTop: 8, paddingLeft: 20 }}>
+                  {summary.reference.map((item) => <li key={item.key}>{itemLine(item)}</li>)}
+                </ul>
+              </details>
+            )}
+          </div>
+        )}
+        {verification && (
+        <details>
+          <summary style={{ cursor: "pointer" }}>시스템 조회 상태 (나라장터 API·공고문 추출·첨부·변경이력)</summary>
+          <div className="stack" style={{ gap: 8, marginTop: 8 }}>
         {verification ? (
           <SectionMessage variant={verification.g2b_lookup_status === "found" ? "info" : "cautionary"}>
             나라장터 API 상태: {verification.g2b_lookup_status ?? "미조회"}
@@ -131,7 +166,11 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
             ))}
           </SectionMessage>
         ) : null}
+          </div>
+        </details>
+        )}
       </div>
+      {canEdit && awaitingReview && reviewPanel}
 
       {(verification?.linked_attachments ?? []).length > 0 ? (
         <div className="panel stack" style={{ gap: 8 }}>
@@ -179,7 +218,11 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
         </div>
       )}
 
-      {verification && Object.entries(verification.categories ?? {}).map(([key, category]: [string, any]) => (
+      {verification && (
+      <details className="panel">
+        <summary style={{ cursor: "pointer" }}><b>세부 근거 전체 보기</b> · 금액·참가자격·기간 항목별 원문 인용과 자동 확인 내역</summary>
+        <div className="stack" style={{ marginTop: 12 }}>
+      {Object.entries(verification.categories ?? {}).map(([key, category]: [string, any]) => (
         <div className="panel stack" style={{ gap: 10 }} key={key}>
           <div className="row">
             <Typography className="grow" variant="headline2" weight="bold">{LABELS[key] ?? key}</Typography>
@@ -239,12 +282,13 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
               </div>
             </details>
           )}
-          {key === "amount" && canEdit && awaitingReview && budgetConfirmationRequired && reviewPanel}
         </div>
       ))}
+        </div>
+      </details>
+      )}
 
       {review?.hitl?.thread_id && <ReviewMemoryPanel key={`memory-${run.id}`} runId={run.id} />}
-      {canEdit && awaitingReview && !budgetConfirmationRequired && reviewPanel}
       {audit && audit.history?.length > 0 && (
         <div className="panel stack" style={{ gap: 8 }}>
           <Typography variant="headline2" weight="bold">검토 이력</Typography>

@@ -307,6 +307,12 @@ def build_report_agent_context(rfp: RFPAnalysisResult, capability: CapabilityMat
     }
 
 
+# 보류 사유: 담당자가 바로 할 일을 알 수 있게 "어떤 파일의 무슨 문제인지"로 쓴다.
+RFP_READ_ERROR = "제안요청서 원문 읽기 오류. 글자를 선택할 수 있는 제안요청서 PDF로 다시 업로드 필요"
+NOTICE_MISSING = "입찰공고문 미제출. 입찰공고문 제출 필요"
+NOTICE_READ_ERROR = "입찰공고문 원문 읽기 오류. 공고번호·발주기관·마감일을 읽을 수 있는 입찰공고문으로 다시 제출 필요"
+
+
 def _legal_hold_reason(rfp: RFPAnalysisResult, capability: CapabilityMatchingResult, limit: int = 3) -> str:
     """보류 사유: 충족으로 확인되지 않은 법적 참가자격 항목을 이름으로 적는다. 예: 법적 참가자격(…) 확인 필요."""
     if not capability.eligibility_matches:
@@ -352,7 +358,7 @@ class ReportWriter:
         hold_reason = ""
         if preliminary_only:
             status = DecisionStatus.HOLD
-            hold_reason = "공고문 원본 참가자격 확인 필요"
+            hold_reason = NOTICE_MISSING if rfp.analysis_scope == "rfp_only" else NOTICE_READ_ERROR
         elif legal_status == "미충족":
             status = DecisionStatus.NO_GO
         elif blocked or scale.status == "기준 미달":
@@ -379,7 +385,9 @@ class ReportWriter:
         actions = _checklist(rfp, capability, market)
         if scale.status == "기준 미달":
             actions.insert(0, "내부 최소 금액 미달 사업의 전략적 참여 예외를 사업본부장이 재검토")
-        if status == DecisionStatus.HOLD:
+        if status == DecisionStatus.HOLD and preliminary_only:
+            one_line = f"{hold_reason}. 입찰공고문의 참가자격을 확인해야 참여 여부를 결정할 수 있습니다."
+        elif status == DecisionStatus.HOLD:
             one_line = f"{hold_reason}: 법적 참가자격을 확인한 뒤 참여 여부를 결정해야 합니다."
         elif status == DecisionStatus.NO_GO:
             one_line = "공고문 원본 기준의 참가자격과 핵심 증빙을 확인한 뒤 참여 여부를 결정해야 합니다."
@@ -428,7 +436,7 @@ class ReportWriter:
             bid_conditions=issues or ["사업 기본정보와 원문 근거 확인 필요"],
             next_actions=["공고문 원본에서 사업명·발주기관·공고번호·제출기한 확인", "텍스트 또는 표 추출이 불명확한 원문 확인"],
             source_artifacts=["debug/01_rfp_analysis.json"], final_decision="미결정",
-            hold_reason="공고문·RFP 기본정보 확인 필요",
+            hold_reason=RFP_READ_ERROR,
         )
 
     def write_notice_gate_hold(self, rfp: RFPAnalysisResult) -> BidReviewReport:
@@ -441,7 +449,7 @@ class ReportWriter:
             bid_conditions=issues or ["공고번호·발주기관·마감일 원문 확인 필요"],
             next_actions=["공고문 원본에서 공고번호·발주기관·제출기한 확인", "확인 후 나라장터 조회와 4-Agent 검토 재실행"],
             source_artifacts=["debug/01_rfp_analysis.json"], final_decision="미결정",
-            hold_reason="공고문 기본정보(공고번호·발주기관·마감일) 확인 필요",
+            hold_reason=NOTICE_READ_ERROR,
         )
 
 

@@ -152,6 +152,30 @@ def test_rerun_requires_supplement_state_and_inputs() -> None:
     assert runs.workflow(runs.case_of(run_id))["status"] == "검토 완료"
 
 
+def test_add_notice_and_rerun_only_for_hold() -> None:
+    """보류된 검토 건에 입찰공고문을 추가하면 같은 제안요청서로 다시 실행한다."""
+    c, commands = client()
+    run_id = wait_done(c, c.post("/api/runs", files={"rfp": ("a.pdf", pdf_bytes())}, data={"mode": "offline"}, headers=STAFF).json()["job_id"])
+    report_path = runs.decode_run_id(run_id)
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    notice = {"notice": ("공고문.pdf", pdf_bytes(), "application/pdf")}
+
+    report["decision_status"] = "Go"
+    report_path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+    assert c.post(f"/api/runs/{run_id}/notice", files=notice, data={"mode": "offline"}, headers=STAFF).status_code == 409
+    assert c.post(f"/api/runs/{run_id}/notice", files=notice, data={"mode": "offline"}, headers=DIRECTOR).status_code == 403
+
+    report["decision_status"] = "보류"
+    report_path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+    started = c.post(f"/api/runs/{run_id}/notice", files=notice, data={"mode": "offline"}, headers=STAFF)
+    assert started.status_code == 200, started.text
+    wait_done(c, started.json()["job_id"])
+    case = runs.case_of(run_id)
+    assert runs.notice_file(case) is not None and commands.options[-1]["notice"] is True
+    assert commands.options[-1]["rfp_path"].endswith("rfp.pdf")
+    assert runs.workflow(case)["status"] == "검토 완료"
+
+
 def test_dashboard_endpoint_numbers() -> None:
     c, _ = client()
     assert c.get("/api/dashboard").json()["cards"]["collected_total"] == 0

@@ -624,6 +624,37 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
         return start_job(runs.case_of(run_id), {"mode": body.mode, "notice": inputs["notice"], "rfp_path": inputs["rfp_path"]},
                          after=lambda report: runs.transition(runs.encode_run_id(report), "rerun", role))
 
+    @app.post("/api/runs/{run_id}/notice")
+    async def add_notice_and_rerun(run_id: str, notice: UploadFile = File(...), mode: str = Form("offline"),
+                                   role: str = Depends(require("staff"))) -> dict:
+        """보류된 검토 건에 입찰공고문을 추가(또는 교체)하고 같은 제안요청서로 다시 실행한다.
+
+        결재 대기·결정 완료 건은 결재 흐름을 건너뛰게 되므로 막는다. 보완 요청 건은 다시 실행과 같은 전이를 쓴다.
+        """
+        try:
+            run = runs.load_run(run_id)
+            inputs = runs.rerun_inputs(run_id)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from None
+        case = runs.case_of(run_id)
+        status = runs.workflow(case)["status"]
+        if (run.get("report") or {}).get("decision_status") != "보류":
+            raise runs.Conflict("보류된 검토 건에만 입찰공고문을 추가해 다시 실행할 수 있어요.", status)
+        if not run["is_current"] or status not in {"검토 완료", "보완 요청"}:
+            raise runs.Conflict(f"지금 상태({status})에서는 입찰공고문을 추가해 다시 실행할 수 없어요.", status)
+        if inputs is None:
+            raise runs.Conflict("원본 제안요청서를 찾을 수 없어 다시 실행할 수 없어요.", status)
+        _check_options(mode)
+        if manager.current():
+            raise HTTPException(409, BUSY)
+        notice_bytes, notice_suffix = await _read_notice(notice)
+        for name in runs.NOTICE_FILES:  # 예전 공고문이 남아 있으면 PDF 우선 규칙 때문에 그쪽이 쓰인다
+            (case / name).unlink(missing_ok=True)
+        (case / f"notice{notice_suffix}").write_bytes(notice_bytes)
+        _write_upload(case, notice_name=notice.filename, notice_added_for_hold=True)
+        after = (lambda report: runs.transition(runs.encode_run_id(report), "rerun", role)) if status == "보완 요청" else None
+        return start_job(case, {"mode": mode, "notice": True, "rfp_path": inputs["rfp_path"]}, after=after)
+
     if WEB_DIST.is_dir():
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
     return app

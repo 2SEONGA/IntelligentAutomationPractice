@@ -34,8 +34,16 @@ def test_legal_unconfirmed_is_hold_with_named_item() -> None:
 
 
 def test_notice_unconfirmed_is_hold_with_reason() -> None:
-    report = write(MatchStatus.MET, market_research_allowed=False)
-    assert report.decision_label == "보류-공고문 원본 참가자격 확인 필요"
+    missing = write(MatchStatus.MET, market_research_allowed=False, analysis_scope="rfp_only")
+    assert missing.decision_label == "보류-입찰공고문 미제출. 입찰공고문 제출 필요"
+    unreadable = write(MatchStatus.MET, market_research_allowed=False, analysis_scope="notice_and_rfp")
+    assert unreadable.decision_label.startswith("보류-입찰공고문 원문 읽기 오류")
+
+
+def test_gate_holds_name_the_file_problem() -> None:
+    writer = ReportWriter({"minimum_project_amount_krw": 0})
+    assert writer.write_quality_gate_hold(RFPAnalysisResult()).decision_label.startswith("보류-제안요청서 원문 읽기 오류")
+    assert writer.write_notice_gate_hold(RFPAnalysisResult()).decision_label.startswith("보류-입찰공고문 원문 읽기 오류")
 
 
 @pytest.mark.parametrize("status", [MatchStatus.NEEDS_REVIEW, MatchStatus.PARTIAL])
