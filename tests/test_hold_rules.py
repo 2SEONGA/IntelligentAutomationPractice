@@ -133,3 +133,14 @@ def test_search_resolves_missing_condition_before_hold(tmp_path, monkeypatch) ->
     assert report.decision_status.value == "Go", report.executive_summary
     resolved = next(c for c in report.participation.conditions if c.id == "disqualification")
     assert resolved.status == "충족" and resolved.source.startswith("웹 검색")
+
+
+def test_revenue_threshold_ignores_project_amount_in_same_sentence() -> None:
+    """'사업금액 40억원 이상 80억원 미만 … 매출액 8천억 이상 대기업 참여 불가'에서 기준은 8천억."""
+    from bid_review.participation import _firm_size
+    text = ("이 사업은 사업금액이 40억원 이상 80억원 미만인 사업으로서 「중소 소프트웨어사업자의 사업 참여 지원에 관한 지침」에 따라 "
+            "매출액 8천억 이상인 대기업인 소프트웨어사업자는 본 입찰에 참여할 수 없습니다.")
+    facts = {"revenue_krw": 572026600945, "sme": False, "mutual_investment_restricted": False}
+    status, basis, _ = _firm_size(text, facts, 8_156_000_000, 4_000_000_000)
+    assert status == "충족" and "8,000억" in basis
+    assert _firm_size(text, {**facts, "revenue_krw": 900_000_000_000}, 8_156_000_000, 4_000_000_000)[0] == "미충족"

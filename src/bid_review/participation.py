@@ -131,7 +131,9 @@ def _firm_size(text: str, facts: dict, budget: int | None, large_firm_min: int) 
         if flag is None:
             return MISSING, "상호출자제한기업집단 소속 여부 정보 없음", ""
         return (UNMET, "상호출자제한기업집단 소속", "facts") if flag else (MET, "상호출자제한기업집단 소속 아님", "facts")
-    threshold = _amount(text) if "매출" in text else None
+    # 매출 기준은 '매출(액)' 바로 뒤의 금액이다. 같은 문장의 사업금액(예: 40억원 이상 80억원 미만)과 섞지 않는다.
+    after_revenue = re.search(r"매출(?:액)?[^.。]{0,12}?(\d+(?:\.\d+)?\s*(?:조|천억|억))", text)
+    threshold = _amount(after_revenue.group(1)) if after_revenue else None
     if threshold:
         revenue = facts.get("revenue_krw")
         if revenue is None:
