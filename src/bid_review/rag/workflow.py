@@ -23,7 +23,7 @@ from langgraph.graph import END, START, StateGraph
 from ..agent01_rfp import RFPExtractor
 from ..agent02_match import CapabilityMatcher, _tokens as _requirement_tokens
 from ..crew import BidReviewCrew
-from ..settings import load_config, load_settings
+from ..settings import load_config, load_settings, resolve_company_path
 from ..web.notices import NoticeError, compare_notice_pdf_bytes, fetch_notice_by_number
 from .company_retriever import (
     administrative_clause, clean_requirement_query, company_record_metadata, company_semantic_scores, search_company_evidence,
@@ -653,9 +653,7 @@ def run_bid_review(pdf_path: str | Path, company_path: str | Path | None = None,
     path = Path(pdf_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(path)
-    company = Path(company_path).expanduser().resolve() if company_path else None
-    if company is not None and not company.is_file():
-        raise FileNotFoundError(company)
+    company = resolve_company_path(company_path)  # 생략하면 기본 회사 자료(data/company/company)
     notice_pdf = Path(notice_pdf_path).expanduser().resolve() if notice_pdf_path else None
     return create_bid_review_graph(workflow_mode=workflow_mode, market_mode=market_mode).invoke({
         "pdf_path": str(path),

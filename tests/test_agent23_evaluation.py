@@ -144,7 +144,7 @@ class Agent23EvaluationTests(unittest.TestCase):
         self.state["decision"] = "human_review_required"
         self.assertEqual(evaluate_agent23(self.state)["agent23_evaluation"]["status"], "not_run")
 
-    def test_evaluation_reaches_report_and_marks_hold(self):
+    def test_evaluation_reaches_report_without_overriding_decision(self):
         self.state["capability"]["company_name"] = "다른 법인"  # 실제 보류 사유(법인 불일치)
         self.state.update(rfp=RFPAnalysisResult().model_dump(mode="json"),
                           verification={"status": "confirmed"})
@@ -155,7 +155,9 @@ class Agent23EvaluationTests(unittest.TestCase):
              patch("bid_review.rag.report_nodes.ReportWriter") as writer:
             writer.return_value.write.return_value = draft
             generated = generate_t4_report(self.state)
-        self.assertEqual(generated["report"]["decision_status"], "보류")
+        # T2·T3 근거 평가는 판정을 덮어쓰지 않고 확인 항목만 조건에 남긴다.
+        self.assertEqual(generated["report"]["decision_status"], "Go")
+        self.assertTrue(any("T2·T3 근거 평가" in c for c in generated["report"]["bid_conditions"]))
         self.assertEqual(generated["report_details"]["agent23_evaluation"], self.state["agent23_evaluation"])
         self.state.update(generated)
         result = validate_t4_report(self.state)

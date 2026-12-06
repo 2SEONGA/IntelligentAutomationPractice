@@ -25,7 +25,7 @@ function CaseTable({ cases, empty, extra, onOpen }: {
             <td><button type="button" className="row-link">{c.project_name}</button>
               {c.notice_id && <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">공고 {c.notice_id}</Typography>}</td>
             <td><Typography variant="label2">{c.amount_krw ? eok(c.amount_krw) : "—"}</Typography></td>
-            <td><StatusBadge label={c.ai_recommendation ?? "—"} tone={toneOf(c.ai_recommendation ?? "")} /></td>
+            <td><StatusBadge label={c.ai_recommendation_label ?? c.ai_recommendation ?? "—"} tone={toneOf(c.ai_recommendation ?? "")} /></td>
             <td><Typography variant="label2">{c.checklist_recommendation}</Typography></td>
             {extra && <td>{extra.cell(c)}</td>}
             <td><Typography variant="caption1" color="semantic.foreground.neutral.secondary">{c.submitted_at?.slice(5, 16).replace("T", " ") ?? "—"}</Typography></td>

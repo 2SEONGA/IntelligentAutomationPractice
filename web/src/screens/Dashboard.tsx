@@ -107,7 +107,7 @@ export default function Dashboard({ role, onNavigate }: Props) {
                   <tr key={c.run_id}>
                     <td><Typography variant="label1" weight="bold">{c.project_name}</Typography></td>
                     <td><Typography variant="label2">{c.amount_krw ? eok(c.amount_krw) : "—"}</Typography></td>
-                    <td><StatusBadge label={c.ai_recommendation ?? "—"} tone={toneOf(c.ai_recommendation ?? "")} /></td>
+                    <td><StatusBadge label={c.ai_recommendation_label ?? c.ai_recommendation ?? "—"} tone={toneOf(c.ai_recommendation ?? "")} /></td>
                     <td><Typography variant="label2">{c.checklist_recommendation}</Typography></td>
                     <td>{can(role, "decide")
                       ? <Button size="small" onClick={() => onNavigate({ view: "run", runId: c.run_id })}>결정</Button>

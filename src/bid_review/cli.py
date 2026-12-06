@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .settings import PROJECT_ROOT
+from .settings import PROJECT_ROOT, default_company_path
 
 
 def main() -> None:
@@ -15,7 +15,7 @@ def main() -> None:
     parser.add_argument("--input-dir", default=str(PROJECT_ROOT / "data/input"))
     parser.add_argument("--rfp")
     parser.add_argument("--notice-pdf")
-    parser.add_argument("--company", default=str(PROJECT_ROOT / "data/company/company"), help="기본값: 제공된 회사 공개자료 JSON")
+    parser.add_argument("--company", default=None, help="기본값: settings.company_profile_file(data/company/company) 또는 BID_REVIEW_COMPANY_PATH")
     parser.add_argument("--market")
     parser.add_argument("--notice")
     parser.add_argument("--notice-no", help="나라장터 공고번호. 공고문 PDF에 없는 기관·공고번호를 공식 API로 보완합니다.")
@@ -71,6 +71,9 @@ def main() -> None:
 
     if args.company and not Path(args.company).is_file():
         parser.error(f"회사 JSON 파일이 없습니다: {args.company}")
+    if not args.company:  # 실행 위치와 관계없이 기본 회사 자료를 찾는다
+        found = default_company_path()
+        args.company = str(found) if found else None
 
     if not Path(args.config).is_file():
         parser.error(f"설정 파일이 없습니다: {args.config}")

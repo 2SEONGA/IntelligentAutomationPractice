@@ -12,9 +12,9 @@ import { textMatch } from "../filters";
 const MODE_LABEL: Record<string, string> = { offline: "offline", live: "live" };
 export const STATUS_TONE: Record<string, string> = { "검토 완료": "none", "결재 대기": "", "보완 요청": "No-Go", "결정 완료": "Go" };
 
-export function runBadge(run: { decision: string | null; ai_recommendation: string | null }): { label: string; tone: string } {
+export function runBadge(run: { decision: string | null; ai_recommendation: string | null; ai_recommendation_label?: string | null }): { label: string; tone: string } {
   if (run.decision) return { label: `${run.decision} 결정`, tone: run.decision };
-  return { label: `AI: ${run.ai_recommendation ?? "미확인"}`, tone: run.ai_recommendation ?? "" };
+  return { label: `AI: ${run.ai_recommendation_label ?? run.ai_recommendation ?? "미확인"}`, tone: run.ai_recommendation ?? "" };
 }
 
 type Props = { role: Role; runningJobId: string | null; onNavigate: (view: View) => void };

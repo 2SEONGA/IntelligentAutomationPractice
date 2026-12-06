@@ -44,7 +44,7 @@ export default function Decisions({ onNavigate }: { onNavigate: (view: View) => 
                   <td><Typography variant="caption1">{c.decided_at?.slice(0, 16).replace("T", " ")}</Typography></td>
                   <td><button type="button" className="row-link">{c.project_name}</button></td>
                   <td><Typography variant="label2">{c.amount_krw ? eok(c.amount_krw) : "—"}</Typography></td>
-                  <td><StatusBadge label={c.ai_recommendation ?? "—"} tone={toneOf(c.ai_recommendation ?? "")} /></td>
+                  <td><StatusBadge label={c.ai_recommendation_label ?? c.ai_recommendation ?? "—"} tone={toneOf(c.ai_recommendation ?? "")} /></td>
                   <td><Typography variant="label2">{c.checklist_recommendation}</Typography></td>
                   <td>
                     <StatusBadge label={c.decision!} tone={c.decision!} />

@@ -8,7 +8,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..agent04_report import ReportWriter
-from ..models import CapabilityMatchingResult, DecisionStatus, ReportFinding, RFPAnalysisResult
+from ..models import CapabilityMatchingResult, ReportFinding, RFPAnalysisResult
 from ..settings import load_settings
 from .report_adapter import build_market_result
 
@@ -86,9 +86,10 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
             action="State.agent23_evaluation의 항목별 근거와 원본 자료 확인",
         ))
         if pending:
-            report.decision_status = DecisionStatus.HOLD
-            report.executive_summary = "T2·T3 분석의 근거 확인이 필요합니다. " + report.executive_summary
-            report.bid_conditions.append("T2·T3 결과에 확인 필요 항목이 남아 있습니다. 최종 참여 판단의 확정 근거로 사용하지 마세요.")
+            # T2·T3 근거 평가는 근거 감사(검증 메모)이지 판정이 아니다. 판정(decision_status)은 바꾸지 않고
+            # 확인할 항목만 보고서 조건에 남긴다. 판정을 덮어쓰면 명확한 No-Go까지 보류가 된다.
+            report.bid_conditions.append(
+                f"T2·T3 근거 평가에서 담당자 확인 항목 {len(pending)}건이 있습니다. 판정은 유지하되 해당 근거를 원본으로 확인하세요.")
     return {"market": market.model_dump(mode="json"),
             "report": report.model_dump(mode="json"),
             # 요약문에 생략될 수 있는 값과 원문 근거를 구조화 보고서에 함께 보존한다.

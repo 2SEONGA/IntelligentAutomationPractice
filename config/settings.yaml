@@ -105,3 +105,7 @@ past_projects:
 # 웹 실행 색인 자동 확장 (hitl_runtime.start_review(grow_indexes=True)일 때만. 테스트·점검 스크립트는 기본 꺼짐)
 live_growth:
   index_new_documents: true   # 이번 RFP·공고문이 T1.5 검색 색인(키워드·의미)에 없으면 추가
+
+# 회사 역량 원자료(T2 매칭·근거 평가). 웹·CLI·스크립트·LangGraph가 모두 이 파일을 기본으로 쓴다.
+# 상대경로는 프로젝트 루트 기준. 환경변수 BID_REVIEW_COMPANY_PATH가 있으면 그것이 우선한다.
+company_profile_file: "data/company/company"

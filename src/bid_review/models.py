@@ -427,6 +427,18 @@ class BidReviewReport(BaseModel):
     agent_executive_summary: ExecutiveDecisionSummary | None = None
     final_decision: str = "미결정"
     project_scale: ProjectScaleReview | None = None
+    # 보류일 때 무엇을 확인해야 보류가 풀리는지. 예: "법적 참가자격(소프트웨어사업자 등록) 확인 필요"
+    hold_reason: str = ""
+    # 화면·보고서 표시용 판정. 보류면 "보류-<hold_reason>", 아니면 decision_status 값과 같다.
+    decision_label: str = ""
+
+    @model_validator(mode="after")
+    def fill_decision_label(self) -> "BidReviewReport":
+        if self.decision_status == DecisionStatus.HOLD and self.hold_reason:
+            self.decision_label = f"보류-{self.hold_reason}"
+        elif not self.decision_label or not self.decision_label.startswith(self.decision_status.value):
+            self.decision_label = self.decision_status.value
+        return self
 
     @model_validator(mode="after")
     def report_must_only_use_validated_artifacts(self) -> "BidReviewReport":

@@ -248,7 +248,9 @@ def list_cases() -> list[dict]:
             "case_id": case.relative_to(OUTPUTS).as_posix(), "run_id": encode_run_id(path), "project_name": _project_name(path),
             "created_at": _created_at(path), "mode": _mode(path), "via_web": _via_web(path),
             "notice_id": _upload(case).get("notice_id"), "status": flow["status"],
-            "ai_recommendation": report.get("decision_status"), "checklist_recommendation": checklist["summary"]["recommendation"],
+            "ai_recommendation": report.get("decision_status"),
+            "ai_recommendation_label": report.get("decision_label") or report.get("decision_status"),
+            "checklist_recommendation": checklist["summary"]["recommendation"],
             "decision": decision["decision"] if decision else None, "decision_reason": decision["reason"] if decision else None,
             "decided_at": decision["decided_at"] if decision else None,
             "rejections": sum(h["action"] == "reject" for h in flow["history"]),
@@ -277,6 +279,7 @@ def list_runs() -> list[dict]:
         decision = _decision(path)
         runs.append({"id": encode_run_id(path), "project_name": _project_name(path), "created_at": _created_at(path),
                      "mode": _mode(path), "via_web": _via_web(path), "ai_recommendation": report.get("decision_status"),
+                     "ai_recommendation_label": report.get("decision_label") or report.get("decision_status"),
                      "decision": decision["decision"] if decision else None})
     return sorted(runs, key=lambda r: r["created_at"], reverse=True)
 

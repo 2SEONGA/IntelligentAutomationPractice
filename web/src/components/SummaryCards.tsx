@@ -30,7 +30,7 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
       <div className="kpis">
         <Card label="보고서 권고 (Agent 4)">
           <Typography display="block" variant="title2" weight="bold" color={TONE_COLOR[tone]}>
-            {report.decision_status}
+            {report.decision_label || report.decision_status}
           </Typography>
           <div className="row" style={{ gap: 6 }}>
             <Typography variant="caption1" color="semantic.foreground.neutral.secondary">체크리스트 권고</Typography>

@@ -16,6 +16,8 @@ export type RunSummary = {
   mode: string;
   via_web: boolean;
   ai_recommendation: string | null;
+  /** 표시용 판정. 보류면 "보류-<확인할 항목> 확인 필요" */
+  ai_recommendation_label?: string | null;
   decision: string | null;
 };
 
@@ -54,6 +56,9 @@ export type Finding = { topic: string; assessment: string; action?: string | nul
 
 export type Report = {
   decision_status: string;
+  /** 표시용 판정. 보류면 "보류-<확인할 항목> 확인 필요" */
+  decision_label?: string;
+  hold_reason?: string;
   executive_summary: string;
   key_findings: Finding[];
   bid_conditions: string[];
@@ -105,7 +110,7 @@ export type Workflow = { status: WorkflowStatus; history: WorkflowEntry[] };
 
 export type Case = {
   case_id: string; run_id: string; project_name: string; created_at: string; mode: string; via_web: boolean;
-  notice_id: string | null; status: WorkflowStatus; ai_recommendation: string | null; checklist_recommendation: string;
+  notice_id: string | null; status: WorkflowStatus; ai_recommendation: string | null; ai_recommendation_label?: string | null; checklist_recommendation: string;
   decision: string | null; decision_reason: string | null; decided_at: string | null; rejections: number;
   last_reject: WorkflowEntry | null; submitted_at: string | null; amount_krw: number | null;
 };

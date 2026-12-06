@@ -19,7 +19,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.store.sqlite import SqliteStore
 from langgraph.types import Command
 
-from ..settings import PROJECT_ROOT
+from ..settings import PROJECT_ROOT, resolve_company_path
 from . import review_memory
 from .hitl_review import validate_review_response
 
@@ -154,6 +154,7 @@ def start_review(pdf_path, *, company_path=None, notice_pdf_path=None, notice_no
     config = _config(thread_id)
     if isinstance(retrieval_limit, bool) or not isinstance(retrieval_limit, int) or not 0 <= retrieval_limit <= 3:
         raise ValueError("retrieval_limit은 0~3 정수여야 합니다.")
+    company_path = resolve_company_path(company_path)  # 생략하면 기본 회사 자료(data/company/company)
     inputs = {"pdf_path": pdf_path, "notice_pdf_path": notice_pdf_path, "company_path": company_path}
     fingerprints = {key: _fingerprint(value) for key, value in inputs.items() if value is not None}
     initial = {key: fingerprints[key]["path"] if key in fingerprints else None for key in inputs}

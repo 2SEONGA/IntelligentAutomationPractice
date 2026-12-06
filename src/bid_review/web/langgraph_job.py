@@ -24,7 +24,6 @@ from ..models import (BidReviewReport, CapabilityMatchingResult, DecisionStatus,
 from ..settings import PROJECT_ROOT
 from . import runs
 
-COMPANY_FILE = PROJECT_ROOT / "data/company/company"
 # 웹 진행 표시는 Agent 1~4 단계 이름을 그대로 쓴다. LangGraph Node를 단계에 대응시킨다.
 STAGE_NODES = {"agent1": {"t1_extract", "g2b_notice_lookup", "t15_verify"},
                "agent2": {"t2_company_rag_retrieval", "t2_company_match"},
@@ -67,6 +66,7 @@ def _hold_report(state: dict) -> BidReviewReport:
         bid_conditions=[str(reason) for reason in reasons] or ["T1.5 미확인 항목 확인 필요"],
         next_actions=["핵심정보 검증 탭에서 원문·나라장터 근거 확인", "승인하면 T2·T3·T4가 이어서 실행됨"],
         source_artifacts=["debug/01_rfp_analysis.json"], final_decision="미결정",
+        hold_reason="핵심정보(T1.5) 담당자 확인 필요",
     )
 
 
@@ -123,7 +123,8 @@ def main() -> None:
     case = Path(args.output).resolve()
     print("[STAGE] agent1 start", flush=True)
     snapshot = hitl_runtime.start_review(
-        args.rfp, company_path=COMPANY_FILE if COMPANY_FILE.is_file() else None, notice_pdf_path=args.notice_pdf,
+        args.rfp, company_path=None,  # start_review가 기본 회사 자료를 찾는다
+        notice_pdf_path=args.notice_pdf,
         retrieval_limit=1, thread_id=f"web-{uuid4().hex}", grow_indexes=True, **notice_key(case))
     if snapshot["status"] == "failed":
         print("[실패] LangGraph 실행 오류: " + "; ".join(snapshot["task_errors"]), flush=True)

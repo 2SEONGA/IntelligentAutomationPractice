@@ -496,9 +496,8 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
             else:
                 if prior and prior.get("decision") == "human_approved_company_matching_complete":
                     raise runs.Conflict("T2 분석까지 끝난 실행입니다. 새 검토 실행을 만들어 주세요.", status)
-                company_file = PROJECT_ROOT / "data/company/company"
                 snapshot = hitl_runtime.start_review(
-                    pdf_path, company_path=company_file if company_file.is_file() else None,
+                    pdf_path, company_path=None,  # 기본 회사 자료(settings.default_company_path)
                     notice_pdf_path=runs.notice_file(path.parent),  # notice.pdf 또는 HWP·HWPX
                     retrieval_limit=1, thread_id=f"web-{uuid4().hex}", grow_indexes=True,
                     **langgraph_job.notice_key(path.parent, prior))

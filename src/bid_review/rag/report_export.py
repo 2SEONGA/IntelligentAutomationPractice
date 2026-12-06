@@ -70,7 +70,7 @@ def _report_markdown(state: dict[str, Any]) -> str:
     validation = state["report_validation"]
     lines = [f"# {_text(summary.get('project_name') or basic['project_name']['value'])}", "",
              f"> **{LABELS[validation['status']]}**", "",
-             f"- AI 사전 권고: {_text(report['decision_status'])}",
+             f"- AI 사전 권고: {_text(report.get('decision_label') or report['decision_status'])}",
              f"- 최종 결정: {_text(report['final_decision'])}",
              "- 본 문서는 사전 검토 결과이며 입찰 참여 확정 또는 자격 인증이 아닙니다.",
              "", "## 1. 사업 개요", "", "| 항목 | 내용 |", "|---|---|"]
