@@ -2,3 +2,4 @@
 import os
 
 os.environ.setdefault("BID_REVIEW_COMPANY_REFRESH", "0")
+os.environ.setdefault("BID_REVIEW_WEB_SEARCH", "0")  # 테스트에서 유료 웹 검색을 하지 않는다

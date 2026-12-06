@@ -12,6 +12,7 @@ import re
 from typing import Any
 
 from .models import BidReviewReport, CapabilityMatchingResult, DecisionStatus, ExecutiveDecisionSummary, MarketResearchResult, MatchStatus, ReportFinding, RFPAnalysisResult
+from .evidence_search import EvidenceResolver
 from .money import format_krw
 from .policy import SOURCE_ARTIFACTS, VISIBLE_COMPANY_NAME
 from .participation import evaluate as evaluate_participation, load_profile
@@ -332,6 +333,7 @@ class ReportWriter:
         *,
         company_path: str | Path | None = None,
         t15_conditions: list[str] | None = None,
+        allow_web: bool = True,
     ) -> BidReviewReport:
         """company_path: 회사 정보 파일(생략하면 기본·자동 갱신 회사 정보). t15_conditions: T1.5가 넘긴 조건부 Go 조건."""
         preliminary_only = not rfp.market_research_allowed
@@ -347,8 +349,11 @@ class ReportWriter:
         t15_conditions = list(t15_conditions or [])
         # 공고별 참가 조건(법적 필수 / 기간 안에 확보 가능 / 참고)을 회사 정보와 대조한다.
         budget = rfp.basic_info.budget_krw.value if isinstance(rfp.basic_info.budget_krw.value, int) else rfp.project_summary.budget_krw
+        profile_path = company_path or default_company_path()
+        resolver = EvidenceResolver(profile_path, allow_web=allow_web) \
+            if (self.settings.get("evidence_search") or {}).get("enabled", True) else None
         participation = evaluate_participation(
-            rfp, load_profile(company_path or default_company_path()), budget=budget,
+            rfp, load_profile(profile_path), budget=budget, resolver=resolver,
             large_firm_min=int(self.settings.get("large_firm_min_amount_krw", 4_000_000_000)))
         # 판정 4가지: 법적 필수 미충족 → No-Go / 법적 필수 정보 없음 → 보류 / 확보할 조건 남음 → 조건부 Go / 그 외 Go
         hold_reason = ""
@@ -360,7 +365,7 @@ class ReportWriter:
             status = DecisionStatus.NO_GO
         elif participation.decision == "보류":
             status = DecisionStatus.HOLD
-            hold_reason = f"법적 참가자격({', '.join(participation.missing)}) 확인 필요"
+            hold_reason = f"법적 참가자격({', '.join(participation.missing)}) 담당자 확인 필요"
         else:
             pending = list(participation.pending)
             if staff_short:

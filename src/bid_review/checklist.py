@@ -42,6 +42,8 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
               (_competition_points(previous.get("prtcptCnum")), f"직전 차수 참여 {previous.get('prtcptCnum')}개사", None) if previous else
               (None, "직전 차수 없음", None),
     }
+    if report.get("participation"):  # 참가 조건 판정이 있으면 K1~K4는 그 결과를 그대로 쓴다(보고서와 같은 근거)
+        judged.update(_knockouts_from_participation(report["participation"], scale.get("amount_krw"), k2_rule))
     items = []
     for kind, entries in (("knockout", checklist["knockout"]), ("scoring", checklist["scoring"])):
         for entry in entries:
@@ -49,6 +51,39 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
             items.append({"id": entry["id"], "title": entry["title"], "kind": kind, "ai": ai, "value": ai,
                           "overridden": False, "evidence": evidence, "source_page": page})
     return items
+
+
+# 참가 조건(participation.py) → 체크리스트 K 항목. 확보 필요(공동수급 구성·인력 충원 등)는 참가 자격이 있다는 뜻이라 '충족'으로
+# 두고 근거에 조건을 적는다(보고서의 조건부 Go). 정보 없음은 '확인 필요'(보고서의 보류), 미충족은 '미충족'(No-Go).
+K_CONDITIONS = {"K1": ("industry_registration", "disqualification", "past_performance"), "K2": ("firm_size",),
+                "K3": ("region", "joint_venture"), "K4": ("certification", "staffing")}
+K_ABSENT = {"K1": "공고 참가자격에 해당 조건 없음", "K3": "공고에 지역 제한·공동수급 의무 없음",
+            "K4": "공고 참가자격에 필수 인증·인력 조건 없음(인력 요구사항은 보고서의 조건부 항목)"}
+_P_TO_K = {"충족": "충족", "제출 준비": "충족", "확보 필요": "충족", "미충족": "미충족", "정보 없음": UNKNOWN}
+_K_ORDER = {"미충족": 2, UNKNOWN: 1, "충족": 0}
+
+
+def _knockouts_from_participation(participation: dict, amount: int | None, k2_rule: dict) -> dict[str, tuple]:
+    conditions = {c["id"]: c for c in participation.get("conditions", []) if c.get("category") != "참고"}
+    no_clause = "입찰공고문 참가자격 조항" in (participation.get("missing") or [])
+    judged = {}
+    for key, ids in K_CONDITIONS.items():
+        found = [conditions[i] for i in ids if i in conditions]
+        if not found:
+            if key == "K2":  # 공고에 기업 규모 조건이 없으면 사업금액과 대기업 참여 하한으로 본다
+                minimum = int(k2_rule.get("min_amount_krw") or 4_000_000_000)
+                judged[key] = ((UNKNOWN, "사업금액 미확인", None) if amount is None else
+                               ("충족" if amount >= minimum else "미충족",
+                                f"사업금액 {amount / EOK:,.1f}억 원 / 대기업 참여 하한 {minimum // EOK}억 원", None))
+            else:
+                judged[key] = (UNKNOWN, "입찰공고문 참가자격 조항을 찾지 못함", None) if no_clause else ("충족", K_ABSENT[key], None)
+            continue
+        value = max((_P_TO_K[c["status"]] for c in found), key=_K_ORDER.get)
+        evidence = " / ".join(f"{c['label']}: {c['status']} — {c.get('basis', '')}" + (f" ({c['source']})" if c.get("source") else "")
+                              for c in found)
+        pages = [p for c in found for p in c.get("pages", [])]
+        judged[key] = (value, evidence, pages[0] if pages else None)
+    return judged
 
 
 def apply_overrides(items: list[dict], overrides: dict[str, Any]) -> list[dict]:

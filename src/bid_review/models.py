@@ -438,6 +438,7 @@ class ParticipationResult(BaseModel):
     missing: list[str] = Field(default_factory=list)
     pending: list[str] = Field(default_factory=list)
     dropped_sentences: int = 0  # 참가자격 절 밖이라 조건으로 보지 않은 문장 수
+    search_log: list[dict[str, Any]] = Field(default_factory=list)  # RAG·웹 검색으로 확인한 기록
 
 
 class BidReviewReport(BaseModel):

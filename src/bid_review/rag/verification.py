@@ -151,14 +151,16 @@ def api_eligibility_claims(notice_record: dict[str, Any] | None, rfp_claims: lis
         rfp_allows = [field for field, found in labels.items() if "joint_allowed" in found and "joint_forbidden" not in found]
         api_forbids = "불허" in method
         if not joint:
-            status, detail = VerificationStatus.HUMAN_REVIEW, f"API 공동수급 방식은 '{method}'이나 RFP 참가자격·공고문에서 공동수급 조항을 찾지 못했습니다."
+            # 문서에 공동수급 조항이 없으면 나라장터 값을 기준으로 진행한다(멈추지 않음).
+            status, detail = VerificationStatus.CONFIRMED, f"문서에 공동수급 조항이 없어 나라장터 기준('{method}')으로 진행합니다."
         elif api_forbids and rfp_forbids and not rfp_allows:
             status, detail = VerificationStatus.CONFIRMED, f"API '{method}'와 {', '.join(rfp_forbids)}의 공동수급 불허가 일치합니다."
         elif api_forbids != bool(rfp_forbids) or (rfp_forbids and rfp_allows):
             status, detail = VerificationStatus.CONFLICT, (f"API 공동수급 방식 '{method}'와 RFP 조항"
                                                            f"({', '.join(sorted(joint))})의 허용 여부가 다릅니다.")
         else:
-            status, detail = VerificationStatus.HUMAN_REVIEW, f"API '{method}'와 RFP 모두 공동수급을 허용합니다. 이행방식·구성원 조건을 확인해 주세요."
+            # 둘 다 허용이면 일치하므로 진행한다. 의무 공동수급·구성 조건은 참가 조건 판정(조건부 Go)이 다룬다.
+            status, detail = VerificationStatus.CONFIRMED, f"나라장터 '{method}'와 문서 모두 공동수급을 허용합니다. 나라장터 기준으로 진행합니다."
         claims.append(VerifiedClaim(
             category="eligibility", field="g2b_joint_contract", claim=method, status=status,
             checks=[VerificationCheck(check_id="joint_contract_crosscheck", label="공동수급 허용 여부 교차 확인",

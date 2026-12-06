@@ -173,3 +173,20 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
     print("checklist OK")
+
+
+def test_knockouts_follow_participation() -> None:
+    """참가 조건 판정이 있으면 K1~K4는 그 결과를 쓴다: 정보 없음→확인 필요, 확보 필요→충족(조건부), 미충족→미충족."""
+    participation = {"conditions": [
+        {"id": "industry_registration", "label": "업종·면허 등록", "category": "법적 필수", "status": "충족", "basis": "1468", "pages": [3]},
+        {"id": "disqualification", "label": "결격 사유", "category": "법적 필수", "status": "정보 없음", "basis": "-", "pages": []},
+        {"id": "joint_venture", "label": "공동수급(공동이행) 구성", "category": "기간 안에 확보 가능", "status": "확보 필요", "basis": "구성", "pages": [3]},
+    ], "missing": ["결격 사유"]}
+    items = items_by_id(evaluate({"project_scale": {"amount_krw": 8_156_000_000}, "participation": participation},
+                                 None, None, CHECKLIST, []))
+    assert items["K1"]["ai"] == "확인 필요" and "결격 사유" in items["K1"]["evidence"]
+    assert items["K2"]["ai"] == "충족", "공고에 기업 규모 조건이 없으면 사업금액 81.6억 ≥ 40억"
+    assert items["K3"]["ai"] == "충족" and "확보 필요" in items["K3"]["evidence"]
+    assert items["K4"]["ai"] == "충족" and "조건 없음" in items["K4"]["evidence"]
+    small = items_by_id(evaluate({"project_scale": {"amount_krw": 700_000_000}, "participation": participation}, None, None, CHECKLIST, []))
+    assert small["K2"]["ai"] == "미충족"

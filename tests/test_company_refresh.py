@@ -28,16 +28,20 @@ class FakeSession:
 
     def get(self, url, params=None, timeout=None):
         self.calls.append((url, dict(params or {})))
+        expected = {"getPrcrmntCorpBasicInfo02": "3", "getPrcrmntCorpIndstrytyInfo02": "1", "getUnptRsttCorpInfo02": "1"}
+        op = url.rsplit("/", 1)[-1]
+        if op in expected and params.get("inqryDiv") != expected[op]:  # 명세상 사업자번호 조회 구분이 아니면 오류
+            return FakeResponse(payload([], code="10"))
         if url.endswith("getPrcrmntCorpBasicInfo02"):
             return FakeResponse(payload([{"bizno": BIZNO, "corpNm": "주식회사 아이티센엔텍", "rgstDt": "2001-03-02"}]))
         if url.endswith("getPrcrmntCorpIndstrytyInfo02"):
             return FakeResponse(payload([
-                {"bizno": BIZNO, "indstrytyNm": "소프트웨어사업자(컴퓨터관련서비스사업)", "indstrytyStts": "정상"},
-                {"bizno": BIZNO, "indstrytyNm": "정보통신공사업", "indstrytyStts": "말소"},
+                {"bizno": BIZNO, "indstrytyNm": "소프트웨어사업자(컴퓨터관련서비스사업)", "indstrytyCd": "1468", "indstrytyStatsNm": "정상"},
+                {"bizno": BIZNO, "indstrytyNm": "정보통신공사업", "indstrytyCd": "0036", "indstrytyStatsNm": "말소"},
             ]))
         if url.endswith("getUnptRsttCorpInfo02"):
             if self.ignore_filter:
-                return FakeResponse(payload([{"bizno": "9999999999", "rsttEndDt": "2099-01-01"}]))
+                return FakeResponse(payload([{"bizno": "9999999999", "rsttEndDate": "2099-01-01"}]))
             return FakeResponse(payload(self.sanctions))
         return FakeResponse(payload([{"bidwinnrBizno": BIZNO, "bidNtceNo": "R26NEW", "bidNtceOrd": "000",
                                       "bidNtceNm": "신규 정보시스템 구축", "sucsfbidAmt": "5000000000", "fnlSucsfDate": "2026-12-01"}]))
@@ -74,6 +78,7 @@ def test_refresh_merges_g2b_and_award_inference(paths) -> None:
     assert {"AUTO-G2B-001", "AUTO-G2B-900", "AUTO-AWD-002", "AUTO-AWD-003"} <= ids
     industries = {i["name"]: i["valid"] for i in data["qualifications"]["industries"]}
     assert industries == {"소프트웨어사업자(컴퓨터관련서비스사업)": True, "정보통신공사업": False}
+    assert data["qualifications"]["industries"][0]["code"] == "1468" and data["auto_update"]["errors"] == []
     assert data["qualifications"]["sanction"]["status"] == "없음"
     assert data["qualifications"]["g2b_registration"]["source"] == "g2b_api"
     assert data["qualifications"]["recent_awards"]["count"] == 2, "저장된 낙찰 + 이번 달 새 낙찰, 타사 제외"
@@ -81,7 +86,7 @@ def test_refresh_merges_g2b_and_award_inference(paths) -> None:
 
 
 def test_active_sanction_and_ignored_filter(paths) -> None:
-    company_refresh.refresh_company_profile(session=FakeSession(sanctions=[{"bizno": BIZNO, "rsttBgnDt": "2026-11-01", "rsttEndDt": "2027-05-01"}]),
+    company_refresh.refresh_company_profile(session=FakeSession(sanctions=[{"bizno": BIZNO, "rsttBgnDate": "2026-11-01", "rsttEndDate": "2027-05-01", "rsttProgrsNm": "제재중"}]),
                                             today=date(2026, 12, 6))
     sanction = next(r for r in load(paths)["records"] if r["id"] == "AUTO-G2B-900")
     assert sanction["explicitly_not_supported"] is True and load(paths)["qualifications"]["sanction"]["status"] == "제한 중"

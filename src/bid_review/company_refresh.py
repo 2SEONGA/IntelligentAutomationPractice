@@ -77,21 +77,28 @@ def _first(item: dict, *needles: str) -> str:
 def fetch_g2b_company(session, key: str, bizno: str) -> dict[str, Any]:
     """조달업체 기본정보·업종·부정당제재를 사업자등록번호로 조회한다. inqryDiv=3(사업자번호), 안 되면 2."""
     result: dict[str, Any] = {"basic": None, "industries": [], "sanctions": [], "sanction_checked": False, "errors": []}
-    for operation, slot in (("getPrcrmntCorpBasicInfo02", "basic"), ("getPrcrmntCorpIndstrytyInfo02", "industries"),
-                            ("getUnptRsttCorpInfo02", "sanctions")):
-        for inqry_div in ("3", "2"):
+    # 조회구분(inqryDiv)은 오퍼레이션마다 다르다(조달청 사용자정보서비스 명세):
+    #   기본정보 3 = 사업자등록번호 / 업종정보 1 = 사업자등록번호 / 부정당제재 1 = 사업자등록번호 (2·3은 날짜 기준 조회)
+    for operation, slot, inqry_div in (("getPrcrmntCorpBasicInfo02", "basic", "3"),
+                                       ("getPrcrmntCorpIndstrytyInfo02", "industries", "1"),
+                                       ("getUnptRsttCorpInfo02", "sanctions", "1")):
+        for _ in (1,):
             params = {"serviceKey": key, "type": "json", "numOfRows": 100, "pageNo": 1, "inqryDiv": inqry_div, "bizno": bizno}
             try:
-                ok, items = _call(session, f"{USR_INFO}/{operation}", params)
+                payload = session.get(f"{USR_INFO}/{operation}", params=params, timeout=60).json()
             except (requests.RequestException, ValueError) as exc:
                 result["errors"].append(f"{operation}: {type(exc).__name__}")
                 break
+            ok, items = _ok(payload), _items(payload)
             if not ok:
-                continue
+                header = (payload.get("response") or {}).get("header") or {}
+                result["errors"].append(f"{operation}: 오류 {header.get('resultCode')} {header.get('resultMsg') or ''}".strip())
+                break
             # 사업자번호 필터가 무시된 응답(다른 업체 목록)은 쓰지 않는다.
             mine = [item for item in items if not _first(item, "bizno") or _first(item, "bizno").replace("-", "") == bizno]
-            if items and not mine:
-                continue  # 사업자번호 필터가 무시됨 — 다른 조회 구분으로 다시 시도. "제재 없음"으로 읽지 않는다.
+            if items and not mine:  # 사업자번호 필터가 무시됨 → "제재 없음"으로 읽지 않는다
+                result["errors"].append(f"{operation}: 사업자번호 필터가 적용되지 않은 응답")
+                break
             if slot == "basic":
                 result["basic"] = mine[0] if mine else None
             elif slot == "industries":
@@ -99,10 +106,7 @@ def fetch_g2b_company(session, key: str, bizno: str) -> dict[str, Any]:
             else:
                 result["sanctions"] = mine
                 result["sanction_checked"] = True
-            if mine or slot == "sanctions":
-                break
-        else:
-            result["errors"].append(f"{operation}: 조회 실패")
+            break
     return result
 
 
@@ -170,7 +174,33 @@ QUALIFICATION_KEYWORDS = ["나라장터", "경쟁입찰참가자격", "입찰참
 SW_KEYWORDS = ["소프트웨어사업자", "소프트웨어 사업자", "SW사업자", "소프트웨어산업", "소프트웨어 진흥법", "신고"]
 
 
-def build_auto_records(g2b: dict | None, awards: list[dict], today: date) -> tuple[list[dict], dict]:
+SW_NAMES = ("아이티센엔텍", "쌍용정보통신")
+
+
+def load_sw_registry(path: Path) -> dict | None:
+    """정보통신산업진흥원 SW산업정보종합시스템 사업자정보DB(CSV, 연 1회 갱신)에서 회사를 찾는다.
+
+    공공데이터포털 파일데이터 15052274를 내려받아 company_sw_registry_file 위치에 두면 쓴다(API는 없다).
+    """
+    if not path.is_file():
+        return None
+    import csv  # noqa: PLC0415
+    for encoding in ("utf-8-sig", "cp949"):
+        try:
+            rows = list(csv.DictReader(path.read_text(encoding=encoding).splitlines()))
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        return None
+    for row in rows:
+        name = row.get("회사명") or row.get("COMP_NM") or ""
+        if any(n in name for n in SW_NAMES):
+            return {"name": name, "year": row.get("재무현황연도") or row.get("JAEMU_YY") or "", "file": path.name}
+    return {"name": None, "year": None, "file": path.name}
+
+
+def build_auto_records(g2b: dict | None, awards: list[dict], today: date, sw_registry: dict | None = None) -> tuple[list[dict], dict]:
     """자동 기록과 판정용 자격 요약(qualifications)을 만든다."""
     records: list[dict] = []
     qualifications: dict[str, Any] = {}
@@ -187,7 +217,7 @@ def build_auto_records(g2b: dict | None, awards: list[dict], today: date) -> tup
         name = _first(item, "indstryty", "nm") or _first(item, "nm")
         if not name:
             continue
-        state = _first(item, "stts") or _first(item, "state")
+        state = _first(item, "stats") or _first(item, "stts")
         expires = _first(item, "exprt") or _first(item, "vld")
         valid = not any(word in state for word in ("말소", "취소", "정지", "만료"))
         words = [name, *[part for part in name.replace("(", " ").replace(")", " ").split() if len(part) >= 2], "업종", "등록"]
@@ -200,7 +230,9 @@ def build_auto_records(g2b: dict | None, awards: list[dict], today: date) -> tup
         code = _first(item, "indstryty", "cd") or _first(item, "cd")
         qualifications.setdefault("industries", []).append({"name": name, "code": code, "valid": valid, "state": state, "expires": expires})
     if g2b and g2b.get("sanction_checked"):
-        active = [s for s in g2b.get("sanctions", []) if not _first(s, "end") or _first(s, "end")[:10] >= today.isoformat()]
+        active = [s for s in g2b.get("sanctions", [])
+                  if (not _first(s, "end") or _first(s, "end")[:10] >= today.isoformat())
+                  and not any(w in _first(s, "progrs") for w in ("해제", "취소", "종료", "효력정지"))]
         if active:
             period = f"{_first(active[0], 'bgn')} ~ {_first(active[0], 'end')}".strip(" ~")
             records.append(_record("AUTO-G2B-900", "부정당업자 입찰참가자격 제한 중", ["부정당", "제재", "입찰참가자격 제한", "참가제한"],
@@ -213,6 +245,14 @@ def build_auto_records(g2b: dict | None, awards: list[dict], today: date) -> tup
                                    "조달청 나라장터 사용자정보서비스 부정당제재업체정보"))
             qualifications["sanction"] = {"status": "없음", "source": "g2b_api", "detail": today.isoformat()}
 
+    if sw_registry and sw_registry.get("name"):
+        year_note = f" (재무현황연도 {sw_registry['year']})" if sw_registry.get("year") else ""
+        records.append(_record("AUTO-SWR-001", "소프트웨어사업자 신고(SW산업정보종합시스템 사업자 목록)", SW_KEYWORDS,
+                               f"SW산업정보종합시스템 사업자 목록({sw_registry['file']})에 '{sw_registry['name']}'이 있음"
+                               f"{year_note}.",
+                               "swit_registry", "정보통신산업진흥원 SW산업정보종합시스템 사업자정보DB"))
+        qualifications["sw_business"] = {"status": "확인", "source": "swit_registry",
+                                         "detail": f"SW사업자 목록 등재({sw_registry['file']})"}
     cutoff = today - timedelta(days=RECENT_MONTHS * 31)
     recent = sorted((a for a in awards if (_award_date(a) or date.min) >= cutoff), key=lambda a: _award_date(a) or date.min, reverse=True)
     unique = {f"{a.get('bidNtceNo')}-{a.get('bidNtceOrd')}": a for a in recent}
@@ -230,7 +270,7 @@ def build_auto_records(g2b: dict | None, awards: list[dict], today: date) -> tup
         records.append(_record("AUTO-AWD-002", "소프트웨어사업자 신고(낙찰 실적 기반 추정)", SW_KEYWORDS,
                                f"{summary}. 공공 SW 용역을 낙찰받았으므로 소프트웨어사업자 신고가 유지된 것으로 추정.",
                                "inferred_from_awards", "회사 과거 실적(나라장터 낙찰정보)"))
-        qualifications["sw_business"] = {"status": "추정", "source": "inferred_from_awards", "detail": summary}
+        qualifications.setdefault("sw_business", {"status": "추정", "source": "inferred_from_awards", "detail": summary})
         records.append(_record("AUTO-AWD-003", f"공공 SW 사업 낙찰 실적 {len(recent)}건", ["실적", "수행실적", "유사실적", "공공", "낙찰"],
                                f"{summary}. 최대 낙찰금액 {max(amounts) // 100_000_000:,}억 원.",
                                "inferred_from_awards", "회사 과거 실적(나라장터 낙찰정보)", type="수행실적"))
@@ -272,7 +312,9 @@ def refresh_company_profile(session=None, today: date | None = None, *, use_netw
         status["errors"] += errors
     status["awards"] = len(awards)
 
-    records, qualifications = build_auto_records(g2b, awards, today)
+    sw_registry = load_sw_registry(_path("company_sw_registry_file", "data/company/sw_business_registry.csv"))
+    status["sw_registry"] = "없음(파일 미배치)" if sw_registry is None else ("등재 확인" if sw_registry.get("name") else "목록에 없음")
+    records, qualifications = build_auto_records(g2b, awards, today, sw_registry)
     profile = dict(base)
     profile["records"] = [r for r in base.get("records", []) if not str(r.get("id", "")).startswith(AUTO_PREFIXES)] + records
     profile["qualifications"] = qualifications

@@ -53,7 +53,7 @@ def test_all_legal_met_is_go(tmp_path) -> None:
 def test_legal_unknown_is_hold_naming_the_condition(tmp_path) -> None:
     report = write(tmp_path, profile={"qualifications": {"industries": QUALIFIED["qualifications"]["industries"]}})
     assert report.decision_status.value == "보류"
-    assert report.decision_label == "보류-법적 참가자격(결격 사유(부정당제재 등), 기업 규모 제한) 확인 필요"
+    assert report.decision_label == "보류-법적 참가자격(결격 사유(부정당제재 등), 기업 규모 제한) 담당자 확인 필요"
 
 
 def test_legal_unmet_is_no_go(tmp_path) -> None:
@@ -111,3 +111,25 @@ def test_company_path_env_and_explicit(tmp_path, monkeypatch) -> None:
     assert default_company_path() == custom.resolve()
     with pytest.raises(FileNotFoundError):
         resolve_company_path(tmp_path / "missing.json")
+
+
+def test_search_resolves_missing_condition_before_hold(tmp_path, monkeypatch) -> None:
+    """정보 없음 조건을 검색으로 확인하면 보류 대신 그 결과로 판정한다."""
+    from bid_review import evidence_search
+    monkeypatch.setattr(evidence_search, "cache_path", lambda: tmp_path / "verified.json")
+
+    class Judge:
+        def __call__(self, prompt, domains):
+            ok = "결격 사유" in prompt
+            return ('{"status": "met", "evidence": "제재 기록 없음", "sources": []}' if ok else '{"status": "unclear"}',
+                    ["https://www.g2b.go.kr/x"])
+    original = evidence_search.EvidenceResolver.__init__
+
+    def init(self, profile_path, **kwargs):
+        original(self, profile_path, web_judge=Judge(), rag_search=lambda q: [])
+    monkeypatch.setattr(evidence_search.EvidenceResolver, "__init__", init)
+    profile = {"qualifications": {"industries": QUALIFIED["qualifications"]["industries"]}, "records": QUALIFIED["records"]}
+    report = write(tmp_path, profile=profile)
+    assert report.decision_status.value == "Go", report.executive_summary
+    resolved = next(c for c in report.participation.conditions if c.id == "disqualification")
+    assert resolved.status == "충족" and resolved.source.startswith("웹 검색")

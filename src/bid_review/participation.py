@@ -22,6 +22,7 @@ from .settings import load_config
 CATEGORY_LABELS = {"legal": "법적 필수", "securable": "기간 안에 확보 가능", "reference": "참고"}
 MET, UNMET, MISSING, PENDING, PREPARE, REFERENCE = "충족", "미충족", "정보 없음", "확보 필요", "제출 준비", "참고"
 SOURCE_LABELS = {"g2b_api": "나라장터 조회", "inferred_from_awards": "과거 낙찰 실적 추정", "company": "회사 자료",
+                 "swit_registry": "SW산업정보종합시스템 사업자 목록",
                  "facts": "회사 규모 설정(config/participation.yaml)", "notice": "공고 금액"}
 REGIONS = ("서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충청북", "충남", "충청남",
            "전북", "전라북", "전남", "전라남", "경북", "경상북", "경남", "경상남", "제주")
@@ -229,11 +230,18 @@ def judge(group: dict, facts: dict, budget: int | None, large_firm_min: int) -> 
 # --- 3) 판정 ---------------------------------------------------------------------------------------
 
 def evaluate(rfp: RFPAnalysisResult, profile: dict[str, Any], *, budget: int | None, large_firm_min: int = 4_000_000_000,
-             config: dict[str, Any] | None = None) -> ParticipationResult:
+             config: dict[str, Any] | None = None, resolver=None) -> ParticipationResult:
+    """resolver: evidence_search.EvidenceResolver. 정보 없음인 법적 필수 조건을 RAG·웹 검색으로 확인한다."""
     config = config or load_config("participation")
     groups, dropped = extract_conditions(rfp, config)
     facts = company_facts(profile, config)
     conditions = [judge(group, facts, budget, large_firm_min) for group in groups]
+    if resolver is not None:
+        unresolved = [i for i, c in enumerate(conditions) if c.category == "법적 필수" and c.status == MISSING]
+        for index in unresolved[:resolver.max_conditions]:
+            updated = resolver.resolve(conditions[index])
+            if updated is not None:
+                conditions[index] = updated
     order = {"법적 필수": 0, "기간 안에 확보 가능": 1, "참고": 2}
     conditions.sort(key=lambda c: (order[c.category], -WORST[c.status]))
     legal = [c for c in conditions if c.category == "법적 필수"]
@@ -246,10 +254,11 @@ def evaluate(rfp: RFPAnalysisResult, profile: dict[str, Any], *, budget: int | N
     elif unmet:
         decision, summary = "No-Go", f"법적 필수 조건 미충족: {', '.join(unmet)}"
     elif missing:
-        decision, summary = "보류", f"법적 필수 조건을 회사 정보로 확인할 수 없음: {', '.join(missing)}"
+        decision, summary = "보류", f"법적 필수 조건을 회사 정보·검색으로 확인할 수 없음(담당자 확인 필요): {', '.join(missing)}"
     elif pending:
         decision, summary = "조건부 Go", f"법적 필수 조건 충족. 마감 전까지 확보할 조건: {', '.join(pending)}"
     else:
         decision, summary = "Go", "법적 필수 조건을 모두 충족했고 추가로 확보할 조건이 없습니다."
     return ParticipationResult(decision=decision, summary=summary, conditions=conditions, unmet=unmet,
-                               missing=missing, pending=pending, dropped_sentences=dropped)
+                               missing=missing, pending=pending, dropped_sentences=dropped,
+                               search_log=list(getattr(resolver, "log", []) or []))
