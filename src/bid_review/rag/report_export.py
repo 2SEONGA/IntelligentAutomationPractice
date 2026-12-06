@@ -128,6 +128,8 @@ def _report_markdown(state: dict[str, Any]) -> str:
         lines += ["", "### T2·T3 근거 평가", "", f"- 상태: {_text(evaluation.get('status'))}"]
         lines.extend(f"- {_text(check.get('check_id'))} / {_text(check.get('status'))}: {_text(check.get('detail'))}"
                      for check in evaluation.get("checks", []) if check.get("status") != "passed")
+    from .rag_usage import rag_usage_markdown  # noqa: PLC0415
+    lines += ["", *rag_usage_markdown(details.get("rag_usage") or [])]
     lines += ["", "## 4. 유사사업 검색 후보", "",
               "- 검색 후보이며, 이번 입찰 경쟁사·회사 수행실적·자격 충족으로 확정하지 않습니다.", ""]
     if not state["rfp"].get("market_research_allowed", True):

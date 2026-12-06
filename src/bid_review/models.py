@@ -251,7 +251,8 @@ class RetrievedCompanyEvidenceCandidate(BaseModel):
     data_freshness: str | None = None
     retrieval_method: Literal["SQLite FTS5 키워드 검색", "키워드+의미 검색", "의미 검색"] = "SQLite FTS5 키워드 검색"
     semantic_score: float | None = None
-    interpretation_notice: str = "검색 후보입니다. 적합도 점수나 자격 충족 판정에 자동 반영하지 않으며 원문과 증빙을 확인해야 합니다."
+    interpretation_notice: str = ("검색 후보입니다. 기술·역량 요구사항에서 직접 근거가 없을 때 기준을 넘는 후보는 '부분 충족'까지만 "
+                                  "반영하고(충족 확정 아님), 참가자격·인력 판정에는 반영하지 않습니다. 원문과 증빙을 확인해야 합니다.")
 
 
 class RequirementMatch(BaseModel):
@@ -264,6 +265,8 @@ class RequirementMatch(BaseModel):
     score_rationale: str
     required_headcount: int | None = Field(default=None, ge=0)
     available_headcount: int | None = Field(default=None, ge=0)
+    # RAG 검색 후보가 이 항목의 판단에 준 영향(예: "확인 필요 → 부분 충족(CAP-TECH-002 0.52)"). 없으면 None
+    rag_effect: str | None = None
 
 
 class ScoreWeight(BaseModel):

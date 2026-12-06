@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from ..agent04_report import ReportWriter
 from ..models import CapabilityMatchingResult, ReportFinding, RFPAnalysisResult
 from ..settings import load_settings
+from .rag_usage import build_rag_usage
 from .report_adapter import build_market_result
 
 
@@ -104,5 +105,6 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
                 "market_analysis": market.model_dump(mode="json"),
                 **({"agent23_evaluation": deepcopy(agent23)} if agent23 is not None else {}),
                 **({"g2b_overview": g2b_overview(state)} if g2b_overview(state) else {}),
+                "rag_usage": build_rag_usage(state),  # RAG 검색 근거 → 판단 반영
             },
             "t4_status": "generated_pending_validation"}

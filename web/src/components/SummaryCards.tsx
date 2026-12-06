@@ -61,6 +61,7 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
         </Card>
       </div>
       <FinalReviewNote review={run.core_review as Record<string, any> | null} />
+      <RagUsagePanel rows={((run.core_review as Record<string, any> | null)?.report_details?.rag_usage ?? []) as RagRow[]} />
       {report.participation && <ParticipationPanel participation={report.participation} />}
       {recommendationsDiffer(report.decision_status, summary.recommendation) && (
         <SectionMessage variant="cautionary" description={`보고서는 '${report.decision_status}', 체크리스트는 '${summary.recommendation}'입니다.`}>
@@ -68,6 +69,36 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
         </SectionMessage>
       )}
     </>
+  );
+}
+
+type RagRow = { stage: string; query: string; found: string; used_for: string; effect: string };
+
+/** RAG 검색 근거 → 판단 반영: 어떤 질의로 무엇을 찾았고 어느 항목의 판단에 어떻게 쓰였는지(T1.5·T2·T3). */
+function RagUsagePanel({ rows }: { rows: RagRow[] }) {
+  if (!rows.length) return null;
+  const changed = rows.filter((r) => r.effect.includes("→")).length;
+  return (
+    <div className="panel stack" style={{ gap: 8 }}>
+      <Typography display="block" variant="headline2" weight="bold">RAG 검색 근거 → 판단 반영</Typography>
+      <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">
+        검색 {rows.length}건 중 {changed}건이 항목의 상태를 바꿨어요. 기술·역량은 '부분 충족'까지만 올리고, 참가자격·인력 판정은 검색으로 바꾸지 않아요.
+      </Typography>
+      <div className="table-scroll"><table className="data-table">
+        <thead><tr><th style={{ width: 130 }}>단계</th><th>검색 질의</th><th>찾은 문서·청크</th><th style={{ width: 150 }}>쓰인 항목</th><th>판단에 준 영향</th></tr></thead>
+        <tbody>
+          {rows.slice(0, 60).map((r, i) => (
+            <tr key={i}>
+              <td><Typography variant="label2" weight="bold">{r.stage}</Typography></td>
+              <td><Typography variant="caption1">{r.query}</Typography></td>
+              <td><Typography variant="caption1">{r.found}</Typography></td>
+              <td><Typography variant="caption1">{r.used_for}</Typography></td>
+              <td><Typography variant="caption1" color={r.effect.includes("→") ? "semantic.foreground.positive.primary" : undefined}>{r.effect}</Typography></td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+    </div>
   );
 }
 

@@ -36,7 +36,7 @@ from .t3_rerank import rerank_projects
 from .semantic import MIN_SCORE, SemanticUnavailable, search_semantic
 
 # M25 담당자 평가(36건)로 조정: 0.35 → 0.36 (정밀도 0.36 → 0.50, 재현율 0.56 → 0.44). 점수 구분력이 약해 표본을 늘려 재평가할 것.
-COMPANY_MIN_SCORE = 0.36
+from ..agent02_match import COMPANY_MIN_SCORE  # noqa: E402  T2 회사 RAG 유사도 하한(판단 반영 기준과 같음)
 from .retriever import RetrievedEvidence, search_keyword
 from ..models import RFPAnalysisResult, RetrievedCompanyEvidenceCandidate
 from ..money import parse_krw
@@ -62,6 +62,7 @@ class BidReviewState(TypedDict, total=False):
     g2b_notice_lookup: dict[str, Any]
     verification: dict[str, Any]
     supplemental_evidence: list[dict[str, Any]]
+    t15_retrieval_log: list[dict[str, Any]]  # T1.5 추가 검색 회차별 기록(질의·찾은 청크·대상 항목) — 보고서 'RAG 근거 → 판단 반영' 표
     company_evidence_candidates: dict[str, list[dict[str, Any]]]
     company_retrieval_note: str
     company_retrieval_skipped: dict[str, str]  # requirement id → 행정 조항 사유 (M22)
@@ -77,6 +78,7 @@ class BidReviewState(TypedDict, total=False):
     semantic_retrieval_status: str
     similar_projects: list[dict[str, Any]]  # Agent 3 과거 유사 사업 후보 (M23)
     similar_projects_status: str
+    t3_query: str  # T3 유사 사업 검색에 쓴 사업 프로필(개요·목적·범위) 질의
     t3_rerank_status: str  # M48 LLM 재정렬 상태 (done / partial / unavailable / disabled / not_needed)
     grow_indexes: bool  # 웹 실행: 새 문서를 T1.5 색인에 넣고, T3 과거 사업이 부족하면 나라장터에서 더 찾는다
     rag_index_status: dict[str, str]  # T1.5 검색 색인 자동 추가 결과 (rfp / notice_pdf)
@@ -295,7 +297,16 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
                       "metadata": item.metadata, "rank": item.rank,
                       "retrieval_queries": query_by_chunk[item.chunk_id]}
                      for item in unique.values()]
-        return {"supplemental_evidence": additions,
+        log = list(state.get("t15_retrieval_log") or [])
+        log.append({"round": state.get("retrieval_round", 0) + 1,
+                    "targets": [{"category": c, "field": f, "before": next(
+                        (cl.status.value for n, cat in verification.categories.items() if n == c
+                         for cl in cat.claims if cl.field == f), None)} for c, f in sorted(targets)],
+                    "queries": list(dict.fromkeys(q for q in queries if q.strip()))[:20],
+                    "chunks": [{"chunk_id": item["chunk_id"], "document_type": item["metadata"].get("document_type"),
+                                "page": item["metadata"].get("page") or item["metadata"].get("pdf_page"),
+                                "queries": item["retrieval_queries"][:2]} for item in additions][:20]})
+        return {"supplemental_evidence": additions, "t15_retrieval_log": log,
                 "semantic_retrieval_status": f"{semantic_status}: {semantic_note}" if semantic_note else semantic_status,
                 "retrieval_round": state.get("retrieval_round", 0) + 1}
 
@@ -528,7 +539,8 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
             note += f" 행정 조항 {len(skipped)}건(보안서약·지식재산권·실적 인정 규칙 등)은 회사 자료 검색에서 제외했습니다."
         return {"company_evidence_candidates": evidence_by_requirement,
                 "company_retrieval_skipped": skipped,
-                "company_retrieval_note": note + " 검색 후보는 규칙 기반 적합도·자격 판정에 자동 합산되지 않습니다."}
+                "company_retrieval_note": note + (" 기술·역량 요구사항에서 직접 근거가 없을 때 기준을 넘는 후보는 '부분 충족'으로 반영하고"
+                                                  "(충족 확정 아님), 참가자격·인력 판정에는 반영하지 않습니다.")}
 
     def company_match(state: BidReviewState) -> dict[str, Any]:
         # Guard duplicated here so direct graph resumes cannot bypass T1.5.
@@ -588,7 +600,7 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
                     results, rerank_status = rerank_projects(query, results)
                 except (SemanticUnavailable, OSError, ValueError) as exc:
                     update["t3_expansion"] = {**expansion, "status": f"research_failed: {exc}"}
-        return {**update, "similar_projects": results, "t3_rerank_status": rerank_status,
+        return {**update, "similar_projects": results, "t3_rerank_status": rerank_status, "t3_query": query[:300],
                 "similar_projects_status": f"found {len(results)}" if results else "none_above_threshold"}
 
     def live_awards(state: BidReviewState) -> dict[str, Any]:

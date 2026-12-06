@@ -20,6 +20,17 @@ from .models import (
 )
 from .policy import SAMPLE_EVIDENCE_NOTICE, TARGET_LEGAL_ENTITY
 
+# RAG 후보를 기술·역량 판단에 반영하는 기준(T2 회사 RAG의 의미 검색 유사도 하한과 같다)
+COMPANY_MIN_SCORE = 0.36
+OFFICIAL_EVIDENCE = {"official_disclosure", "official_website", "official_press_release", "g2b_api"}
+
+
+def rag_support(candidates) -> list:
+    """판단에 반영할 RAG 후보: 의미 유사도 ≥ COMPANY_MIN_SCORE, 또는 키워드+의미 검색에 함께 잡힌 공식 출처."""
+    return [c for c in candidates or []
+            if (c.semantic_score is not None and c.semantic_score >= COMPANY_MIN_SCORE)
+            or (c.retrieval_method == "키워드+의미 검색" and c.evidence_level in OFFICIAL_EVIDENCE)]
+
 
 def _tokens(value: str) -> set[str]:
     ignored = {
@@ -256,6 +267,22 @@ class CapabilityMatcher:
         if requirement.review_status.value != "확인 완료":
             status = MatchStatus.NEEDS_REVIEW
             gap = "RFP 근거 위치 또는 추출 상태가 확정되지 않아 자사 적합도도 확정할 수 없습니다."
+        # RAG 반영: 기술·역량 요구사항(참가자격 ELIG·인력 STAFF 제외)에서 직접 근거를 못 찾았어도 기준을 넘는
+        # 검색 후보가 있으면 '부분 충족'까지 올린다(충족으로 확정하지 않음). 사용한 record_id와 점수를 남긴다.
+        rag_effect = None
+        is_capability = not requirement.id.startswith(("ELIG-", "STAFF-"))
+        supporting = rag_support(retrieved_candidates) if is_capability else []
+        if supporting and status == MatchStatus.NEEDS_REVIEW and not found and not denials \
+                and requirement.review_status.value == "확인 완료":
+            used = ", ".join(f"{c.record_id}({c.semantic_score:.2f})" if c.semantic_score is not None
+                             else f"{c.record_id}({c.evidence_level})" for c in supporting[:3])
+            status = MatchStatus.PARTIAL
+            rag_effect = f"확인 필요 → 부분 충족 (RAG 근거 {used})"
+            gap = (f"규칙 기반 직접 증빙은 없지만 회사 자료 RAG 검색 근거({used})가 요구사항과 관련 있어 부분 충족으로 반영했습니다. "
+                   "입찰 제출용 원본 증빙(실적증명서·인증서 등)으로 확인하세요.")
+        elif retrieved_candidates:
+            rag_effect = ("담당자 확인 후보(상태 변경 없음)" if not supporting or not is_capability
+                          else "직접 근거와 함께 표시(상태 변경 없음)")
         required, available = self._personnel_counts(requirement, found)
         if required is not None and requirement.review_status == ReviewStatus.COMPLETE:
             if available is None:
@@ -269,6 +296,7 @@ class CapabilityMatcher:
         return RequirementMatch(
             requirement_id=requirement.id, status=status, company_evidence=company_evidence,
             retrieved_candidates=retrieved_candidates or [],
-            gap_or_check_item=gap, score=ratio, score_rationale=f"상태 {status.value}",
-            required_headcount=required, available_headcount=available,
+            gap_or_check_item=gap, score=ratio,
+            score_rationale=f"상태 {status.value}" + (f" — {rag_effect}" if rag_effect and rag_effect.startswith("확인 필요 →") else ""),
+            required_headcount=required, available_headcount=available, rag_effect=rag_effect,
         )

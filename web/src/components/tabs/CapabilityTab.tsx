@@ -48,6 +48,9 @@ function MatchRow({ match, rfp }: { match: any; rfp?: Record<string, any> | null
       </td>
       <td style={{ verticalAlign: "top" }}><StatusBadge label={match.status} tone={TONE[match.status] ?? "none"} /></td>
       <td style={{ verticalAlign: "top" }}>
+        {match.rag_effect?.startsWith("확인 필요 →") && (
+          <Typography display="block" variant="caption1" color="semantic.foreground.positive.primary">RAG 반영: {match.rag_effect}</Typography>
+        )}
         {evidence.length > 0 && (
           <Typography display="block" variant="body2">
             회사 근거: {evidence.map((e) => e.title || e.section || e.document).filter(Boolean).slice(0, 3).join(", ")}
