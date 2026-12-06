@@ -8,7 +8,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..agent04_report import ReportWriter
-from ..models import CapabilityMatchingResult, DecisionStatus, ReportFinding, RFPAnalysisResult
+from ..models import CapabilityMatchingResult, ReportFinding, RFPAnalysisResult
 from ..settings import load_settings
 from .report_adapter import build_market_result
 
@@ -51,7 +51,8 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
             state.get("similar_projects_status", "not_run"),
             checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
-        report = ReportWriter(load_settings()).write(rfp, capability, market)
+        # T1.5 State(verification·g2b_notice_lookup)를 넘겨 체크리스트 K2·K3를 나라장터 확인값으로 판정한다.
+        report = ReportWriter(load_settings()).write(rfp, capability, market, core_review=state)
     except (ValidationError, ValueError) as exc:
         return {"report": None, "report_details": None, "market": None, "t4_status": "failed",
                 "errors": [*state.get("errors", []), f"T4 입력·생성 오류: {exc}"]}
@@ -90,8 +91,6 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
             judgment = report.condition_groups.setdefault("판단 조건", [])
             judgment += [f"T2·T3 확인 필요: {item.get('check_id', '항목')} — {item.get('detail', '')}"
                          for item in pending]
-            if report.decision_status == DecisionStatus.GO:
-                report.decision_status = DecisionStatus.CONDITIONAL
             report.bid_conditions.append("T2·T3 결과에 확인 필요 항목이 남아 있습니다. 판단 조건으로 고려하고 확정 근거로 쓰지 마세요.")
     return {"market": market.model_dump(mode="json"),
             "report": report.model_dump(mode="json"),

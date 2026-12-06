@@ -10,12 +10,13 @@ Missing evidence stays undecided: knockout items fall back to `확인 필요`, s
 from __future__ import annotations
 
 from difflib import SequenceMatcher
+import json
 from functools import lru_cache
 import re
 from typing import Any
 
 from .notice_filter import normalized_amount
-from .settings import load_config
+from .settings import PROJECT_ROOT, load_config
 
 UNKNOWN = "확인 필요"
 REQUIRED, JUDGMENT, OTHER = "required", "judgment", "other"
@@ -37,7 +38,9 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
 
     k2_rule = next(item for item in checklist["knockout"] if item["id"] == "K2")
     judged: dict[str, tuple[Any, str, int | None]] = {
-        "K1": (*_aggregate(capability.get("eligibility_matches")), None),
+        # 공고문 원본(기본정보·통합 품질 게이트)이 확인되지 않으면 법적 자격을 확정하지 않는다.
+        "K1": (UNKNOWN, "공고문 원본 미확인 — 법적 참가자격 확정 불가", None) if rfp.get("market_research_allowed") is False
+              else (*_aggregate(capability.get("eligibility_matches")), None),
         "K2": _large_firm_limit(core_review, k2_rule) or (UNKNOWN, _scale_note(scale.get("amount_krw")), scale.get("source_page")),
         "K3": _joint_and_region(core_review) or (UNKNOWN, "공동수급·지역 조건은 공고문 원문으로 확인", None),
         "K4": (*_aggregate(capability.get("staffing_matches")), None),
@@ -91,7 +94,7 @@ def considerations(items: list[dict], checklist: dict) -> dict[str, list[str]]:
         if group == REQUIRED:
             continue
         value = item.get("value")
-        shown = "미정" if value is None else f"{value}점" if item.get("kind") == "scoring" else str(value)
+        shown = "확인 필요(점수 산정 제외)" if value is None else f"{value}점" if item.get("kind") == "scoring" else str(value)
         grouped[labels[group]].append(f"{item['id']} {item.get('title', '')}: {shown} — {item.get('evidence') or '근거 없음'}")
     grouped[labels[OTHER]] += [*checklist.get("other_conditions", []), *checklist.get("review_notes", [])]
     return grouped
@@ -103,30 +106,63 @@ def apply_overrides(items: list[dict], overrides: dict[str, Any]) -> list[dict]:
 
 
 def summarize(items: list[dict], checklist: dict) -> dict:
-    """필수 참가 조건만 판정을 막는다: 미충족이면 No-Go, 확인 필요면 보류. 판단·기타 조건은 considerations로 넘긴다."""
-    required = [item["value"] for item in items if (item.get("group") or item_group(item)) == REQUIRED]
+    """필수 참가 조건만 판정을 막는다: 미충족이면 No-Go, 확인 필요면 보류.
+
+    판단 조건(점수) 중 미정인 항목은 '확인 필요'로 적고 점수 산정에서 뺀다. 남은 항목 점수를 10점 만점으로
+    환산해 권고 구간을 정한다. 필수 참가 조건이 확인 필요면 보류하되, 항목별 확인 방법과 확인 후 예상 권고를 함께 낸다.
+    """
+    required_items = [item for item in items if (item.get("group") or item_group(item)) == REQUIRED]
+    required = [item["value"] for item in required_items]
     points = [item["value"] for item in items if item["kind"] == "scoring"]
     score = sum(p for p in points if p is not None)
     undetermined = sum(p is None for p in points)
-    score_max = score + 2 * undetermined  # every undecided item could still score 2
+    score_base = 2 * (len(points) - undetermined)  # 확인 필요 항목을 뺀 만점
+    full = 2 * len(points) or 10
+    score_scaled = round(score * full / score_base, 1) if score_base else None
     decision = checklist["decision"]
 
-    def band(total: int) -> str:
+    def band(total: float | None) -> str:
+        if total is None:
+            return "사업본부장 검토"
         return "Go 권고" if total >= decision["go"] else "사업본부장 검토" if total >= decision["review"] else "No-Go 권고"
 
     passed = all(value == "충족" for value in required)
-    # 필수 참가 조건: 명확한 미충족 → No-Go, 확인 필요(미확인) → 보류
     result = "통과" if passed else "No-Go" if "미충족" in required else "보류"
-    recommendation = band(score) if passed else "No-Go 권고" if result == "No-Go" else "보류"
+    expected = band(score_scaled)
+    recommendation = expected if passed else "No-Go 권고" if result == "No-Go" else "보류"
+
     notes = considerations(items, checklist)
-    if passed and band(score) != band(score_max):  # 미정 항목은 보류 사유가 아니라 보고서 고려 사항
-        notes[group_labels(checklist)[JUDGMENT]].insert(
-            0, f"미정 {undetermined}개 항목에 따라 권고 구간이 '{band(score)}'에서 '{band(score_max)}'까지 바뀔 수 있음")
+    judgment = group_labels(checklist)[JUDGMENT]
+    if undetermined:
+        notes[judgment].insert(0, (f"확인 필요 {undetermined}개 항목은 점수에서 빼고 나머지 {score_base}점 만점 기준 {score}점"
+                                   f"(10점 환산 {score_scaled}점)으로 산정" if score_base else
+                                   "점수 항목이 모두 확인 필요라 점수로 권고할 수 없음 — 사업본부장 검토"))
+    # 필수 참가 조건이 확인 필요(보류)일 때: 무엇을 어디서 확인하면 보류가 풀리는지 항목별로 남긴다.
+    sources = {entry["id"]: entry.get("source", "") for entry in checklist.get("knockout", [])}
+    hold_actions = [f"{item['id']} {item.get('title', '')}: 확인 필요 — 확인처: {sources.get(item['id']) or '공고문·RFP 원문'}"
+                    + (f" (현재 근거: {item['evidence']})" if item.get("evidence") else "")
+                    for item in required_items if item["value"] not in ("충족", "미충족")]
     return {"knockout_result": result, "knockout_passed": required.count("충족"), "required_total": len(required),
-            "required_unmet": [item["id"] for item in items
-                               if (item.get("group") or item_group(item)) == REQUIRED and item["value"] != "충족"],
-            "score": score, "score_max": score_max, "undetermined": undetermined,
-            "recommendation": recommendation, "considerations": notes}
+            "required_unmet": [item["id"] for item in required_items if item["value"] != "충족"],
+            "score": score, "score_max": score + 2 * undetermined, "score_base": score_base, "score_scaled": score_scaled,
+            "undetermined": undetermined, "recommendation": recommendation,
+            # 보류일 때 필수 참가 조건이 모두 충족으로 확인되면 나올 권고
+            "expected_if_confirmed": expected if result == "보류" else None,
+            "hold_actions": hold_actions, "considerations": notes}
+
+
+# 체크리스트 권고 → 보고서 판정(DecisionStatus 값). 보고서·웹·대시보드가 모두 이 하나의 판정을 쓴다.
+VERDICT = {"Go 권고": "Go", "사업본부장 검토": "조건부 Go", "No-Go 권고": "No-Go", "보류": "보류"}
+
+
+def verdict(summary: dict) -> str:
+    return VERDICT.get(summary["recommendation"], "보류")
+
+
+@lru_cache(maxsize=1)
+def load_awards() -> list[dict]:
+    path = PROJECT_ROOT / "data/market/itcen_group_awards_3y.json"
+    return json.loads(path.read_text(encoding="utf-8")).get("awards", []) if path.is_file() else []
 
 
 def _claims(core_review: dict | None) -> dict[str, dict]:

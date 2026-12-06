@@ -11,9 +11,11 @@ import re
 from typing import Any
 
 from .models import BidReviewReport, CapabilityMatchingResult, DecisionStatus, ExecutiveDecisionSummary, MarketResearchResult, MatchStatus, ReportFinding, RFPAnalysisResult
+from .checklist import evaluate as evaluate_checklist, load_awards, summarize as summarize_checklist, verdict
 from .money import format_krw
 from .policy import SOURCE_ARTIFACTS, VISIBLE_COMPANY_NAME
 from .project_scale import review_project_scale
+from .settings import load_config
 
 
 UNCONFIRMED = "원문 확인 필요"
@@ -343,6 +345,15 @@ def build_condition_groups(rfp: RFPAnalysisResult, capability: CapabilityMatchin
     return {REQUIRED_LABEL: required, JUDGMENT_LABEL: list(dict.fromkeys(judgment)), OTHER_LABEL: other}
 
 
+def active_checklist() -> dict:
+    """웹에서 고른 활성 기준 세트(없으면 config/checklist.yaml). 웹 실행 snapshot과 같은 기준으로 판정한다."""
+    try:
+        from .web.criteria import resolve  # 지연 import: 웹 의존성 없이도 CLI가 돌아가게
+        return resolve()["checklist"]
+    except Exception:  # 기준 세트 저장소가 없거나 읽을 수 없으면 기본 기준
+        return load_config("checklist")
+
+
 class ReportWriter:
     """Creates a decision brief from validated, already-structured artifacts."""
 
@@ -355,7 +366,9 @@ class ReportWriter:
         capability: CapabilityMatchingResult,
         market: MarketResearchResult,
         executive_summary: ExecutiveDecisionSummary | None = None,
+        core_review: dict | None = None,
     ) -> BidReviewReport:
+        """core_review: LangGraph T1.5 결과(State). 있으면 체크리스트 K2·K3를 나라장터 확인값으로 판정한다."""
         preliminary_only = not rfp.market_research_allowed
         legal_status = _aggregate_status(capability.eligibility_matches)
         scale = review_project_scale(rfp, self.minimum_krw)
@@ -366,21 +379,18 @@ class ReportWriter:
         unresolved = [item.requirement_id for item in mandatory_matches
                       if item.status in {MatchStatus.NEEDS_REVIEW, MatchStatus.PARTIAL}]
         groups = build_condition_groups(rfp, capability, market, scale, blocked, unresolved)
-        # 필수 참가 조건(법적 자격·입찰 가능 여부)만 판정을 막는다.
-        # 공고문 미확인·확인 필요 → 보류, 회사 자료로 명확히 확인된 미충족 → No-Go.
-        # 판단 조건·기타 조건은 보류·No-Go로 바꾸지 않고 보고서 고려 사항으로 남겨 AI 권고에 맡긴다.
+        # 판정은 Go/No-Go 체크리스트 하나로 정한다(웹 체크리스트 탭·대시보드와 같은 값).
+        # 필수 참가 조건(K1~K4): 미충족 → No-Go, 확인 필요 → 보류. 통과하면 판단 조건 점수 구간으로 권고.
+        config = active_checklist()
+        items = evaluate_checklist({"project_scale": scale.model_dump(mode="json")}, rfp.model_dump(mode="json"),
+                                   capability.model_dump(mode="json"), config, load_awards(), core_review)
+        checklist = summarize_checklist(items, config)
+        status = DecisionStatus(verdict(checklist))
+        groups[REQUIRED_LABEL] = [f"{item['id']} {item['title']}: {item['value']} — {item['evidence']}"
+                                  for item in items if item["group"] == "required"] + groups[REQUIRED_LABEL]
+        for label in (JUDGMENT_LABEL, OTHER_LABEL):
+            groups[label] = list(dict.fromkeys(checklist["considerations"].get(label, []) + groups[label]))
         considerations = groups[JUDGMENT_LABEL] + groups[OTHER_LABEL]
-        if preliminary_only:
-            status = DecisionStatus.HOLD
-        elif legal_status == "미충족":
-            status = DecisionStatus.NO_GO
-        elif legal_status != "충족":
-            status = DecisionStatus.HOLD
-        elif blocked or unresolved or scale.status in {"기준 미달", "확인 필요"} \
-                or capability.human_review_items or market.unknown_items:
-            status = DecisionStatus.CONDITIONAL
-        else:
-            status = DecisionStatus.GO
 
         risks = _top_risks(rfp, capability)
         market_status, market_reason, market_action = _market_status(rfp, market)
@@ -396,14 +406,18 @@ class ReportWriter:
         actions = _checklist(rfp, capability, market)
         if scale.status == "기준 미달":
             actions.insert(0, "내부 최소 금액 미달 사업의 전략적 참여 예외를 사업본부장이 재검토")
-        if status == DecisionStatus.NO_GO:
-            one_line = "필수 참가 조건(법적 자격) 미충족이 회사 자료로 확인되어 No-Go 검토 대상입니다. 최신 사실 여부는 원본으로 확인하고, 최종 판단은 사업본부장이 수행합니다."
+        if status == DecisionStatus.NO_GO and checklist["knockout_result"] == "No-Go":
+            one_line = (f"필수 참가 조건 미충족({', '.join(i for i in checklist['required_unmet'])})으로 No-Go 검토 대상입니다. "
+                        "최신 사실 여부는 원본으로 확인하고, 최종 판단은 사업본부장이 수행합니다.")
         elif status == DecisionStatus.HOLD:
-            one_line = "필수 참가 조건(법적 자격·입찰 가능 여부)이 충족으로 확인되지 않아 보류합니다. 공고문 원본 기준으로 확인한 뒤 참여 여부를 결정해야 합니다."
-        elif status == DecisionStatus.CONDITIONAL:
-            one_line = f"필수 참가 조건은 충족했습니다. 판단·기타 조건 {len(considerations)}건을 고려해 참여 여부를 검토해야 합니다."
+            expected = checklist["expected_if_confirmed"]
+            one_line = (f"필수 참가 조건 확인 필요({', '.join(checklist['required_unmet'])})로 보류합니다. "
+                        f"확인되어 충족이면 예상 권고는 '{expected}'입니다.")
+            actions = list(dict.fromkeys(checklist["hold_actions"] + actions))[:7]
         else:
-            one_line = "필수 참가 조건을 충족했고 판단 조건에서 확인된 제약이 없습니다."
+            one_line = (f"필수 참가 조건을 충족했습니다. 판단 조건 점수 {checklist['score']}/{checklist['score_base']}점"
+                        f"(10점 환산 {checklist['score_scaled']})으로 '{checklist['recommendation']}'입니다. "
+                        f"판단·기타 조건 {len(considerations)}건을 보고서에서 함께 고려합니다.")
         findings = [
             ReportFinding(topic="분석 범위", assessment=_analysis_scope(rfp), evidence_references=["debug/01_rfp_analysis.json > quality_gate"]),
             ReportFinding(topic="문서 품질", assessment=_document_status(rfp), evidence_references=["debug/01_rfp_analysis.json > quality_gate"]),
@@ -464,7 +478,7 @@ def condition_group_lines(report: BidReviewReport) -> list[str]:
     """조건 분류 섹션. 필수 참가 조건만 보류 사유이고, 판단·기타 조건은 고려 사항이다."""
     if not report.condition_groups:
         return []
-    notes = {REQUIRED_LABEL: "미충족이면 No-Go, 확인 필요면 보류", JUDGMENT_LABEL: "보고서 고려 사항", OTHER_LABEL: "보고서 고려 사항"}
+    notes = {REQUIRED_LABEL: "K1~K4 · 미충족이면 No-Go, 확인 필요면 보류", JUDGMENT_LABEL: "보고서 고려 사항", OTHER_LABEL: "보고서 고려 사항"}
     lines = ["", "### 조건 분류"]
     for label, items in report.condition_groups.items():
         lines += ["", f"**{label}** ({notes.get(label, '보고서 고려 사항')})"]

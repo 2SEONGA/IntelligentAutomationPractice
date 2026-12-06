@@ -15,7 +15,7 @@ import threading
 import unicodedata
 from zoneinfo import ZoneInfo
 
-from ..checklist import apply_overrides, evaluate, summarize
+from ..checklist import apply_overrides, evaluate, summarize, verdict
 from ..settings import PROJECT_ROOT, load_config
 from . import criteria
 
@@ -248,7 +248,7 @@ def list_cases() -> list[dict]:
             "case_id": case.relative_to(OUTPUTS).as_posix(), "run_id": encode_run_id(path), "project_name": _project_name(path),
             "created_at": _created_at(path), "mode": _mode(path), "via_web": _via_web(path),
             "notice_id": _upload(case).get("notice_id"), "status": flow["status"],
-            "ai_recommendation": report.get("decision_status"), "checklist_recommendation": checklist["summary"]["recommendation"],
+            "ai_recommendation": verdict(checklist["summary"]), "checklist_recommendation": checklist["summary"]["recommendation"],
             "decision": decision["decision"] if decision else None, "decision_reason": decision["reason"] if decision else None,
             "decided_at": decision["decided_at"] if decision else None,
             "rejections": sum(h["action"] == "reject" for h in flow["history"]),
@@ -275,8 +275,12 @@ def list_runs() -> list[dict]:
     for path in _reports():
         report = _read_json(path) or {}
         decision = _decision(path)
+        debug = path.parent / "debug"
+        checklist = _checklist(path, report, *((_read_json(debug / "01_rfp_analysis.json"),
+                                                _read_json(debug / "02_capability_matching.json")) if _is_latest(path) else (None, None)),
+                               load_core_review(path.parent, path))
         runs.append({"id": encode_run_id(path), "project_name": _project_name(path), "created_at": _created_at(path),
-                     "mode": _mode(path), "via_web": _via_web(path), "ai_recommendation": report.get("decision_status"),
+                     "mode": _mode(path), "via_web": _via_web(path), "ai_recommendation": verdict(checklist["summary"]),
                      "decision": decision["decision"] if decision else None})
     return sorted(runs, key=lambda r: r["created_at"], reverse=True)
 
@@ -289,6 +293,19 @@ def _checklist(path: Path, report: dict, rfp: dict | None, capability: dict | No
     return {"version": config["version"], "criteria_set": name, "items": items, "summary": summarize(items, config)}
 
 
+def _with_verdict(report: dict | None, checklist: dict) -> dict | None:
+    """보고서 판정은 체크리스트 하나로 정한다. 담당자 수정·과거 실행도 화면에서는 현재 체크리스트 판정을 쓴다.
+
+    생성 시점 값이 다르면 generated_decision_status에 남긴다(보고서 파일 report.md/json은 생성 시점 그대로).
+    """
+    if not report:
+        return report
+    current = verdict(checklist["summary"])
+    generated = report.get("decision_status")
+    return {**report, "decision_status": current,
+            **({"generated_decision_status": generated} if generated and generated != current else {})}
+
+
 def load_run(run_id: str) -> dict:
     path = decode_run_id(run_id)
     report = _read_json(path)
@@ -297,10 +314,12 @@ def load_run(run_id: str) -> dict:
     rfp, capability, market = (
         (_read_json(debug / "01_rfp_analysis.json"), _read_json(debug / "02_capability_matching.json"),
          _read_json(debug / "03_market_research.json")) if details else (None, None, None))
+    checklist = _checklist(path, report, rfp, capability, load_core_review(path.parent, path))
+    report = _with_verdict(report, checklist)
     return {
         "id": run_id, "project_name": _project_name(path), "created_at": _created_at(path), "mode": _mode(path), "via_web": _via_web(path),
         "report": report, "rfp": rfp, "capability": capability, "market": market, "details_available": details,
-        "checklist": _checklist(path, report, rfp, capability, load_core_review(path.parent, path)), "decision": _decision(path),
+        "checklist": checklist, "decision": _decision(path),
         "core_review": load_core_review(path.parent, path),
         "core_review_audit": _read_json(path.parent / "core_review_audit.json"),
         "workflow": workflow(path.parent), "is_current": details, "rerun_available": _find_pdf(path) is not None,

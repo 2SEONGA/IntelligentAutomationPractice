@@ -40,6 +40,14 @@ export type ChecklistSummary = {
   score: number;
   score_max: number;
   undetermined: number;
+  /** 확인 필요(미정) 점수 항목을 뺀 만점과 10점 환산 점수. 모두 미정이면 score_scaled는 null */
+  score_base?: number;
+  score_scaled?: number | null;
+  required_total?: number;
+  required_unmet?: string[];
+  /** 보류일 때: 필수 참가 조건이 충족으로 확인되면 나올 권고, 항목별 확인 방법 */
+  expected_if_confirmed?: string | null;
+  hold_actions?: string[];
   recommendation: string;
   /** 보류 사유가 아닌 판단·기타 조건. 키는 그룹 표시 이름 */
   considerations?: Record<string, string[]>;
@@ -57,7 +65,10 @@ export type Decision = {
 export type Finding = { topic: string; assessment: string; action?: string | null };
 
 export type Report = {
+  /** 현재 체크리스트 판정(담당자 수정 반영). 보고서·체크리스트·대시보드가 같은 값을 쓴다 */
   decision_status: string;
+  /** 생성 당시 판정이 현재와 다를 때만 */
+  generated_decision_status?: string;
   executive_summary: string;
   key_findings: Finding[];
   bid_conditions: string[];

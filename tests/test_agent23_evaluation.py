@@ -155,8 +155,8 @@ class Agent23EvaluationTests(unittest.TestCase):
              patch("bid_review.rag.report_nodes.ReportWriter") as writer:
             writer.return_value.write.return_value = draft
             generated = generate_t4_report(self.state)
-        # T2·T3 확인 항목은 판단 조건이라 보류가 아니라 고려 사항으로 남는다.
-        self.assertEqual(generated["report"]["decision_status"], "조건부 Go")
+        # T2·T3 확인 항목은 판단 조건이라 판정(체크리스트)을 바꾸지 않고 고려 사항으로만 남는다.
+        self.assertEqual(generated["report"]["decision_status"], "Go")
         self.assertTrue(any(line.startswith("T2·T3 확인 필요")
                             for line in generated["report"]["condition_groups"]["판단 조건"]))
         self.assertEqual(generated["report_details"]["agent23_evaluation"], self.state["agent23_evaluation"])

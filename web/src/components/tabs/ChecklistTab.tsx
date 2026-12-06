@@ -4,7 +4,7 @@ import { saveChecklist } from "../../api";
 import type { Checklist, ChecklistItem, ChecklistValue, RunDetail } from "../../types";
 import PageLink from "../PageLink";
 import StatusBadge from "../StatusBadge";
-import { scoreLabel } from "../../summary";
+import { scoreText } from "../../summary";
 
 const KNOCKOUT = ["충족", "확인 필요", "미충족"];
 
@@ -84,9 +84,9 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
       </div>
       <div className="panel stack" style={{ gap: 12 }}>
         <div className="row">
-          <Typography className="grow" variant="headline2" weight="bold">2단계 · 매력도·수주 가능성 {scoreLabel(summary.score, summary.score_max)} / 10점</Typography>
+          <Typography className="grow" variant="headline2" weight="bold">2단계 · 매력도·수주 가능성 {scoreText(summary)}</Typography>
           <Typography variant="caption1" color="semantic.foreground.neutral.secondary">판단 기준: {run.checklist.criteria_set ?? "기본"}</Typography>
-          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">판단 조건 · 6점 이상 Go · 4~5점 검토 · 3점 이하 No-Go · 미정 항목은 보류 사유가 아니라 보고서 고려 사항</Typography>
+          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">판단 조건 · 6점 이상 Go · 4~5점 검토 · 3점 이하 No-Go · 확인 필요(미정) 항목은 점수에서 빼고 10점으로 환산</Typography>
         </div>
         <table className="data-table">
           <thead><tr><th style={{ width: 200 }}>항목</th><th>근거</th><th style={{ width: 300 }}>점수 (담당자 수정 가능)</th></tr></thead>
@@ -103,7 +103,7 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
                           disabled={saving || !editable} onClick={() => set(item, p)}>{p}</button>
                       ))}
                     </span>
-                    {item.value == null && <StatusBadge label="미정" tone="none" />}
+                    {item.value == null && <StatusBadge label="확인 필요 · 점수 제외" tone="보류" />}
                   </span>
                 </td>
               </tr>

@@ -261,7 +261,7 @@ export default function Criteria({ role }: { role: Role }) {
         <div className="row" style={{ gap: 8, marginTop: 6 }}>
           <span className="step-badge">2단계</span>
           <Typography variant="label1" weight="bold">매력도·수주 가능성 점수</Typography>
-          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">판단 조건 · 항목마다 0~2점, 합계 10점 · 미정 항목은 보류 사유가 아니라 보고서 고려 사항</Typography>
+          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">판단 조건 · 항목마다 0~2점, 합계 10점 · 확인 필요(미정) 항목은 점수에서 빼고 10점으로 환산</Typography>
         </div>
         <ScoreBand go={c.decision.go} review={c.decision.review} />
         <div className="sgrid">
