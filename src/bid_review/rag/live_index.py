@@ -24,8 +24,8 @@ from typing import Any
 import numpy as np
 
 from .corpus import index_pdf
-from .retriever import build_keyword_index, compact_text
-from .semantic import RAG_DIR, _embed_text, _load_chunks, _normalise, openai_embedder
+from .retriever import build_keyword_index, compact_text, document_index_dir
+from .semantic import _embed_text, _load_chunks, _normalise, openai_embedder
 
 
 def ensure_indexed(path: str | Path, *, document_type: str = "rfp_pdf", related: dict[str, Any] | None = None,
@@ -33,10 +33,18 @@ def ensure_indexed(path: str | Path, *, document_type: str = "rfp_pdf", related:
     """문서가 색인에 없으면 추가한다. 반환: 상태 문자열(already_indexed / indexed N (semantic: ...) / skipped: ...)."""
     from .hitl_runtime import _exclusive
 
-    path, rag_dir = Path(path), Path(rag_dir or RAG_DIR)
+    path, rag_dir = Path(path), Path(rag_dir or document_index_dir())
     chunks_path, database = rag_dir / "chunks.jsonl", rag_dir / "retrieval.sqlite3"
+    created = ""
     if not chunks_path.is_file() or not database.is_file():
-        return "skipped: 검색 색인이 없음(scripts/build_rag_corpus.py·build_rag_search_index.py 먼저 실행)"
+        # 새로 clone한 환경: 빈 색인을 만들고 이번 문서부터 넣는다(조용히 0건으로 끝내지 않는다)
+        try:
+            rag_dir.mkdir(parents=True, exist_ok=True)
+            chunks_path.touch()
+            build_keyword_index(chunks_path, database)
+            created = "새 색인 생성, "
+        except (OSError, sqlite3.Error) as exc:
+            return f"failed: 검색 색인을 만들지 못함({type(exc).__name__}: {exc})"
     document_id = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
     with (rag_dir / ".index.lock").open("a+") as lock_file, _exclusive(lock_file):  # 동시에 도는 웹 실행 대비
         if _has_document(database, document_id):
@@ -56,7 +64,7 @@ def ensure_indexed(path: str | Path, *, document_type: str = "rfp_pdf", related:
         except sqlite3.Error:
             build_keyword_index(chunks_path, database)  # 색인 구조가 예전 것이면 전체를 다시 만든다
         semantic = _append_semantic(rag_dir, previous, chunks, chunks_path, embed)
-    return f"indexed {len(chunks)} (semantic: {semantic})"
+    return f"{created}indexed {len(chunks)} (semantic: {semantic})"
 
 
 def _has_document(database: Path, document_id: str) -> bool:

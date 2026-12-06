@@ -246,19 +246,24 @@
    판단 항목은 `routing_plan.deferred_manual`에 남겼다가 담당자 검토로 넘길 때 함께 보낸다.
 2. T4 이후: `t4_validate → t4_route` 조건부 분기(재생성 / 최종 검토 / 종료)와 `final_review` 중단 지점을 추가했다.
 
-### 경로 1 — 키 없이 실행: 추가 검색이 실제로 실행됨
+### 경로 1 — 키 없이 실행: 이번 문서를 색인에 넣고 추가 검색이 근거를 찾음
 
 명령: `python scripts/run_langgraph_review.py --rfp data/test_cases/LT-01/rfp.pdf --notice-pdf data/test_cases/LT-01/notice.pdf`
+(빈 색인에서 시작: `BID_REVIEW_RAG_DIR`를 새 폴더로 지정, OpenAI·나라장터 키 없음)
 
 ```
-t1_extract → g2b_notice_lookup → t15_verify(human_review) → t15_route(retrieve_more)
-→ targeted_retrieval → t15_reverify(human_review) → t15_route(retrieve_more)
-→ targeted_retrieval → t15_reverify(human_review) → t15_route(human_review) → human_review
+t1_extract → g2b_notice_lookup → t15_verify(human_review) → t15_route(retrieve_more, 대상 6)
+→ targeted_retrieval → t15_reverify → t15_route(retrieve_more, 대상 5)
+→ targeted_retrieval → t15_reverify → t15_route(human_review) → human_review
 ```
 
-- 예전 경로는 `t15_verify → t15_route → human_review`였다(참가자격 claim이 거의 항상 `human_review`라 manual 우선 규칙 때문에 추가 검색이 실행되지 않음).
-- 추가 검색 2회(한도 `retrieval_limit=2`) 뒤에도 사업금액·일정 근거가 부족해 담당자 검토로 넘어갔다.
-  사유: `재검색 횟수 초과 또는 자동 확인 가능한 원문 근거 없음 · 담당자 판단 항목 11건 함께 확인`.
+- 이번 문서 색인: `rag_index_status` = RFP `새 색인 생성, indexed 84`, 공고문 `indexed 9`(의미 검색 색인 없음 → 키워드 검색만).
+  예전에는 웹 실행에서만 색인에 넣어 CLI에서는 추가 검색 결과가 0건이었다.
+- 공고번호가 없어도 공고문 PDF의 document_id로 검색해 공고문 청크가 잡힌다.
+- 1회차: 대상 6건 중 3건에서 청크를 찾음. `estimated_price_krw`는 RFP p.28·p.4, 공고문 p.1 근거로 `근거 부족 → 근거 찾음·담당자 확인`,
+  `budget_krw`(RFP p.4, 공고문 p.1), `bid_deadline`(공고문 p.3, RFP p.21·22)은 근거를 찾았지만 금액 범위·일정 해석이 남아 근거 부족 유지.
+- 2회차: 대상 5건(1건 감소). 한도 2회를 쓰고 담당자 검토로 넘김. 담당자 판단 항목(참가자격 11건)은 함께 넘김.
+- 테스트: `tests/test_t15_indexing.py`(빈 색인 → 색인 생성 → 청크 검색 → 대상 수 감소).
 
 ### 경로 2 — 담당자 승인 후 재개: `t4_route`를 거쳐 `final_review`
 

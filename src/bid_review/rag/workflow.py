@@ -6,6 +6,7 @@ unverified RFP silently flow into an automated fit conclusion.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict
 from uuid import uuid4
@@ -41,6 +42,7 @@ from .retriever import RetrievedEvidence, search_keyword
 from ..models import RFPAnalysisResult, RetrievedCompanyEvidenceCandidate
 from ..money import parse_krw
 from .final_review import make_final_review_node, plan_after_report, route_after_report
+from .verification import _document_id
 from .verification import (
     CoreInfoVerification, EvidenceCitation, T15Verifier, VerificationCheck,
     VerificationStatus, _category_state,
@@ -189,21 +191,28 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
                 "case_identity": validate_api_identity(identity_state, lookup)}
 
     def index_run_documents(state: BidReviewState) -> dict[str, str]:
-        """웹 실행(grow_indexes)이면 이번 RFP·공고문을 T1.5 검색 색인에 넣는다. 이미 있으면 바로 넘어간다."""
-        if not state.get("grow_indexes") or not GROWTH.get("index_new_documents", True):
-            return {}
+        """이번 RFP·공고문을 T1.5 검색 색인에 넣는다(CLI·웹·start_review 모두). 이미 있으면 바로 넘어간다.
+
+        외부 호출이 필요한 확장(과거 사업 확장·나라장터 추가 다운로드)만 grow_indexes로 제어한다.
+        색인이 없으면 ensure_indexed가 새로 만든다. 실패하면 사유를 rag_index_status에 남긴다.
+        """
+        if not GROWTH.get("index_new_documents", True) or os.environ.get("BID_REVIEW_INDEX_RUN_DOCS", "1") == "0":
+            return {"rfp": "skipped: 설정에서 끔(live_growth.index_new_documents 또는 BID_REVIEW_INDEX_RUN_DOCS=0)"}
         identity = state.get("case_identity") or {}
         related = ({"related_notice_no": identity["notice_no"], "related_notice_order": identity.get("notice_order") or "000"}
                    if identity.get("notice_no") else {})
         status = {"rfp": ensure_indexed(state["pdf_path"], document_type="rfp_pdf", related=related)}
         notice_pdf = state.get("notice_pdf_path")
-        if notice_pdf and Path(notice_pdf).is_file() and related:
-            status["notice_pdf"] = ensure_indexed(notice_pdf, document_type="notice_pdf", related=related,
-                                                  title=f"나라장터 공고문 — {identity['notice_no']}")
+        if notice_pdf and Path(notice_pdf).is_file():  # 공고번호가 없어도 넣는다(검색은 공고문 document_id로)
+            status["notice_pdf"] = ensure_indexed(
+                notice_pdf, document_type="notice_pdf", related=related,
+                title=f"나라장터 공고문 — {identity['notice_no']}" if identity.get("notice_no") else "입찰공고문")
         return status
 
     def verify_core_info(state: BidReviewState) -> dict[str, Any]:
         index_status = state.get("rag_index_status") or index_run_documents(state)
+        index_errors = [f"T1.5 검색 색인({key}): {value}" for key, value in index_status.items()
+                        if str(value).startswith(("failed", "skipped: 문서", "skipped: 글자"))]
         rfp = _model_from_state(state["rfp"], RFPAnalysisResult)
         lookup = state.get("g2b_notice_lookup", {})
         # 다른 공고로 조회된 API 값은 T1.5 검증 근거로 사용하지 않는다.
@@ -242,70 +251,82 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
                                   "status": "conflict" if identity_conflicts else "identified"},
                 "notice_no": result.notice_no,
                 "routing_reasons": result.routing_reasons,
+                **({"errors": [*state.get("errors", []), *index_errors]} if index_errors else {}),
                 **({"rag_index_status": index_status} if index_status else {})}
 
     def retrieve_targeted_evidence(state: BidReviewState) -> dict[str, Any]:
         verification = _model_from_state(state["verification"], CoreInfoVerification)
-        queries: list[str] = []
         # 라우터가 고른 재검색 대상(routing_plan)만, 일정 별칭을 포함한 질의(evidence_queries)로 찾는다.
         # 아래 후보 연결도 evidence_queries를 쓰므로 검색·연결 질의가 같아야 한다.
         targets = {(t.get("category"), t.get("field"))
                    for t in (state.get("routing_plan") or {}).get("targets", [])}
+        per_target: list[tuple[str, str, str, list[str]]] = []  # (category, field, 재검색 전 상태, 질의)
         for name, category in verification.categories.items():
             for claim in category.claims:
                 if claim.status == VerificationStatus.RETRIEVE_MORE and (name, claim.field) in targets:
-                    queries.extend(evidence_queries(claim))
-        seen: set[str] = set()
+                    per_target.append((name, claim.field, claim.status.value, evidence_queries(claim)))
+        # 공고문 PDF가 입력됐으면 공고번호가 없어도 그 문서(document_id)에서 찾는다.
+        notice_path = state.get("notice_pdf_path")
+        notice_doc = _document_id(Path(notice_path)) if notice_path and Path(notice_path).is_file() else None
+        identity = state.get("case_identity") or {}
         semantic_status, semantic_note = "not_needed", ""
         results: list[RetrievedEvidence] = []
         query_by_chunk: dict[str, list[str]] = {}
-        for query in queries:
-            key = query.strip().casefold()
-            if not key or key in seen:
-                continue
-            seen.add(key)
-            matches = search_keyword(query, limit=3, document_id=verification.document_id,
-                                     match_mode="all")
-            identity = state.get("case_identity") or {}
-            matches = [item for item in matches if source_matches(identity, item.metadata, document_type="rfp_pdf")]
-            if verification.notice_no:  # 같은 공고의 공고문 PDF (RFP가 "입찰공고문 참조"로 미루는 일정·금액)
-                matches += [item for item in search_keyword(query, limit=10, notice_no=verification.notice_no,
-                                                             match_mode="all")
-                            if item.metadata.get("document_type") == "notice_pdf" and
-                            source_matches(identity, item.metadata, document_type="notice_pdf")][:3]
-            if semantic_status != "unavailable":  # 키워드 검색과 함께 의미 검색(RAG)도 항상 한다
-                try:
-                    found = {item.chunk_id for item in matches}
-                    matches += [item for item in search_semantic(query, limit=2, document_id=verification.document_id)
-                                + (search_semantic(query, limit=2, notice_no=verification.notice_no, document_type="notice_pdf")
-                                   if verification.notice_no else [])
-                                if item.chunk_id not in found and item.metadata["semantic_score"] >= MIN_SCORE and
-                                source_matches(identity, item.metadata,
-                                               document_type=item.metadata.get("document_type", ""))]
-                    semantic_status = "used"
-                except SemanticUnavailable as exc:
-                    semantic_status, semantic_note = "unavailable", str(exc)
-            results.extend(matches)
-            for item in matches:
-                associated = query_by_chunk.setdefault(item.chunk_id, [])
-                if query not in associated:
-                    associated.append(query)
-            if len(results) >= 40:
+        found_by_query: dict[str, list[str]] = {}
+        for _, _, _, queries in per_target:
+            for query in queries:
+                key = query.strip().casefold()
+                if not key or key in found_by_query:
+                    continue
+                matches = search_keyword(query, limit=3, document_id=verification.document_id, match_mode="all")
+                matches = [item for item in matches if source_matches(identity, item.metadata, document_type="rfp_pdf")]
+                if notice_doc:
+                    matches += [item for item in search_keyword(query, limit=3, document_id=notice_doc, match_mode="all")
+                                if item.chunk_id not in {m.chunk_id for m in matches}]
+                if verification.notice_no:  # 같은 공고의 공고문 PDF (RFP가 "입찰공고문 참조"로 미루는 일정·금액)
+                    matches += [item for item in search_keyword(query, limit=10, notice_no=verification.notice_no,
+                                                                 match_mode="all")
+                                if item.metadata.get("document_type") == "notice_pdf" and item.chunk_id not in
+                                {m.chunk_id for m in matches} and
+                                source_matches(identity, item.metadata, document_type="notice_pdf")][:3]
+                if semantic_status != "unavailable":  # 키워드 검색과 함께 의미 검색(RAG)도 한다
+                    try:
+                        found = {item.chunk_id for item in matches}
+                        semantic = search_semantic(query, limit=2, document_id=verification.document_id)
+                        if notice_doc:
+                            semantic += search_semantic(query, limit=2, document_id=notice_doc)
+                        elif verification.notice_no:
+                            semantic += search_semantic(query, limit=2, notice_no=verification.notice_no, document_type="notice_pdf")
+                        matches += [item for item in semantic
+                                    if item.chunk_id not in found and item.metadata["semantic_score"] >= MIN_SCORE and
+                                    source_matches(identity, item.metadata, document_type=item.metadata.get("document_type", ""))]
+                        semantic_status = "used"
+                    except SemanticUnavailable as exc:
+                        semantic_status, semantic_note = "unavailable", str(exc)
+                found_by_query[key] = [item.chunk_id for item in matches]
+                results.extend(matches)
+                for item in matches:
+                    associated = query_by_chunk.setdefault(item.chunk_id, [])
+                    if query not in associated:
+                        associated.append(query)
+            if len(results) >= 60:
                 break
         unique: dict[str, RetrievedEvidence] = {item.chunk_id: item for item in results}
         additions = [{"chunk_id": item.chunk_id, "text": item.text,
                       "metadata": item.metadata, "rank": item.rank,
                       "retrieval_queries": query_by_chunk[item.chunk_id]}
                      for item in unique.values()]
+        # 대상(category, field)별로 쓴 질의와 찾은 청크를 남긴다 → 보고서 'RAG 근거 → 판단 반영' 표
+        def describe(chunk_id: str) -> dict[str, Any]:
+            meta = unique[chunk_id].metadata if chunk_id in unique else {}
+            return {"chunk_id": chunk_id, "document_type": meta.get("document_type"), "page": meta.get("page")}
         log = list(state.get("t15_retrieval_log") or [])
-        log.append({"round": state.get("retrieval_round", 0) + 1,
-                    "targets": [{"category": c, "field": f, "before": next(
-                        (cl.status.value for n, cat in verification.categories.items() if n == c
-                         for cl in cat.claims if cl.field == f), None)} for c, f in sorted(targets)],
-                    "queries": list(dict.fromkeys(q for q in queries if q.strip()))[:20],
-                    "chunks": [{"chunk_id": item["chunk_id"], "document_type": item["metadata"].get("document_type"),
-                                "page": item["metadata"].get("page") or item["metadata"].get("pdf_page"),
-                                "queries": item["retrieval_queries"][:2]} for item in additions][:20]})
+        log.append({"round": state.get("retrieval_round", 0) + 1, "semantic": semantic_status,
+                    "targets": [{"category": c, "field": f, "before": before,
+                                 "queries": queries[:4],
+                                 "chunks": [describe(cid) for cid in dict.fromkeys(
+                                     cid for q in queries for cid in found_by_query.get(q.strip().casefold(), []))][:6]}
+                                for c, f, before, queries in per_target]})
         return {"supplemental_evidence": additions, "t15_retrieval_log": log,
                 "semantic_retrieval_status": f"{semantic_status}: {semantic_note}" if semantic_note else semantic_status,
                 "retrieval_round": state.get("retrieval_round", 0) + 1}
@@ -376,8 +397,13 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
             for key, category in verification.categories.items()
             if category.status != VerificationStatus.CONFIRMED
         ]
+        log = [dict(entry) for entry in state.get("t15_retrieval_log") or []]
+        if log:  # 이번 회차 대상별 재검증 후 상태
+            after = {(name, claim.field): claim.status.value
+                     for name, category in verification.categories.items() for claim in category.claims}
+            log[-1]["targets"] = [{**t, "after": after.get((t["category"], t["field"]))} for t in log[-1].get("targets", [])]
         return {**update, "verification": verification.model_dump(mode="json"),
-                "routing_reasons": reasons}
+                "routing_reasons": reasons, **({"t15_retrieval_log": log} if log else {})}
 
     def decide_next_step(state: BidReviewState) -> dict[str, Any]:
         plan = plan_verification(state)

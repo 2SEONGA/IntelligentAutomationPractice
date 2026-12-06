@@ -24,6 +24,12 @@ from typing import Any
 from ..settings import PROJECT_ROOT
 
 
+def document_index_dir() -> Path:
+    """T1.5 문서 검색 색인 폴더. 기본 outputs/rag, 환경변수 BID_REVIEW_RAG_DIR로 바꿀 수 있다(테스트 격리용)."""
+    import os  # noqa: PLC0415
+    return Path(os.environ.get("BID_REVIEW_RAG_DIR") or PROJECT_ROOT / "outputs/rag")
+
+
 TOKEN_PATTERN = re.compile(r"[가-힣A-Za-z0-9]+")
 INDEX_SCHEMA_VERSION = 2
 # 같은 뜻으로 쓰이는 표기. 검색어 토큰이 왼쪽 값과 같으면 오른쪽 표기 중 하나만 있어도 일치로 본다.
@@ -84,8 +90,8 @@ def build_keyword_index(
     database_path: Path | None = None,
 ) -> int:
     """Rebuild the local FTS index from the privacy-filtered corpus JSONL."""
-    chunks_path = chunks_path or PROJECT_ROOT / "outputs/rag/chunks.jsonl"
-    database_path = database_path or PROJECT_ROOT / "outputs/rag/retrieval.sqlite3"
+    chunks_path = chunks_path or document_index_dir() / "chunks.jsonl"
+    database_path = database_path or document_index_dir() / "retrieval.sqlite3"
     chunks_path = Path(chunks_path)
     database_path = Path(database_path)
     database_path.parent.mkdir(parents=True, exist_ok=True)
@@ -217,7 +223,7 @@ def search_keyword(
     groups = _query_groups(query)
     if not groups:
         return []
-    database_path = database_path or PROJECT_ROOT / "outputs/rag/retrieval.sqlite3"
+    database_path = database_path or document_index_dir() / "retrieval.sqlite3"
     if not Path(database_path).is_file():  # 색인 없음: 검색 결과 없이 계속(T1.5는 담당자 확인으로 넘긴다)
         return []
     connection = sqlite3.connect(database_path)
@@ -264,7 +270,7 @@ def search_keyword(
 
 def related_notice_number(document_id: str, database_path: Path | None = None) -> str | None:
     """Return a unique notice number attached to indexed chunks of this PDF."""
-    database_path = database_path or PROJECT_ROOT / "outputs/rag/retrieval.sqlite3"
+    database_path = database_path or document_index_dir() / "retrieval.sqlite3"
     if not Path(database_path).is_file():  # 색인을 아직 안 만든 PC: 공고번호 없이 계속(실행을 멈추지 않음)
         return None
     connection = sqlite3.connect(database_path)
@@ -281,7 +287,7 @@ def related_notice_number(document_id: str, database_path: Path | None = None) -
 
 def notice_pdf_chunks(notice_no: str, database_path: Path | None = None) -> list[RetrievedEvidence]:
     """All indexed 공고문 PDF chunks for one notice (M18), in page order."""
-    database_path = database_path or PROJECT_ROOT / "outputs/rag/retrieval.sqlite3"
+    database_path = database_path or document_index_dir() / "retrieval.sqlite3"
     if not Path(database_path).is_file():
         return []
     connection = sqlite3.connect(database_path)

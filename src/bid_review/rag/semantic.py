@@ -163,7 +163,8 @@ def search_semantic(query: str, *, limit: int = 8, document_id: str | None = Non
     """Cosine-similarity search; rank = 1 - similarity (lower is better, like bm25)."""
     if not query.strip():
         return []
-    matrix, chunks, meta = _load_index(Path(rag_dir or RAG_DIR))
+    from .retriever import document_index_dir  # noqa: PLC0415
+    matrix, chunks, meta = _load_index(Path(rag_dir or document_index_dir()))
     try:
         vector = (embed or openai_embedder(meta["model"]))([query])[0]
     except Exception as exc:  # network / auth / quota — never leak the key, just the error type

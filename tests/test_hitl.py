@@ -381,6 +381,9 @@ class HITLTests(unittest.TestCase):
             self.assertEqual(matcher.return_value.analyze.call_count, 1)
 
     def test_web_run_grows_indexes(self):
+        import os
+        os.environ["BID_REVIEW_INDEX_RUN_DOCS"] = "1"  # conftest가 끈 이번 문서 색인을 이 테스트에서만 켠다(ensure_indexed는 대역)
+        self.addCleanup(os.environ.__setitem__, "BID_REVIEW_INDEX_RUN_DOCS", "0")
         # 웹 실행(grow_indexes=True): T1.5 전에 문서를 검색 색인에 넣고, T3 관련 후보가 부족하면 과거 사업을 확장해 다시 검색한다.
         import bid_review.rag.workflow as w
         verification = w.CoreInfoVerification(document_id="fixture", status=w.VerificationStatus.HUMAN_REVIEW,
