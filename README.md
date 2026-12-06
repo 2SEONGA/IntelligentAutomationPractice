@@ -105,8 +105,18 @@ graph TD;
 ```bash
 python3.12 -m venv .venv
 .venv/bin/pip install -e .
-cp .env.example .env          # 키를 넣는다(아래 표). 키는 Git·채팅·결과물에 저장하지 않는다
+cp .env.example .env              # 키를 넣는다(아래 표). 키는 Git·채팅·결과물에 저장하지 않는다
+.venv/bin/python scripts/setup_indexes.py   # 검색 색인 만들기(새로 clone하면 outputs/rag가 비어 있음)
 ```
+
+`setup_indexes.py`가 하는 일(따로 실행해도 된다):
+
+1. 문서 RAG 코퍼스 → 키워드(FTS5) 색인: `scripts/build_rag_corpus.py` → `scripts/build_rag_search_index.py`
+2. 회사 자료 키워드 색인: `scripts/build_company_rag_index.py`
+3. (OpenAI 키가 있으면) 문서 의미 검색 색인: `scripts/build_semantic_index.py`
+4. (OpenAI 키가 있으면) T3 과거 사업 색인: `scripts/build_past_projects.py --index-only`(저장소의 `data/past_rfps` 164건, 나라장터 호출 없음)
+
+검토할 RFP·공고문은 검토를 실행할 때 T1.5가 자동으로 색인에 넣는다(CLI·웹 모두). 색인이 없으면 새로 만들고, 실패하면 사유를 State(`rag_index_status`)에 남긴다.
 
 **LangGraph CLI (한 건 검토)**
 
@@ -128,12 +138,21 @@ checkpointer 없이 끝까지 실행한다(담당자 확인이 필요하면 `hum
 공고함(나라장터 수집·규칙 필터) → 검토(그래프 실행, 핵심정보 검증 승인 = human_review 재개) → 결재함(본부장 결정 = final_review 재개).
 예전 검토를 지금 규칙으로 다시 돌리기: `python scripts/rerun_reviews.py --run`.
 
-| 키(`.env`) | 쓰는 곳 | 없을 때 동작 |
-|---|---|---|
-| `G2B_BID_NOTICE_KEY` 또는 `G2B_SERVICE_KEY` | 나라장터 공고 조회·수집, 회사 업체정보·낙찰 자동 갱신 | 공고 조회를 건너뛰고(`not_requested`/`unavailable`) 문서만으로 검증 → 금액·일정 확인이 담당자에게 더 자주 넘어감. 회사 정보는 저장된 파일 사용 |
-| `OPENAI_API_KEY` | 임베딩 의미 검색(문서·회사·유사 사업), 확인 필요 조건 웹 검색, T3 재정렬, live 브리핑 | FTS5 키워드 검색만 사용. T3 유사 사업은 `unavailable`, 웹 검색·브리핑 생략. RAG '부분 충족' 반영은 의미 점수가 없어 일어나지 않음 |
+**키(`.env`)와 동작**: `G2B_BID_NOTICE_KEY`(또는 `G2B_SERVICE_KEY`) = 나라장터, `OPENAI_API_KEY` = OpenAI
 
-키 없이도 그래프는 끝까지 실행된다(예: LT-01은 `targeted_retrieval → t15_reverify` 2회 후 담당자 검토, `docs/final_project/local_test/03_test_results.md`).
+| 기능 | 키 없음 | 나라장터 키 | OpenAI 키 |
+|---|---|---|---|
+| 그래프 실행·Human Review·최종 검토(t4_route·final_review) | ○ | ○ | ○ |
+| 이번 RFP·공고문 자동 색인, T1.5 키워드 RAG 추가 검색 | ○ | ○ | ○ |
+| 참가 조건 판정(저장된 회사 정보 기준), 보고서·판정 근거 | ○ | ○ | ○ |
+| 나라장터 공고 조회·정정 이력·첨부 비교, 공고 수집 | × (문서만으로 검증 → 담당자 확인이 늘어남) | ○ | — |
+| 회사 정보 자동 갱신(업체·업종·부정당제재·낙찰 실적) | × (저장된 파일 사용) | ○ | — |
+| 의미 검색(문서·회사 RAG) | × (키워드 검색만) | — | ○ |
+| T2 회사 RAG의 '부분 충족' 반영 | × (의미 점수 없음) | — | ○ |
+| T3 유사 과거 사업 | × (`unavailable`) | — | ○ (과거 사업 색인 필요) |
+| 확인 필요 조건 웹 검색, live 브리핑 | × | — | ○ |
+
+키 없이 LT-01~08을 실행한 결과(추가 검색·t4_route 분기)는 `docs/final_project/local_test/03_test_results.md`에 있다.
 
 ## 5. State 주요 필드와 Conditional Routing
 
