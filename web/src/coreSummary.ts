@@ -45,7 +45,7 @@ export const isNoticeCitation = (citation: any): boolean =>
 
 const CATEGORY_TITLES: Record<string, string> = { amount: "금액", eligibility: "참가자격", schedule: "기간·일정" };
 
-function titleOf(category: string, field: string, claim: any): string {
+export function titleOf(category: string, field: string, claim: any): string {
   if (FIELD_TITLES[field]) return FIELD_TITLES[field];
   if (field.startsWith("condition_")) {
     const text = typeof claim.claim === "string" ? claim.claim : "";

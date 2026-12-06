@@ -194,7 +194,9 @@ def test_core_review_pauses_and_resumes_saved_run() -> None:
         assert start.call_args.kwargs["notice_no"] == "R26BK01762350" and start.call_args.kwargs["notice_order"] == "000"
         pending = c.get(f"/api/runs/{pending_id}").json()
         assert pending_id != run_id and pending["is_current"] and pending["report"]["decision_status"] == "보류"
-        assert "T1.5" in pending["report"]["executive_summary"] and pending["core_review"]["decision"] == "human_review_required"
+        # 멈춘 검토도 공고 문서·회사 정보로 사전 판정하고, 무엇 때문에 보류인지 적는다
+        assert pending["report"]["preliminary"] and pending["report"]["decision_rationale"]
+        assert pending["report"]["decision_label"].startswith("보류-") and pending["core_review"]["decision"] == "human_review_required"
         assert c.post(f"/api/runs/{run_id}/core-review", json={"action": "approve_and_run_t2", "reason": "금액 확인"},
                       headers=staff).status_code == 409, "옛 보고서에서는 진행 불가"
         assert c.post(f"/api/runs/{pending_id}/core-review", json={"action": "approve_and_run_t2", "reason": " "},

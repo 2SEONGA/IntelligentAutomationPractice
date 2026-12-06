@@ -551,7 +551,7 @@ class BidReviewCrew:
             executive_review, summaries, input_summaries, summary_files = self.brief(rfp, capability, market, output)
             # A live Agent recommendation is an attributed briefing.  Deterministic
             # legal/quality safeguards remain authoritative for the report status.
-            report = ReportWriter(self.settings).write(rfp, capability, market, executive_summary=executive_review, company_path=company_path, allow_web=mode == "live")
+            report = ReportWriter(self.settings).write(rfp, capability, market, executive_summary=executive_review, company_path=company_path)
             # LangGraph와 같은 나라장터 공고 조회·T3 유사 사업 결과를 남겨 체크리스트(K2·K3·S1~S5)가 쓰게 한다.
             write_g2b_context(output, pdf_path, rfp, notice)
             self._write(output / report_stem, report, report_markdown(report, rfp, capability, market))
@@ -593,7 +593,7 @@ class BidReviewCrew:
         _stage("agent4", "start")
         if self.verbose:
             print("[규칙 기반] 검증된 세 산출물 종합")
-        report = ReportWriter(self.settings).write(rfp, capability, market, company_path=company_path, allow_web=mode == "live")
+        report = ReportWriter(self.settings).write(rfp, capability, market, company_path=company_path)
         # LangGraph와 같은 나라장터 공고 조회·T3 유사 사업 결과를 남겨 체크리스트(K2·K3·S1~S5)가 쓰게 한다.
         write_g2b_context(output, pdf_path, rfp, notice)
         input_summaries = build_agent_input_summaries(rfp, capability, market, self.settings["minimum_project_amount_krw"])

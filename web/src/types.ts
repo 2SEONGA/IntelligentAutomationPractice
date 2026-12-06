@@ -8,7 +8,8 @@ export type Status = {
   checklist_version: string;
   running_job_id: string | null;
   /** 회사 정보 자동 갱신 결과와 웹 검색 사용 가능 여부 */
-  company_info?: { updated_at: string | null; g2b: string | null; errors: string[]; web_search: string };
+  company_info?: { updated_at: string | null; g2b: string | null; errors: string[]; web_search: string;
+    web_search_cost?: { requests: number; total_usd: number; this_month_usd: number } };
 };
 
 export type RunSummary = {
@@ -63,7 +64,8 @@ export type Participation = {
   decision: string; summary: string; conditions: ParticipationCondition[];
   unmet: string[]; missing: string[]; pending: string[]; dropped_sentences: number;
   /** RAG·웹 검색으로 확인한 기록 */
-  search_log?: { step: string; condition?: string; status?: string; answer?: string; urls?: string[]; rag?: string[]; hits?: string[] }[];
+  search_log?: { step: string; condition?: string; status?: string; answer?: string; urls?: string[]; rag?: string[]; hits?: string[]; cost_usd?: number; web_search_calls?: number }[];
+  search_cost_usd?: number;
 };
 
 export type Finding = { topic: string; assessment: string; action?: string | null };
@@ -76,6 +78,10 @@ export type Report = {
   /** 공고별 참가 조건 판정 (법적 필수 / 기간 안에 확보 가능 / 참고) */
   participation?: Participation | null;
   executive_summary: string;
+  /** 판정 근거 문장. "[태그] 내용" 형식 */
+  decision_rationale?: string[];
+  /** T1.5에서 멈춰 공고 문서·회사 정보만으로 낸 사전 판정 */
+  preliminary?: boolean;
   key_findings: Finding[];
   bid_conditions: string[];
   next_actions: string[];

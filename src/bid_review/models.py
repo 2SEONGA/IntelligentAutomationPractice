@@ -439,6 +439,7 @@ class ParticipationResult(BaseModel):
     pending: list[str] = Field(default_factory=list)
     dropped_sentences: int = 0  # 참가자격 절 밖이라 조건으로 보지 않은 문장 수
     search_log: list[dict[str, Any]] = Field(default_factory=list)  # RAG·웹 검색으로 확인한 기록
+    search_cost_usd: float = 0.0  # 이 검토에서 쓴 웹 검색 비용(USD)
 
 
 class BidReviewReport(BaseModel):
@@ -457,6 +458,10 @@ class BidReviewReport(BaseModel):
     participation: ParticipationResult | None = None
     # 화면·보고서 표시용 판정. 보류면 "보류-<hold_reason>", 아니면 decision_status 값과 같다.
     decision_label: str = ""
+    # 판정 근거: 처음 보는 사람도 읽을 수 있는 문장 목록(어떤 규칙으로, 어떤 조건·근거 때문에 이 판정인지, 무엇이 바뀌면 달라지는지)
+    decision_rationale: list[str] = Field(default_factory=list)
+    # T1.5에서 멈춰 T2·T3·T4 없이 공고 문서와 회사 정보만으로 낸 사전 판정이면 True
+    preliminary: bool = False
 
     @model_validator(mode="after")
     def fill_decision_label(self) -> "BidReviewReport":
@@ -470,7 +475,8 @@ class BidReviewReport(BaseModel):
     def report_must_only_use_validated_artifacts(self) -> "BidReviewReport":
         allowed_blocked_artifacts = {"debug/01_rfp_analysis.json"}
         if set(self.source_artifacts) != set(SOURCE_ARTIFACTS) and not (
-            self.decision_status == DecisionStatus.HOLD and set(self.source_artifacts) == allowed_blocked_artifacts
+            (self.decision_status == DecisionStatus.HOLD or self.preliminary)
+            and set(self.source_artifacts) == allowed_blocked_artifacts
         ):
             raise ValueError("보고서는 세 개의 검증된 분석 산출물만 source_artifacts로 사용할 수 있습니다.")
         if self.final_decision != "미결정":

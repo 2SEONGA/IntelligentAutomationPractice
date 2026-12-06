@@ -55,3 +55,37 @@ def test_industry_code_must_match_exactly() -> None:
     assert _industry(text, only_1426)[0] == "미충족", "같은 소프트웨어사업자라도 업종코드가 다르면 미충족"
     status, basis, _ = _industry(text, both)
     assert status == "충족" and "컴퓨터관련서비스사업" in basis
+
+
+def test_rfp_eligibility_sentences_from_real_rfp_are_classified() -> None:
+    """상수도관 RFP 4쪽 참가자격 문장(공고문 없이 올린 건)."""
+    assert rule("국가종합전자조달시스템 나라장터에 입찰참가자격 등록을 완료한 자") == "g2b_registration"
+    assert rule("「국가를 당사자로 하는 계약에 관한 법률 시행령」 제12조 및 같은 법 시행규칙 제14조에 따른 입찰참가자격을 갖춘 자") == "g2b_registration"
+    assert rule("「소프트웨어진흥법」 제58조 및 같은법 시행령 제53조의 규정에 의거 소프트웨어사업자(컴퓨터관련서비스사업)등록을 필한 업체") == "industry_registration"
+    assert rule("「중소기업기본법」 제2조에 따른 중소기업자로서, 「중소기업 범위 및 확인에 관한 규정」에 따라 발급된 중소기업확인서를 소지한 업체") == "firm_size"
+
+
+def test_sme_only_is_unmet_for_non_sme_and_reason_is_explained() -> None:
+    from bid_review.participation import _firm_size
+    text = "「중소기업기본법」 제2조에 따른 중소기업자로서 중소기업확인서를 소지한 업체"
+    status, basis, _ = _firm_size(text, {"sme": False}, 107_000_000, 4_000_000_000)
+    assert status == "미충족" and "중소기업이 아님" in basis
+    status, basis, _ = _firm_size("대기업 참여 제한 사업임", {"sme": False}, 107_000_000, 4_000_000_000)
+    assert status == "미충족" and "SW진흥법 제48조" in basis
+    assert _firm_size("대기업 참여 제한 사업임", {"sme": True}, 107_000_000, 4_000_000_000)[0] == "충족"
+
+
+def test_rationale_names_rule_decisive_reason_and_what_would_change() -> None:
+    from bid_review.agent04_report import build_rationale, t15_plain
+    from bid_review.models import DecisionStatus, ParticipationCondition, ParticipationResult
+    cond = ParticipationCondition(id="firm_size", label="기업 규모 제한", category="법적 필수", status="미충족",
+                                  basis="중소기업만 참여 가능", texts=["중소기업확인서를 소지한 업체"], pages=[4], documents=["rfp_pdf"])
+    ok = ParticipationCondition(id="g2b_registration", label="나라장터 입찰참가자격 등록", category="법적 필수", status="충족",
+                                basis="등록 확인", texts=["나라장터 등록"], pages=[4], documents=["rfp_pdf"])
+    result = ParticipationResult(decision="No-Go", summary="-", conditions=[cond, ok], unmet=["기업 규모 제한"])
+    lines = build_rationale(DecisionStatus.NO_GO, result, preliminary=True)
+    assert lines[0].startswith("[판정 규칙]")
+    assert any(l.startswith("[결정적 이유] 기업 규모 제한 미충족") and "제안요청서 4쪽" in l for l in lines)
+    assert any(l.startswith("[법적 필수 · 충족] 나라장터") for l in lines)
+    assert lines[-1].startswith("[판정이 바뀌려면]")
+    assert t15_plain(["amount: retrieve_more — 후보 누락"]) == ["사업금액: 문서에서 값을 다 찾지 못했거나 문서끼리 값이 다름"]

@@ -45,14 +45,18 @@ rules:
     action: "요구 인력(자격·경력)을 마감 전까지 확보·확약"
 
   # --- 법적 필수 ---
+  - id: g2b_registration
+    category: legal
+    label: "나라장터 입찰참가자격 등록"
+    patterns: ["나라장터[^.]{0,20}입찰참가자격\\s*등록", "전자조달시스템[^.]{0,20}등록", "시행령\\s*」?\\s*제12조"]
   - id: industry_registration
     category: legal
     label: "업종·면허 등록"
-    patterns: ["업종을 등록", "업종코드", "등록한 자", "등록된 업체", "면허", "\\(\\d{4}\\)"]
+    patterns: ["업종을 등록", "업종코드", "등록한 자", "등록된 업체", "등록을 필한", "사업자\\s*\\(", "면허", "\\(\\d{4}\\)"]
   - id: firm_size
     category: legal
     label: "기업 규모 제한"
-    patterns: ["대기업", "상호출자제한", "중소기업자", "중소 소프트웨어사업자", "중소기업만"]
+    patterns: ["대기업", "상호출자제한", "중소기업자", "중소 소프트웨어사업자", "중소기업만", "중소기업확인서"]
   - id: disqualification
     category: legal
     label: "결격 사유(부정당제재 등)"

@@ -52,9 +52,16 @@ def core_result(snapshot: dict) -> dict:
     return result
 
 
-def _hold_report(state: dict) -> BidReviewReport:
+def _hold_report(state: dict, rfp: RFPAnalysisResult | None = None) -> BidReviewReport:
     verification = state.get("verification") or {}
     reasons = state.get("routing_reasons") or verification.get("routing_reasons") or []
+    if rfp is not None:
+        try:
+            from ..agent04_report import ReportWriter  # noqa: PLC0415
+            from ..settings import load_settings  # noqa: PLC0415
+            return ReportWriter(load_settings()).write_preliminary(rfp, t15_reasons=[str(r) for r in reasons])
+        except Exception as exc:  # noqa: BLE001 — 사전 판정이 실패해도 검토 대기 보고서는 남긴다
+            print(f"[경고] 사전 판정 실패: {type(exc).__name__}: {exc}", flush=True)
     return BidReviewReport(
         decision_status=DecisionStatus.HOLD,
         executive_summary=("T1.5 핵심정보 검증에서 담당자 확인이 필요한 항목이 있어 회사 역량(T2)·유사 사업(T3)·"
@@ -96,8 +103,8 @@ def write_artifacts(case: Path, snapshot: dict, *, action: str, reason: str, rol
                 "briefing_scope": "T4 보고서 검증 이후 참고 브리핑. 판정 상태는 규칙 기반 결과를 따름",
                 "agent_summaries": summaries, "artifacts": [f"debug/{name}" for name in files]},
                 ensure_ascii=False, indent=2), encoding="utf-8")
-    else:  # 담당자 검토 대기(또는 반려 등 T4 미도달): 분석 없는 보류 보고서
-        report = _hold_report(state)
+    else:  # 담당자 검토 대기(또는 반려 등 T4 미도달): 공고 문서·회사 정보만으로 사전 판정(분명한 No-Go 또는 이유를 적은 보류)
+        report = _hold_report(state, rfp)
         markdown = report_markdown(report, rfp=rfp)
     report_path.write_text(json.dumps(report.model_dump(mode="json"), ensure_ascii=False, indent=2), encoding="utf-8")
     report_path.with_suffix(".md").write_text(markdown, encoding="utf-8")

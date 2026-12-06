@@ -8,6 +8,7 @@
    결과가 모호하거나 없으면 바꾸지 않는다 → 보류(담당자 확인 필요).
 
 설정: config/settings.yaml evidence_search. OPENAI_API_KEY가 없거나 BID_REVIEW_WEB_SEARCH=0이면 웹 검색은 하지 않는다.
+비용: 요청마다 사용량(토큰·검색 횟수)으로 비용을 계산해 outputs/company/web_search_costs.jsonl에 쌓는다.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import hashlib
 import json
 import os
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
@@ -28,8 +29,53 @@ DEFAULT_DOMAINS = ["g2b.go.kr", "data.go.kr", "swit.or.kr", "sw.or.kr", "dart.fs
                    "egroup.go.kr", "ftc.go.kr", "itcenentec.com"]
 COMPANY = "㈜아이티센엔텍(구 쌍용정보통신㈜), 사업자등록번호 202-81-32975"
 
-# web 판단 함수: (prompt, allowed_domains) -> (모델 출력 텍스트, 인용 URL 목록)
-WebJudge = Callable[[str, list[str]], tuple[str, list[str]]]
+# web 판단 함수: (prompt, allowed_domains) -> (모델 출력 텍스트, 인용 URL 목록[, 사용량 dict])
+WebJudge = Callable[[str, list[str]], tuple]
+
+# 가격(USD, 2026-12 OpenAI 공식 가격표 기준). config/settings.yaml evidence_search.pricing으로 바꿀 수 있다.
+DEFAULT_PRICING = {"input_per_1m": 0.75, "cached_input_per_1m": 0.075, "output_per_1m": 4.50, "web_search_per_call": 0.01}
+
+
+def estimate_cost(usage: dict[str, int], pricing: dict[str, float] | None = None) -> float:
+    """OpenAI 응답 사용량 → 비용(USD). 검색 결과 토큰은 입력 토큰에 포함되어 모델 요금으로 계산된다."""
+    p = {**DEFAULT_PRICING, **(pricing or {})}
+    cached = usage.get("cached_input_tokens", 0)
+    fresh = max(usage.get("input_tokens", 0) - cached, 0)
+    return round(fresh / 1e6 * p["input_per_1m"] + cached / 1e6 * p["cached_input_per_1m"]
+                 + usage.get("output_tokens", 0) / 1e6 * p["output_per_1m"]
+                 + usage.get("web_search_calls", 0) * p["web_search_per_call"], 6)
+
+
+def cost_ledger_path() -> Path:
+    return cache_path().parent / "web_search_costs.jsonl"
+
+
+def record_cost(entry: dict[str, Any]) -> None:
+    path = cost_ledger_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def cost_summary(today: date | None = None) -> dict[str, Any]:
+    """화면 표시용 누적 비용: 전체·이번 달 (USD, 호출 수)."""
+    month = (today or date.today()).isoformat()[:7]
+    total = this_month = 0.0
+    calls = 0
+    try:
+        lines = cost_ledger_path().read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        total += row.get("cost_usd", 0)
+        calls += 1
+        if str(row.get("at", "")).startswith(month):
+            this_month += row.get("cost_usd", 0)
+    return {"requests": calls, "total_usd": round(total, 4), "this_month_usd": round(this_month, 4)}
 
 
 def _openai_key() -> str:
@@ -51,7 +97,7 @@ def cache_path() -> Path:
 
 
 # 공고 문구와 관계없이 회사에 대한 같은 사실을 묻는 조건(예: 부정당제재 여부)은 조건 종류로만 캐시한다.
-COMPANY_LEVEL = {"disqualification"}
+COMPANY_LEVEL = {"disqualification", "g2b_registration"}
 
 
 def _key(condition: ParticipationCondition) -> str:
@@ -85,12 +131,18 @@ def openai_web_judge(model: str) -> WebJudge:
         response = client.responses.create(model=model, input=prompt,
                                            tools=[{"type": "web_search", "filters": {"allowed_domains": domains}}])
         urls = []
+        raw = getattr(response, "usage", None)
+        details = getattr(raw, "input_tokens_details", None)
+        usage = {"model": model, "input_tokens": int(getattr(raw, "input_tokens", 0) or 0),
+                 "cached_input_tokens": int(getattr(details, "cached_tokens", 0) or 0),
+                 "output_tokens": int(getattr(raw, "output_tokens", 0) or 0),
+                 "web_search_calls": sum(getattr(i, "type", "") == "web_search_call" for i in getattr(response, "output", []) or [])}
         for item in getattr(response, "output", []) or []:
             for part in getattr(item, "content", []) or []:
                 for note in getattr(part, "annotations", []) or []:
                     if getattr(note, "type", "") == "url_citation" and getattr(note, "url", None):
                         urls.append(note.url)
-        return response.output_text or "", urls
+        return response.output_text or "", urls, usage
     return judge
 
 
@@ -103,6 +155,8 @@ class EvidenceResolver:
         self.profile_path = Path(profile_path) if profile_path else None
         self.domains = list(cfg.get("allowed_domains") or DEFAULT_DOMAINS)
         self.max_conditions = int(cfg.get("max_conditions", 5))
+        self.pricing = cfg.get("pricing") or {}
+        self.cost_usd = 0.0
         self.cache_days = int(cfg.get("cache_days", 30))
         self.today = today or date.today()
         self.log: list[dict[str, Any]] = []
@@ -169,10 +223,18 @@ class EvidenceResolver:
                 return condition.model_copy(update={"basis": f"{condition.basis} · 회사 자료 후보: {', '.join(h['id'] for h in hits[:3])}(담당자 확인)"})
             return None
         try:
-            text, cited = self._web(self._prompt(condition, hits), self.domains)
+            out = self._web(self._prompt(condition, hits), self.domains)
         except Exception as exc:  # noqa: BLE001
             self.log.append({"step": "web", "condition": condition.label, "status": f"실패: {type(exc).__name__}"})
             return None
+        text, cited = out[0], out[1]
+        usage = out[2] if len(out) > 2 else None
+        cost = None
+        if usage:
+            cost = estimate_cost(usage, self.pricing)
+            self.cost_usd = round(self.cost_usd + cost, 6)
+            record_cost({"at": datetime.now().isoformat(timespec="seconds"), "condition": condition.label,
+                         **usage, "cost_usd": cost})
         match = re.search(r"\{.*\}", text, re.S)
         try:
             answer = json.loads(match.group(0)) if match else {}
@@ -183,7 +245,8 @@ class EvidenceResolver:
         urls = [u for u in dict.fromkeys(cited + [s for s in claimed if s.startswith("http")]) if _domain_ok(u, self.domains)]
         rag_used = [s[4:] for s in claimed if s.startswith("rag:") and s[4:] in rag_ids]
         status = {"met": "충족", "unmet": "미충족"}.get(answer.get("status"))
-        self.log.append({"step": "web", "condition": condition.label, "answer": answer.get("status"), "urls": urls, "rag": rag_used})
+        self.log.append({"step": "web", "condition": condition.label, "answer": answer.get("status"), "urls": urls, "rag": rag_used,
+                         **({"cost_usd": cost, "web_search_calls": usage.get("web_search_calls", 0)} if usage else {})})
         if not status or not (urls or rag_used):
             return None  # 모호하거나 출처 없음 → 보류(담당자 확인 필요)
         source = "웹 검색: " + ", ".join(urlparse(u).hostname or u for u in urls[:2]) if urls else f"회사 자료 RAG: {', '.join(rag_used)}"

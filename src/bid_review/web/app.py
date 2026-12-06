@@ -88,14 +88,14 @@ def _availability() -> tuple[bool, bool, bool]:
 
 def _company_info_status() -> dict:
     """회사 정보 자동 갱신 결과(마지막 갱신 시각·오류)와 웹 검색 사용 가능 여부. 화면에 문제를 드러내기 위한 값."""
-    from ..evidence_search import web_search_status  # noqa: PLC0415
+    from ..evidence_search import cost_summary, web_search_status  # noqa: PLC0415
     path = company_refresh.generated_profile_path()
     try:
         update = json.loads(path.read_text(encoding="utf-8")).get("auto_update") or {}
     except (OSError, ValueError):
         update = {}
     return {"updated_at": update.get("updated_at"), "g2b": update.get("g2b"), "errors": update.get("errors") or [],
-            "web_search": web_search_status()}
+            "web_search": web_search_status(), "web_search_cost": cost_summary()}
 
 
 def role_of(x_role: str | None = Header(None)) -> str | None:

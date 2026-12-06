@@ -58,3 +58,17 @@ def test_without_model_only_attaches_rag_candidates() -> None:
     r = EvidenceResolver(None, allow_web=False, rag_search=lambda q: [{"id": "CAP-1", "text": "-"}])
     updated = r.resolve(missing())
     assert updated.status == "정보 없음" and "CAP-1" in updated.basis
+
+
+def test_cost_is_computed_logged_and_ledgered(tmp_path) -> None:
+    usage = {"model": "gpt-5.4-mini", "input_tokens": 12_000, "cached_input_tokens": 2_000, "output_tokens": 500, "web_search_calls": 2}
+
+    def judge(prompt, domains):
+        return '{"status": "unclear"}', [], usage
+    r = EvidenceResolver(None, web_judge=judge, rag_search=lambda q: [], today=date(2026, 12, 6))
+    assert r.resolve(missing()) is None
+    # 10,000×0.75/1M + 2,000×0.075/1M + 500×4.5/1M + 2×0.01
+    expected = round(0.0075 + 0.00015 + 0.00225 + 0.02, 6)
+    assert r.cost_usd == expected and r.log[-1]["cost_usd"] == expected
+    summary = evidence_search.cost_summary(date(2026, 12, 6))
+    assert summary["requests"] == 1 and summary["total_usd"] == round(expected, 4)

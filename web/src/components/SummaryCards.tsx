@@ -28,7 +28,7 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
   return (
     <>
       <div className="kpis">
-        <Card label="보고서 권고 (Agent 4)">
+        <Card label={report.preliminary ? "AI 권고 (사전 판정)" : "AI 권고"}>
           <Typography display="block" variant="title2" weight="bold" color={TONE_COLOR[tone]}>
             {report.decision_label || report.decision_status}
           </Typography>
@@ -100,13 +100,17 @@ function ParticipationPanel({ participation }: { participation: Participation })
       )}
       {(participation.search_log ?? []).length > 0 && (
         <details>
-          <summary style={{ cursor: "pointer" }}>확인 필요 조건 자동 검색 기록 {participation.search_log!.length}건</summary>
+          <summary style={{ cursor: "pointer" }}>
+            확인 필요 조건 자동 검색 기록 {participation.search_log!.length}건
+            {participation.search_cost_usd ? ` · 웹 검색 비용 $${participation.search_cost_usd.toFixed(4)}` : ""}
+          </summary>
           {participation.search_log!.map((log, i) => (
             <Typography key={i} display="block" variant="caption1">
               · {log.step === "rag" ? "회사 정보 RAG" : log.step === "web" ? "웹 검색" : "저장된 확인 결과"}
               {log.condition ? ` — ${log.condition}` : ""}
               {log.status ? `: ${log.status}` : ""}{log.answer ? `: ${log.answer}` : ""}
               {log.urls?.length ? ` (${log.urls.join(", ")})` : ""}{log.hits?.length ? ` (후보 ${log.hits.join(", ")})` : ""}
+              {log.cost_usd !== undefined ? ` · 검색 ${log.web_search_calls ?? 0}회, $${log.cost_usd.toFixed(4)}` : ""}
             </Typography>
           ))}
         </details>

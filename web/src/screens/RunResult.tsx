@@ -83,8 +83,8 @@ export default function RunResult({ runId, role, status, onChanged, onNavigate }
           {!run.details_available && detailsNote}
           <SummaryTab report={run.report} />
         </TabPanel>
-        <TabPanel value="rfp" sx={{ paddingTop: 16 }}>{run.rfp ? <RfpTab rfp={run.rfp} runId={run.id} pdfAvailable={pdf} /> : detailsNote}</TabPanel>
-        <TabPanel value="capability" sx={{ paddingTop: 16 }}>{run.capability ? <CapabilityTab capability={run.capability} /> : detailsNote}</TabPanel>
+        <TabPanel value="rfp" sx={{ paddingTop: 16 }}>{run.rfp ? <RfpTab rfp={run.rfp} runId={run.id} pdfAvailable={pdf} noticeProvided={!!(run.files.notice ?? run.files.notice_pdf)} /> : detailsNote}</TabPanel>
+        <TabPanel value="capability" sx={{ paddingTop: 16 }}>{run.capability ? <CapabilityTab capability={run.capability} rfp={run.rfp} /> : detailsNote}</TabPanel>
         <TabPanel value="market" sx={{ paddingTop: 16 }}>{run.market ? <MarketTab market={run.market} /> : detailsNote}</TabPanel>
         <TabPanel value="checklist" sx={{ paddingTop: 16 }}>
           <ChecklistTab run={run} pdfAvailable={pdf} editable={perms.editChecklist} lockNote={perms.note} onChange={refreshAll} />

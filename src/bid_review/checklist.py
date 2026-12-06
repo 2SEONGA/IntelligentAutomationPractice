@@ -62,7 +62,7 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
 
 # 참가 조건(participation.py) → 체크리스트 K 항목. 확보 필요(공동수급 구성·인력 충원 등)는 참가 자격이 있다는 뜻이라 '충족'으로
 # 두고 근거에 조건을 적는다(보고서의 조건부 Go). 정보 없음은 '확인 필요'(보고서의 보류), 미충족은 '미충족'(No-Go).
-K_CONDITIONS = {"K1": ("industry_registration", "disqualification", "past_performance"), "K2": ("firm_size",),
+K_CONDITIONS = {"K1": ("g2b_registration", "industry_registration", "disqualification", "past_performance"), "K2": ("firm_size",),
                 "K3": ("region", "joint_venture"), "K4": ("certification", "staffing")}
 K_ABSENT = {"K1": "공고 참가자격에 해당 조건 없음", "K3": "공고에 지역 제한·공동수급 의무 없음",
             "K4": "공고 참가자격에 필수 인증·인력 조건 없음(인력 요구사항은 보고서의 조건부 항목)"}

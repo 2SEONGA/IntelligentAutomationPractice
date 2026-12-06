@@ -73,7 +73,15 @@ def _report_markdown(state: dict[str, Any]) -> str:
              f"- AI 사전 권고: {_text(report.get('decision_label') or report['decision_status'])}",
              f"- 최종 결정: {_text(report['final_decision'])}",
              "- 본 문서는 사전 검토 결과이며 입찰 참여 확정 또는 자격 인증이 아닙니다.",
-             "", "## 1. 사업 개요", "", "| 항목 | 내용 |", "|---|---|"]
+             "", f"> {_text(report.get('executive_summary'))}", ""]
+    from ..agent04_report import participation_lines, rationale_lines  # noqa: PLC0415
+    from ..models import BidReviewReport  # noqa: PLC0415
+    try:
+        parsed = BidReviewReport.model_validate(report)
+        lines += rationale_lines(parsed) + participation_lines(parsed)
+    except ValueError:
+        pass
+    lines += ["## 1. 사업 개요", "", "| 항목 | 내용 |", "|---|---|"]
     g2b = details.get("g2b_overview") or {}
     buyer = summary.get("buyer") or (f"{g2b['buyer']} (나라장터)" if g2b.get("buyer") else None)
     rows = [("사업명", summary.get("project_name")), ("발주기관", buyer),

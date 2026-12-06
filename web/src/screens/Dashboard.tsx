@@ -12,6 +12,8 @@ import Empty from "../components/Empty";
 const DIST_COLOR: Record<string, string> = { Go: "#00BF40", "조건부 Go": "#69A5FF", 보류: "#FF9200", "No-Go": "#FF4242" };
 const FUNNEL_COLOR = ["#0066FF", "#0066FF", "#4F95FF", "#FF9200", "#00BF40"];
 
+const usd = (v: number) => (v < 0.01 && v > 0 ? v.toFixed(4) : v.toFixed(2));
+
 function Card({ label, value, unit = "건", note, tone }: { label: string; value: number; unit?: string; note: string; tone?: string }) {
   return (
     <div className="panel stack" style={{ gap: 4 }}>
@@ -63,6 +65,12 @@ export default function Dashboard({ role, status, onNavigate }: Props) {
           ]} />
         ) : (
           <Typography display="block" variant="body2" color="semantic.foreground.neutral.secondary">아직 공고를 수집하지 않았어요</Typography>
+        )}
+        {company?.web_search_cost && (
+          <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">
+            확인 필요 조건 웹 검색 비용(OpenAI): 이번 달 ${usd(company.web_search_cost.this_month_usd)} · 누적 ${usd(company.web_search_cost.total_usd)}
+            {" "}({company.web_search_cost.requests.toLocaleString("ko-KR")}회 요청, 가격표 기준 추정)
+          </Typography>
         )}
       </div>
       {!last && (

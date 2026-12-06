@@ -130,10 +130,11 @@ def _industry(texts: list[str], facts: dict) -> tuple[str, str, str]:
 
 
 def _firm_size(text: str, facts: dict, budget: int | None, large_firm_min: int) -> tuple[str, str, str]:
-    if re.search(r"중소기업(자)?만|중소기업(자)?로\s*제한|중소기업자에\s*한", text):
+    if re.search(r"중소기업(자)?만|중소기업(자)?로\s*제한|중소기업자에\s*한|중소기업자로서|중소기업확인서", text):
         if facts.get("sme") is None:
             return MISSING, "중소기업 여부 정보 없음", ""
-        return (MET, "중소기업", "facts") if facts["sme"] else (UNMET, "중소기업이 아님(중소기업만 참여 가능)", "facts")
+        return (MET, "중소기업", "facts") if facts["sme"] else \
+            (UNMET, "중소기업만 참여할 수 있는데 회사는 중소기업이 아님(중소기업확인서 발급 불가)", "facts")
     if "상호출자제한" in text:
         flag = facts.get("mutual_investment_restricted")
         if flag is None:
@@ -153,9 +154,21 @@ def _firm_size(text: str, facts: dict, budget: int | None, large_firm_min: int) 
         return MET, "공고가 대기업 참여를 허용함", "notice"
     if budget is None:
         return MISSING, "사업금액을 몰라 대기업 참여 하한을 판단할 수 없음", ""
+    if facts.get("sme"):
+        return MET, "중소기업이라 대기업 참여 제한 대상 아님", "facts"
     if budget >= large_firm_min:
         return MET, f"사업금액 {budget / 10**8:,.1f}억 원 ≥ 대기업 참여 하한 {large_firm_min / 10**8:,.0f}억 원", "notice"
-    return UNMET, f"사업금액 {budget / 10**8:,.1f}억 원 < 대기업 참여 하한 {large_firm_min / 10**8:,.0f}억 원", "notice"
+    return UNMET, (f"대기업 참여 제한 사업: 사업금액 {budget / 10**8:,.1f}억 원이 중소기업이 아닌 회사의 참여 하한 "
+                   f"{large_firm_min / 10**8:,.0f}억 원(SW진흥법 제48조)보다 작음"), "notice"
+
+
+def _g2b_registration(facts: dict) -> tuple[str, str, str]:
+    reg = facts["qualifications"].get("g2b_registration")
+    if not reg:
+        return MISSING, "나라장터 조달업체 등록 정보 없음(나라장터 업체정보 조회 필요)", ""
+    if reg.get("status") == "확인":
+        return MET, f"나라장터 조달업체 등록 확인(등록일 {str(reg.get('detail', ''))[:10]})", reg.get("source", "g2b_api")
+    return UNMET, "나라장터 조달업체 등록 기록 없음", reg.get("source", "g2b_api")
 
 
 def _disqualification(facts: dict) -> tuple[str, str, str]:
@@ -219,7 +232,10 @@ def judge(group: dict, facts: dict, budget: int | None, large_firm_min: int) -> 
             status, basis, source = _industry(texts, facts)
         elif rid == "firm_size":
             results = [_firm_size(t, facts, budget, large_firm_min) for t in texts]
-            status, basis, source = max(results, key=lambda r: WORST[r[0]])
+            status, _, source = max(results, key=lambda r: WORST[r[0]])
+            basis = " / ".join(dict.fromkeys(r[1] for r in results if r[0] == status))  # 같은 판정의 이유를 모두 적는다
+        elif rid == "g2b_registration":
+            status, basis, source = _g2b_registration(facts)
         elif rid == "disqualification":
             status, basis, source = _disqualification(facts)
         elif rid == "region":
@@ -273,4 +289,5 @@ def evaluate(rfp: RFPAnalysisResult, profile: dict[str, Any], *, budget: int | N
         decision, summary = "Go", "법적 필수 조건을 모두 충족했고 추가로 확보할 조건이 없습니다."
     return ParticipationResult(decision=decision, summary=summary, conditions=conditions, unmet=unmet,
                                missing=missing, pending=pending, dropped_sentences=dropped,
-                               search_log=list(getattr(resolver, "log", []) or []))
+                               search_log=list(getattr(resolver, "log", []) or []),
+                               search_cost_usd=float(getattr(resolver, "cost_usd", 0.0) or 0.0))

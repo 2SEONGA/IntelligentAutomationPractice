@@ -9,13 +9,19 @@ import { similarProjectTitle } from "../../market";
 import StatusBadge from "../StatusBadge";
 import StateHistory from "../StateHistory";
 import ReviewMemoryPanel from "../ReviewMemoryPanel";
-import { isNoticeCitation, summarizeCoreReview, type CoreItem } from "../../coreSummary";
+import { isNoticeCitation, summarizeCoreReview, titleOf, type CoreItem } from "../../coreSummary";
 
 type Props = { run: RunDetail; role: Role; onChanged: () => void; onOpenRun?: (runId: string) => void };
 const LABELS: Record<string, string> = { amount: "금액", eligibility: "참가자격", schedule: "기간·일정" };
 const STATUS: Record<string, string> = {
-  confirmed: "확인 완료", retrieve_more: "추가 검색 필요", conflict: "충돌", human_review: "담당자 확인 필요",
+  confirmed: "확인 완료", retrieve_more: "문서에서 다 찾지 못함", conflict: "문서끼리 값이 다름", human_review: "담당자 확인 필요",
 };
+// 시스템 조회 상태 코드 → 쉬운 말
+const LOOKUP: Record<string, string> = {
+  found: "조회됨", not_found: "해당 공고를 찾지 못함", not_requested: "공고번호가 없어 조회하지 않음",
+  not_attempted: "공고번호가 없어 조회하지 않음", failed: "조회 실패", error: "조회 실패", skipped: "조회하지 않음",
+};
+const lookup = (code?: string) => (code ? LOOKUP[code] ?? code : "조회하지 않음");
 
 // 공고문 인용: 실행 폴더 공고문(notice.pdf/.hwpx/.hwp)에서 추출했거나 RAG 색인의 공고문 chunk(document_type은 형식과 상관없이 notice_pdf)
 const isNotice = isNoticeCitation;
@@ -67,7 +73,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
   const reviewPanel = (
     <div className="panel stack" style={{ gap: 12 }}>
       <Typography variant="headline2" weight="bold">담당자 검토</Typography>
-      <Typography variant="body2">승인해도 자동 검증 상태를 확인 완료로 바꾸지 않습니다. 검토 사유를 남기고 T2 분석을 진행합니다.</Typography>
+      <Typography variant="body2">위 항목을 원문에서 확인했으면 확인한 내용을 적고 승인하세요. 회사 역량·유사 사업 분석과 종합 보고서를 이어서 만들어요(자동 검증 기록은 그대로 남아요).</Typography>
       {budgetConfirmationRequired && (
         <label className="stack" style={{ gap: 6 }}>
           <Typography variant="label2" weight="bold">확인한 사업금액(원) · 직접 입력</Typography>
@@ -80,9 +86,9 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
       <TextArea minRows={3} maxLength={1000} value={reason} placeholder="미확인 항목을 확인했거나 수용한 근거를 입력하세요 (필수)"
         onChange={(e) => setReason(e.target.value)} />
       <div className="row">
-        <Button color="negative" variant="outlined" disabled={!reason.trim() || busy} loading={busy} onClick={() => act("reject")}>T2 진행 반려</Button>
+        <Button color="negative" variant="outlined" disabled={!reason.trim() || busy} loading={busy} onClick={() => act("reject")}>진행하지 않음(반려)</Button>
         <span className="grow" />
-        <Button color="primary" disabled={!reason.trim() || busy || (budgetConfirmationRequired && !hasValidConfirmedBudget)} loading={busy} onClick={() => act("approve_and_run_t2")}>검토 승인 후 T2 실행</Button>
+        <Button color="primary" disabled={!reason.trim() || busy || (budgetConfirmationRequired && !hasValidConfirmedBudget)} loading={busy} onClick={() => act("approve_and_run_t2")}>승인하고 분석 이어서 하기</Button>
       </div>
     </div>
   );
@@ -91,12 +97,13 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
     <div className="stack">
       <div className="panel stack" style={{ gap: 12 }}>
         <div className="row">
-          <Typography className="grow" variant="headline2" weight="bold">T1.5 핵심정보 검증</Typography>
+          <Typography className="grow" variant="headline2" weight="bold">핵심정보 검증</Typography>
           {verification && <StatusBadge label={STATUS[verification.status] ?? verification.status} tone={verification.status === "confirmed" ? "Go" : "보류"} />}
           {canEdit && (!review || review.decision === "human_rejected") && <Button size="small" loading={busy} onClick={() => act("analyze")}>{review ? "다시 검증" : "검증 실행"}</Button>}
         </div>
         <Typography variant="body2" color="semantic.foreground.neutral.secondary">
-          금액·참가자격·기간 정보를 원문 근거와 대조합니다. 승인하면 아래 기록된 미확인 사항을 수용하고 현재 T1 추출값으로 T2 회사 역량 분석을 실행합니다.
+          판정에 꼭 필요한 사업금액·참가자격·마감일을 문서(제안요청서·입찰공고문)와 나라장터 공고에서 서로 맞춰 봐요.
+          값을 못 찾았거나 문서끼리 다르면 여기서 멈추고 담당자 확인을 기다려요. 확인 후 승인하면 회사 역량·유사 사업 분석과 종합 보고서까지 이어서 만들어요.
         </Typography>
         {error && <SectionMessage variant="negative">{error}</SectionMessage>}
         {!review && <SectionMessage variant="info">아직 T1.5 검증 결과가 없습니다. 검토 실행을 눌러 분석을 시작하세요.</SectionMessage>}
@@ -135,28 +142,28 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
         )}
         {verification && (
         <details>
-          <summary style={{ cursor: "pointer" }}>시스템 조회 상태 (나라장터 API·공고문 추출·첨부·변경이력)</summary>
+          <summary style={{ cursor: "pointer" }}>시스템 조회 상태 (나라장터 공고·첨부파일·정정 이력, 공고문 읽기)</summary>
           <div className="stack" style={{ gap: 8, marginTop: 8 }}>
         {verification ? (
           <SectionMessage variant={verification.g2b_lookup_status === "found" ? "info" : "cautionary"}>
-            나라장터 API 상태: {verification.g2b_lookup_status ?? "미조회"}
+            나라장터 공고 조회: {lookup(verification.g2b_lookup_status)}
             {verification.g2b_lookup_error ? ` · ${verification.g2b_lookup_error}` : ""}
           </SectionMessage>
         ) : null}
         {verification ? (
           <SectionMessage variant={verification.notice_pdf_status === "analyzed" ? "info" : "cautionary"}>
-            공고문{noticeFile && !noticeFile.endsWith(".pdf") ? `(${noticeFile.split(".").pop()?.toUpperCase()})` : " PDF"} 추출 상태: {verification.notice_pdf_status === "analyzed" ? "페이지 추출 완료 · T1 일정 후보는 담당자 확인 필요" : verification.notice_pdf_status === "unavailable" ? "파일을 찾지 못해 추출하지 못함" : "공고문 미제공"}
+            공고문{noticeFile && !noticeFile.endsWith(".pdf") ? `(${noticeFile.split(".").pop()?.toUpperCase()})` : " PDF"} 읽기: {verification.notice_pdf_status === "analyzed" ? "글자를 읽었어요" : verification.notice_pdf_status === "unavailable" ? "파일을 찾지 못해 읽지 못했어요" : "입찰공고문을 올리지 않았어요(제안요청서만으로 검토)"}
           </SectionMessage>
         ) : null}
         {verification ? (
           <SectionMessage variant={verification.g2b_attachment_lookup_status === "found" ? "info" : "cautionary"}>
-            G2B 첨부 메타데이터 조회: {verification.g2b_attachment_lookup_status ?? "미조회"}
-            {verification.g2b_attachment_lookup_error ? ` · ${verification.g2b_attachment_lookup_error}` : " · 공고번호·차수 기준 첨부파일정보 오퍼레이션"}
+            나라장터 첨부파일 목록 조회: {lookup(verification.g2b_attachment_lookup_status)}
+            {verification.g2b_attachment_lookup_error ? ` · ${verification.g2b_attachment_lookup_error}` : ""}
           </SectionMessage>
         ) : null}
         {verification?.g2b_attachment_comparison ? (
           <SectionMessage variant={verification.g2b_attachment_comparison.status === "byte_match" ? "info" : "cautionary"}>
-            G2B 첨부 파일 비교: {verification.g2b_attachment_comparison.status === "byte_match" ? "현재 API 첨부와 저장된 공고문 PDF의 바이트가 일치합니다." : verification.g2b_attachment_comparison.status === "byte_mismatch" ? "API 첨부와 저장된 PDF가 다릅니다. 정정 이력과 문서 내용을 담당자가 대조해야 합니다." : `자동 비교 상태 ${verification.g2b_attachment_comparison.status ?? "미확인"}`}
+            올린 공고문과 나라장터 첨부 비교: {verification.g2b_attachment_comparison.status === "byte_match" ? "같은 파일이에요." : verification.g2b_attachment_comparison.status === "byte_mismatch" ? "다른 파일이에요(정정 전 판본일 수 있어요). 정정 이력과 내용을 대조하세요." : "비교하지 못했어요(공고번호가 없거나 첨부를 받지 못함)."}
             {verification.g2b_attachment_comparison.local_sha256 ? ` · 로컬 SHA-256 ${verification.g2b_attachment_comparison.local_sha256}` : ""}
             {verification.g2b_attachment_comparison.g2b_sha256 ? ` · API 첨부 SHA-256 ${verification.g2b_attachment_comparison.g2b_sha256}` : ""}
           </SectionMessage>
@@ -195,7 +202,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
       {review?.capability && (
         <div className="stack">
           <Typography display="block" variant="headline2" weight="bold">T2 회사 역량 분석</Typography>
-          <CapabilityTab capability={review.capability} />
+          <CapabilityTab capability={review.capability} rfp={run.rfp} />
           {review.similar_projects_status ? (
             <div className="panel stack" style={{ gap: 8 }}>
               <Typography display="block" variant="headline2" weight="bold">과거 유사 사업 (Agent 3)</Typography>
@@ -235,8 +242,9 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
           {(category.claims ?? []).map((claim: any, index: number) => (
             <details key={`${claim.field}-${index}`} className="panel" style={{ padding: 12 }}>
               <summary style={{ cursor: "pointer" }}>
-                <b>{claim.field}</b> · {STATUS[claim.status] ?? claim.status}
-                {claim.claim != null && ` · ${typeof claim.claim === "object" ? JSON.stringify(claim.claim) : String(claim.claim)}`}
+                <b>{titleOf(key, String(claim.field ?? ""), claim)}</b> · {STATUS[claim.status] ?? claim.status}
+                {claim.claim != null && typeof claim.claim !== "object" && !String(claim.field).startsWith("condition_") &&
+                  ` · ${typeof claim.claim === "number" ? `${claim.claim.toLocaleString("ko-KR")}원` : String(claim.claim)}`}
               </summary>
               <div className="stack" style={{ gap: 8, marginTop: 12 }}>
                 {(claim.checks ?? []).map((check: any) => (
@@ -277,7 +285,7 @@ export default function CoreReviewTab({ run, role, onChanged, onOpenRun }: Props
               <div className="stack" style={{ gap: 8, marginTop: 12 }}>
                 {category.scope_exclusions.map((item: any) => (
                   <div key={item.field}>
-                    <Typography variant="label2" weight="bold">{item.field} · {item.item}</Typography>
+                    <Typography variant="label2" weight="bold">{item.item}</Typography>
                     {item.source_page && <PageLink runId={run.id} page={item.source_page} pdfAvailable={!!run.files.pdf} />}
                     <Typography display="block" variant="body2">{item.reason}</Typography>
                   </div>

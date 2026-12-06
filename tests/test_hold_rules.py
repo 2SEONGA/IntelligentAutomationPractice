@@ -100,6 +100,10 @@ def test_staffing_gaps_are_conditional(tmp_path, status) -> None:
 def test_company_path_default_works_from_any_directory(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)  # 실행 위치와 무관
     monkeypatch.delenv("BID_REVIEW_COMPANY_PATH", raising=False)
+    import bid_review.settings as settings_module
+    real = settings_module.load_settings
+    # 이 PC에 자동 갱신 파일이 있든 없든 같은 결과가 나오도록, 자동 갱신 파일이 없는 경우를 고정한다
+    monkeypatch.setattr(settings_module, "load_settings", lambda *a, **k: {**real(*a, **k), "company_generated_file": str(tmp_path / "none.json")})
     assert default_company_path() == (PROJECT_ROOT / "data/company/company").resolve()
     assert resolve_company_path(None) == default_company_path()
 
