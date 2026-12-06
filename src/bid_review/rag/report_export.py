@@ -148,7 +148,18 @@ def _report_markdown(state: dict[str, Any]) -> str:
     lines += ["", "## 6. 검증 결과와 상세 자료", "", f"검증 상태: {LABELS[validation['status']]}",
               "", f"검사 범위: {_text(validation['scope'])}", ""]
     lines.extend(f"- {_text(check['check_id'])} / {_text(check['status'])}: {_text(check['detail'])}"
-                 for check in validation["checks"] if check["status"] != "passed")
+                 for check in validation["checks"] if check["status"] != "passed" and check.get("blocking", True))
+    advisories = list(validation.get("advisories") or []) + list((state.get("agent23_evaluation") or {}).get("advisories") or [])
+    if advisories:  # 차단성이 아닌 참고 항목: 흐름(t4_route)을 막지 않지만 담당자·본부장이 볼 수 있게 남긴다
+        lines += ["", f"### 참고 항목 {len(advisories)}건 (최종 검토를 요구하지 않음)", ""]
+        lines.extend(f"- {_text(check['check_id'])}: {_text(check['detail'])}" for check in advisories[:30])
+        if len(advisories) > 30:
+            lines.append(f"- 외 {len(advisories) - 30}건(report_validation.advisories, agent23_evaluation.advisories)")
+    if details.get("regeneration_notes"):
+        lines += ["", "### 보고서 재생성 보정", ""] + [f"- {_text(n)}" for n in details["regeneration_notes"]]
+    route = state.get("routing_plan_after_report") or {}
+    if route:
+        lines += ["", f"- T4 이후 분기(t4_route): {_text(route.get('action'))} — {_text(route.get('reason'))}"]
     lines += ["", "- [구조화 보고서](report.json)", "- [보고서 상세](report_details.json)",
               "- [검증 결과](report_validation.json)", "- [T1 분석·원문 근거](debug/01_rfp_analysis.json)",
               "- [T2 회사 분석·증빙](debug/02_capability_matching.json)",

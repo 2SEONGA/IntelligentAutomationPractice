@@ -121,11 +121,22 @@ function FinalReviewNote({ review }: { review: Record<string, any> | null }) {
       </SectionMessage>
     );
   }
+  const advisories: any[] = [...(review.report_validation?.advisories ?? []), ...(review.agent23_evaluation?.advisories ?? [])];
   if (review.routing_plan_after_report?.action === "end") {
     return (
-      <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">
-        보고서 검증 통과 · 판정이 정해져 자동 검토 흐름은 끝났어요({reason}).
-      </Typography>
+      <div className="stack" style={{ gap: 4 }}>
+        <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">
+          차단성 검증 항목이 없고 판정이 정해져 자동 검토 흐름은 끝났어요({reason}).
+        </Typography>
+        {advisories.length > 0 && (
+          <details>
+            <summary style={{ cursor: "pointer" }}><Typography variant="caption1">참고 항목 {advisories.length}건(결재 때 함께 보세요)</Typography></summary>
+            <ul className="aligned-list">
+              {advisories.slice(0, 40).map((a, i) => <li key={i}><Typography variant="caption1">{a.check_id}: {a.detail}</Typography></li>)}
+            </ul>
+          </details>
+        )}
+      </div>
     );
   }
   return null;

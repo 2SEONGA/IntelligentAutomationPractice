@@ -28,11 +28,20 @@ def test_failed_again_goes_to_final_review() -> None:
 @pytest.mark.parametrize("kwargs, words", [
     ({"decision": "보류"}, "보류"),
     ({"validation": "needs_review"}, "보완 필요"),
-    ({"evaluation": {"checks": [{"check_id": "x", "status": "needs_review"}]}}, "확인 항목 1건"),
+    ({"evaluation": {"checks": [{"check_id": "x", "status": "needs_review", "blocking": True}]}}, "차단성 항목 1건"),
 ])
 def test_hold_or_needs_review_goes_to_final_review(kwargs, words) -> None:
     plan = plan_after_report(state(**kwargs))
     assert plan["action"] == "final_review" and words in plan["reason"]
+
+
+def test_advisory_items_do_not_block_end() -> None:
+    """참고 항목(기술 부분 충족, 담당자 승인한 T1.5 미확인, 시장 데이터 부족)만 있으면 종료하고 개수를 사유에 적는다."""
+    s = state(decision="No-Go", evaluation={"checks": [{"check_id": "t2_match:DAR-001", "status": "needs_review", "blocking": False}],
+                                            "advisories": [{"check_id": "t2_match:DAR-001"}]})
+    s["report_validation"]["advisories"] = [{"check_id": "t15_gate"}, {"check_id": "market_evidence"}]
+    plan = plan_after_report(s)
+    assert plan["action"] == "end" and "참고 항목 3건" in plan["reason"]
 
 
 @pytest.mark.parametrize("decision", ["Go", "No-Go", "조건부 Go"])
@@ -95,3 +104,41 @@ def test_readme_graph_matches_code() -> None:
     root = Path(__file__).resolve().parents[1]
     result = subprocess.run([sys.executable, str(root / "scripts/draw_langgraph.py"), "--check"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.skipif(importlib.util.find_spec("langgraph") is None, reason="LangGraph 필요")
+def test_regeneration_repairs_failed_checks(tmp_path) -> None:
+    """검증 실패를 일부러 만든 보고서 → 재생성 때 실패 항목으로 보정 → 실패 항목이 줄거나 통과."""
+    import bid_review.rag.report_nodes as nodes
+    import bid_review.rag.workflow as w
+    from bid_review.models import CapabilityMatchingResult, RFPAnalysisResult
+    real = nodes.ReportWriter
+
+    class Corrupting(real):  # 매번 같은 오류를 내는 보고서 작성기(키 없는 환경의 결정적 실패를 흉내)
+        def write(self, *args, **kwargs):
+            report = super().write(*args, **kwargs)
+            report = report.model_copy(update={"project_scale": report.project_scale.model_copy(update={"amount_krw": 123})})
+            report.key_findings = [f for f in report.key_findings if f.topic != "핵심 리스크"]
+            return report
+
+    pdf = tmp_path / "fixture.pdf"
+    pdf.write_bytes(b"x")
+    verification = w.CoreInfoVerification(document_id="fixture", status=w.VerificationStatus.CONFIRMED, categories={})
+    with patch.object(w, "RFPExtractor") as extractor, patch.object(w, "T15Verifier") as verifier, \
+         patch.object(w, "CapabilityMatcher") as matcher, patch.object(w.BidReviewCrew, "_load_profile"), \
+         patch.object(w, "search_keyword", return_value=[]), patch.object(w, "search_semantic", return_value=[]), \
+         patch.object(w, "project_profile", return_value="fixture"), patch.object(w, "search_similar_projects", return_value=[]), \
+         patch.object(nodes, "ReportWriter", Corrupting):
+        extractor.return_value.analyze.return_value = RFPAnalysisResult()
+        verifier.return_value.verify.return_value = verification
+        matcher.return_value.analyze.return_value = CapabilityMatchingResult(fit_score={"value": 0, "formula": "-"})
+        result = w.create_bid_review_graph().invoke({"pdf_path": str(pdf), "company_path": None, "run_id": "repair"})
+    history = [e for e in result["execution_history"] if e["node"] == "t4_validate"]
+    assert len(history) == 2, "검증 실패 → 한 번 재생성"
+    first_failed, second_failed = (set(h.get("failure_reasons") or []) for h in history)
+    assert {"summary_budget", "report_sections"} <= first_failed
+    assert not ({"summary_budget", "report_sections"} & second_failed), "보정한 항목은 두 번째 검증에서 통과"
+    notes = result["report_regeneration_notes"]
+    assert any("사업금액" in n for n in notes) and any("핵심 리스크" in n for n in notes)
+    assert any(f["topic"] == "보고서 재생성 보정" for f in result["report"]["key_findings"])
+    assert result["report_details"]["regeneration_notes"] == notes

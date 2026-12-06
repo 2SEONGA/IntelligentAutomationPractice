@@ -69,8 +69,9 @@ def _source_profile(path: Path, title: str, buyer: str) -> str:
 def evaluate_agent23(state: dict[str, Any]) -> dict[str, Any]:
     checks: list[dict[str, str]] = []
 
-    def add(check_id: str, status: str, detail: str) -> None:
-        checks.append({"check_id": check_id, "status": status, "detail": detail})
+    def add(check_id: str, status: str, detail: str, *, blocking: bool = False) -> None:
+        """blocking: 보고서를 그대로 쓰면 안 되는 문제(법인 불일치·참가자격 미충족 의심 등). 나머지는 참고(advisory)."""
+        checks.append({"check_id": check_id, "status": status, "detail": detail, "blocking": blocking})
 
     if state.get("decision") not in {"company_matching_complete", "human_approved_company_matching_complete"}:
         add("upstream", "not_run", "T2가 완료되지 않아 T2·T3 평가를 실행하지 않았습니다.")
@@ -79,7 +80,7 @@ def evaluate_agent23(state: dict[str, Any]) -> dict[str, Any]:
     try:
         capability = CapabilityMatchingResult.model_validate(state.get("capability") or {})
     except (ValidationError, ValueError) as exc:
-        add("t2_schema", "needs_review", f"회사 분석 결과를 읽을 수 없습니다: {exc}")
+        add("t2_schema", "needs_review", f"회사 분석 결과를 읽을 수 없습니다: {exc}", blocking=True)
         capability = None
 
     company_path = state.get("company_path")
@@ -101,15 +102,17 @@ def evaluate_agent23(state: dict[str, Any]) -> dict[str, Any]:
                            and profile.company_name in {TARGET_LEGAL_ENTITY, VISIBLE_COMPANY_NAME})
         add("t2_legal_entity", "passed" if names_match else "needs_review",
             "회사 분석 법인명과 원자료의 분석 대상 법인명이 일치합니다. 법적 실체의 최종 확인은 별도입니다."
-            if names_match else "회사 분석 법인과 원자료/분석 대상 법인의 일치 여부를 확인해야 합니다.")
+            if names_match else "회사 분석 법인과 원자료/분석 대상 법인의 일치 여부를 확인해야 합니다.", blocking=not names_match)
         records = {r.id: r for r in profile.records} if profile else {}
         matches = capability.requirement_matches + capability.eligibility_matches + capability.staffing_matches
         if not matches:
-            add("t2_matches", "needs_review", "요건별 분석 결과가 비어 있습니다.")
+            add("t2_matches", "needs_review", "요건별 분석 결과가 비어 있습니다.", blocking=True)
         for match in matches:
             if match.status.value != "충족":
+                # 참가자격 '미충족'만 차단성(참가 불가 의심). 기술 부분 충족·확인 필요는 참고 항목.
+                suspected = match.requirement_id.startswith("ELIG-") and match.status.value == "미충족"
                 add(f"t2_match:{match.requirement_id}", "needs_review",
-                    f"{match.requirement_id}: {match.status.value}. 원본 증빙 및 요구 조건을 확인해야 합니다.")
+                    f"{match.requirement_id}: {match.status.value}. 원본 증빙 및 요구 조건을 확인해야 합니다.", blocking=suspected)
                 continue
             supported = bool(match.company_evidence)
             for evidence in match.company_evidence:
@@ -183,6 +186,8 @@ def evaluate_agent23(state: dict[str, Any]) -> dict[str, Any]:
         else:
             add(prefix + ":award", "passed", "연결된 낙찰정보가 없으며 낙찰자·금액을 주장하지 않습니다.")
 
-    status = "needs_review" if any(x["status"] == "needs_review" for x in checks) else "passed"
-    return {"agent23_evaluation": {"status": status, "checks": checks,
+    # 상태는 차단성 항목으로 정한다. 참고 항목은 advisories로 따로 남겨 보고서·결재 화면에 보여준다.
+    status = "needs_review" if any(x["status"] == "needs_review" and x["blocking"] for x in checks) else "passed"
+    advisories = [x for x in checks if x["status"] == "needs_review" and not x["blocking"]]
+    return {"agent23_evaluation": {"status": status, "checks": checks, "advisories": advisories,
             "scope": "회사 자료와 T2 판단, T3 후보와 원문 식별·발췌의 연결 검사. 법적 자격·실적 인정·유사성의 최종 판정은 담당자 확인 필요."}}

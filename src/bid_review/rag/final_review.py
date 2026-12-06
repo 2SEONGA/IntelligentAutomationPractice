@@ -5,8 +5,11 @@
 t4_route 분기 (plan_after_report)
 - 검증 failed(또는 생성 실패)이고 재생성 0회     → regenerate  (t4_report로 돌아가 한 번 다시 만든다)
 - 재생성 후에도 failed                            → final_review
-- 판정 보류 / 검증 needs_review / T2·T3 평가 needs_review → final_review
-- 판정이 정해졌고(Go·조건부 Go·No-Go) 검증 passed  → end
+- 판정 보류 / 차단성 검증 needs_review / T2·T3 평가 차단성 항목 → final_review
+- 판정이 정해졌고(Go·조건부 Go·No-Go) 차단성 항목 없음 → end (참고 항목 advisories는 보고서·결재 화면에 표시)
+
+차단성(blocking): 금액·마감일 원문 근거 없음, T1 금액 불일치, 참가자격 미충족 의심, 법인명 불일치, 공고 식별 충돌, 데이터 불일치(failed)
+참고(advisory): 기술 요구사항 부분 충족, 담당자가 이미 승인한 T1.5 미확인 항목, 시장 데이터 부족, 회사 증빙 한계
 
 final_review: checkpointer가 있으면 interrupt()로 멈추고 결재 응답을 받는다(웹 결재함의 본부장 결정이 이 지점을 재개한다).
 checkpointer가 없으면 decision="final_review_required"로 끝낸다. AI는 최종 결정을 쓰지 않는다(사람 응답만 final_decision이 된다).
@@ -23,8 +26,15 @@ SETTLED = {"Go", "조건부 Go", "No-Go"}
 
 
 def _evaluation_pending(state: dict[str, Any]) -> int:
+    """T2·T3 평가의 차단성 확인 항목 수(참고 항목은 세지 않는다). blocking 표시가 없는 예전 기록은 차단성으로 본다."""
     evaluation = state.get("agent23_evaluation") or {}
-    return sum(1 for check in evaluation.get("checks", []) if check.get("status") == "needs_review")
+    return sum(1 for check in evaluation.get("checks", [])
+               if check.get("status") == "needs_review" and check.get("blocking", True))
+
+
+def advisory_count(state: dict[str, Any]) -> int:
+    return len((state.get("report_validation") or {}).get("advisories") or []) + \
+        len((state.get("agent23_evaluation") or {}).get("advisories") or [])
 
 
 def plan_after_report(state: dict[str, Any]) -> dict[str, Any]:
@@ -41,12 +51,15 @@ def plan_after_report(state: dict[str, Any]) -> dict[str, Any]:
     if decision not in SETTLED:
         reasons.append(f"판정 {decision or '없음'}(보류)")
     if validation == "needs_review":
-        reasons.append("보고서 검증에서 근거·판단 보완 필요")
+        blocking = [c["check_id"] for c in (state.get("report_validation") or {}).get("checks", [])
+                    if c.get("blocking", True) and c.get("status") == "needs_review"]
+        reasons.append("보고서 검증 차단성 항목(" + ", ".join(blocking[:4]) + ")" if blocking else "보고서 검증 보완 필요")
     if pending := _evaluation_pending(state):
-        reasons.append(f"T2·T3 근거 평가 확인 항목 {pending}건")
+        reasons.append(f"T2·T3 근거 평가 차단성 항목 {pending}건")
     if reasons:
         return {"action": "final_review", "reason": " / ".join(reasons) + " → 담당자 최종 검토"}
-    return {"action": "end", "reason": f"판정 {decision}, 보고서 검증 통과 → 종료(결재는 웹에서 진행)"}
+    note = f", 참고 항목 {n}건은 보고서·결재 화면에 표시" if (n := advisory_count(state)) else ""
+    return {"action": "end", "reason": f"판정 {decision}, 차단성 검증 항목 없음 → 종료{note}(결재는 웹에서 진행)"}
 
 
 def validate_final_review_response(response: Any, state: dict[str, Any]) -> dict[str, Any]:

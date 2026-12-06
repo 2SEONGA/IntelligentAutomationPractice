@@ -70,10 +70,14 @@ def test_embedding_failure_keeps_keyword_and_old_semantic_search() -> None:
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def test_no_index_is_skipped() -> None:
+def test_missing_index_is_created_not_silently_skipped() -> None:
+    """새로 clone한 환경(색인 없음): 조용히 건너뛰지 않고 빈 색인을 만든 뒤 이번 문서를 넣는다."""
     folder = Path(tempfile.mkdtemp())
     try:
-        assert live_index.ensure_indexed(NEW_RFP, rag_dir=folder).startswith("skipped")
+        status = live_index.ensure_indexed(NEW_RFP, rag_dir=folder, embed=lambda texts: [[0.0] for _ in texts])
+        assert status.startswith("새 색인 생성, indexed"), status
+        assert (folder / "retrieval.sqlite3").is_file() and (folder / "chunks.jsonl").stat().st_size > 0
+        assert live_index.ensure_indexed(NEW_RFP, rag_dir=folder) == "already_indexed"
     finally:
         shutil.rmtree(folder, ignore_errors=True)
 

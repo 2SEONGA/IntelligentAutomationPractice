@@ -17,12 +17,15 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
     checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     checks: list[dict[str, str]] = []
 
-    def add(check_id: str, status: str, detail: str) -> None:
-        checks.append({"check_id": check_id, "status": status, "detail": detail})
+    def add(check_id: str, status: str, detail: str, *, blocking: bool | None = None) -> None:
+        """blocking: 이 항목이 남으면 보고서를 그대로 끝낼 수 없음. failed는 항상 차단성, needs_review는 지정한 것만."""
+        checks.append({"check_id": check_id, "status": status, "detail": detail,
+                       "blocking": status == "failed" if blocking is None else blocking})
 
     def finish(status: str, report: BidReviewReport | None = None) -> dict[str, Any]:
         update: dict[str, Any] = {"report_validation": {
             "status": status, "checked_at": checked_at, "checks": checks,
+            "advisories": [x for x in checks if x["status"] == "needs_review" and not x["blocking"]],
             "scope": "구조화 데이터 일치·근거 보존 검사. 자연어 전체의 의미·원문 진위·입찰 자격 확정은 범위 밖.",
         }}
         if status != "not_run":
@@ -75,7 +78,9 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
         same = state["report_details"].get("agent23_evaluation") == evaluation
         add("agent23_transfer", "passed" if same else "failed", "T2·T3 평가 결과의 보고서 상세 전달 일치")
         add("agent23_evidence", "passed" if evaluation.get("status") == "passed" else "needs_review",
-            "T2·T3 근거 평가 상태: " + str(evaluation.get("status", "누락")))
+            "T2·T3 근거 평가 상태: " + str(evaluation.get("status", "누락"))
+            + (f" (참고 항목 {len(evaluation.get('advisories') or [])}건)" if evaluation.get("advisories") else ""),
+            blocking=evaluation.get("status") not in {"passed", None})
 
     overview = g2b_overview(state)
     if overview or "g2b_overview" in state["report_details"]:
@@ -91,13 +96,37 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
         same_source = (scale.source_document, scale.source_page, scale.source_excerpt) == (
             field.source_document, field.source_page, field.source_excerpt)
         add("budget_citation", "passed" if same_source else "failed", "사업금액 근거 문서·페이지·발췌 보존 확인")
-    if amount is None or not (rfp.basic_info.budget_krw.source_page and rfp.basic_info.budget_krw.source_excerpt.strip()):
-        add("budget_evidence", "needs_review", "사업금액 또는 원문 페이지·발췌 확인 필요")
+    budget_field = rfp.basic_info.budget_krw
+    human_budget = budget_field.source_excerpt.startswith("담당자 직접 입력:")
+    if amount is None or not (budget_field.source_page and budget_field.source_excerpt.strip()):
+        if human_budget and amount is not None:  # 담당자가 원문을 보고 직접 확정한 금액: 차단하지 않고 참고로 남긴다
+            add("budget_evidence", "needs_review", f"사업금액은 담당자 직접 입력값({amount:,}원)입니다. 원문 쪽은 기록되지 않았습니다.",
+                blocking=False)
+        else:
+            add("budget_evidence", "needs_review", "사업금액 또는 원문 페이지·발췌 확인 필요", blocking=True)
     if amount is not None and rfp.basic_info.budget_krw.value != amount:
-        add("t1_budget_consistency", "needs_review", "T1 사업 개요와 기본정보 금액이 다르거나 한쪽이 미확인입니다.")
+        add("t1_budget_consistency", "needs_review", "T1 사업 개요와 기본정보 금액이 다르거나 한쪽이 미확인입니다.", blocking=True)
+    basic = rfp.basic_info
+    notice_basic = ((state.get("notice_pdf_analysis") or {}).get("basic_info") or {})  # 마감일은 보통 입찰공고문에 있다
+    deadline_ok = any(field.value and field.source_page for field in (basic.proposal_deadline, basic.bid_deadline)) \
+        or any((notice_basic.get(key) or {}).get("value") and (notice_basic.get(key) or {}).get("source_page")
+               for key in ("proposal_deadline", "bid_deadline")) \
+        or bool((g2b_overview(state) or {}).get("bid_closing"))
+    add("deadline_evidence", "passed" if deadline_ok else "needs_review",
+        "제안서·입찰 마감일 원문 근거(제안요청서·입찰공고문 또는 나라장터 입찰 마감) 확인" if deadline_ok
+        else "제안서·입찰 마감일의 원문 근거가 없습니다(나라장터 입찰 마감도 없음).", blocking=not deadline_ok)
+    if (state.get("case_identity") or {}).get("conflicts"):
+        add("case_identity", "needs_review", "공고 식별 정보 불일치: " + "; ".join(state["case_identity"]["conflicts"]), blocking=True)
+    participation = report.participation
+    if participation and participation.unmet:
+        add("participation_unmet", "needs_review",
+            "법적 참가자격 미충족 의심: " + ", ".join(participation.unmet) + " (No-Go 근거, 담당자가 원문으로 확인)",
+            blocking=report.decision_status.value != "No-Go")  # 이미 No-Go로 판정했으면 결론과 일치 → 참고
 
-    if not rfp.eligibility_requirements or any(not x.evidence.is_located() for x in rfp.eligibility_requirements):
-        add("eligibility_evidence", "needs_review", "참가자격 항목 또는 위치가 특정된 원문 근거 확인 필요")
+    if not rfp.eligibility_requirements:
+        add("eligibility_evidence", "needs_review", "참가자격 항목을 찾지 못했습니다.", blocking=True)
+    elif any(not x.evidence.is_located() for x in rfp.eligibility_requirements):
+        add("eligibility_evidence", "needs_review", "일부 참가자격 항목의 원문 위치가 특정되지 않았습니다.", blocking=False)
 
     # State.market과 보고서가 함께 바뀐 경우에도 원래 T3 후보와 다시 대조한다.
     expected_market = build_market_result(
@@ -111,17 +140,18 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
     add("t3_candidates", "passed" if expected_market == actual_market else "failed",
         "공고 출처·유사사업 후보·미확인 사항을 원래 T3 결과와 대조")
     if market.unknown_items:
-        add("market_evidence", "needs_review", " / ".join(market.unknown_items))
+        add("market_evidence", "needs_review", " / ".join(market.unknown_items), blocking=False)
 
     verification_status = (state.get("verification") or {}).get("status")
     if verification_status != "confirmed":
         approved = state.get("review_decision") == "approved" and bool(str(state.get("review_note") or "").strip())
         add("t15_gate", "needs_review" if approved else "failed",
-            "담당자 승인 후 진행했으나 미확인 항목은 유지됩니다." if approved else "T1.5 미통과·승인 기록 없음")
+            "담당자 승인 후 진행했으나 미확인 항목은 유지됩니다." if approved else "T1.5 미통과·승인 기록 없음",
+            blocking=not approved)  # 담당자가 이미 승인한 미확인 항목은 참고
     if state.get("decision") not in {"company_matching_complete", "human_approved_company_matching_complete"}:
         add("t2_gate", "failed", "T2 완료 상태가 아닙니다.")
     if capability.human_review_items or capability.evidence_limitations:
-        add("company_evidence", "needs_review", "회사 분석의 담당자 확인사항·근거 한계가 남아 있습니다.")
+        add("company_evidence", "needs_review", "회사 분석의 담당자 확인사항·근거 한계가 남아 있습니다.", blocking=False)
     matches = capability.requirement_matches + capability.eligibility_matches + capability.staffing_matches
     if not matches or any(
         x.status.value != "충족" or not x.company_evidence or any(
@@ -129,7 +159,7 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
             for e in x.company_evidence
         ) for x in matches
     ):
-        add("company_matches", "needs_review", "회사 요건별 판단·증빙에 확인이 필요한 항목이 있습니다.")
+        add("company_matches", "needs_review", "회사 요건별 판단·증빙에 확인이 필요한 항목이 있습니다.", blocking=False)
 
     topics = {x.topic for x in report.key_findings}
     required_topics = {"핵심 적합 요인", "핵심 리스크", "시장·경쟁 환경", "LangGraph 보고서 검증 상태"}
@@ -139,6 +169,8 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
                   for finding in report.key_findings for ref in finding.evidence_references)
     add("source_references", "passed" if refs_ok else "failed",
         "보고서 참조 식별자 검사. 실제 debug 파일 저장·존재 여부는 아직 검사하지 않습니다.")
-    states = {x["status"] for x in checks}
-    status = "failed" if "failed" in states else "needs_review" if "needs_review" in states else "passed"
+    # 상태는 차단성 항목으로만 정한다. 참고 항목(advisories)은 보고서·결재 화면에 표시하고 흐름을 막지 않는다.
+    blocking = [x for x in checks if x["blocking"]]
+    status = ("failed" if any(x["status"] == "failed" for x in blocking)
+              else "needs_review" if any(x["status"] == "needs_review" for x in blocking) else "passed")
     return finish(status, report)
