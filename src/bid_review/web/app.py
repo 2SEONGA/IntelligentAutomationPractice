@@ -607,7 +607,20 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
             raise HTTPException(400, str(exc)) from None
 
     @app.put("/api/runs/{run_id}/decision")
-    def put_decision(run_id: str, body: DecisionBody, _: str = Depends(require("director"))) -> dict:
+    def put_decision(run_id: str, body: DecisionBody, role: str = Depends(require("director"))) -> dict:
+        try:
+            path = runs.decode_run_id(run_id)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from None
+        if body.decision not in runs.DECISIONS or not (body.reason or "").strip():
+            raise HTTPException(400, "결정(Go·보류·No-Go)과 결정 사유를 입력하세요")
+        status = runs.workflow(path.parent)["status"]
+        if status not in ("결재 대기", "결정 완료") or path != runs.current_report(path.parent):
+            raise runs.Conflict(f"지금 상태({status})에서는 결정할 수 없어요.", status)
+        try:  # 그래프가 최종 검토(final_review)에서 멈춰 있으면 결정을 그 지점에 전달해 LangGraph 실행을 끝낸다
+            langgraph_job.resume_final_review(path.parent, path, decision=body.decision, note=body.reason.strip(), role=role)
+        except ValueError as exc:
+            raise runs.Conflict(str(exc), status) from None
         try:
             return runs.save_decision(run_id, body.decision, body.reason)
         except ValueError as exc:
@@ -622,9 +635,16 @@ def create_app(job_manager: JobManager | None = None, allowed_hosts: tuple[str, 
         except ValueError as exc:
             raise HTTPException(404, str(exc)) from None
         try:
-            return runs.transition(run_id, body.action, role, body.reason, body.request)
+            flow = runs.transition(run_id, body.action, role, body.reason, body.request)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from None
+        if body.action == "reject":  # 본부장 반려: 최종 검토 중단 지점이 있으면 반려로 재개(같은 결재 흐름 하나)
+            path = runs.decode_run_id(run_id)
+            try:
+                langgraph_job.resume_final_review(path.parent, path, decision=None, note=body.reason.strip(), role=role)
+            except ValueError:
+                pass  # 그래프 쪽 반려 기록 실패는 웹 결재 기록을 되돌리지 않는다
+        return flow
 
     @app.post("/api/runs/{run_id}/rerun")
     def rerun(run_id: str, body: RunOptions, role: str = Depends(require("staff"))) -> dict:

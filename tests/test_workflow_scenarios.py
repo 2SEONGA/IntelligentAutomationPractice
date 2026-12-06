@@ -102,7 +102,12 @@ class WorkflowScenarios(unittest.TestCase):
         nodes = self.nodes(state)
         self.assertEqual(nodes, ["t1_extract", "g2b_notice_lookup", "t15_verify", "t15_route",
                                  "t2_company_rag_retrieval", "t2_company_match", "t3_similar_projects",
-                                 "t23_evaluate", "t4_report", "t4_validate"])
+                                 "t23_evaluate", "t4_report", "t4_validate", "t4_route", *nodes[11:]])
+        # T4 뒤 조건부 분기: 판정이 정해지고 검증 passed면 종료, 아니면 최종 검토(checkpointer 없으면 final_review_required)
+        self.assertIn(state["routing_plan_after_report"]["action"], {"end", "final_review"})
+        if state["routing_plan_after_report"]["action"] == "final_review":
+            self.assertEqual(nodes[-1], "final_review")
+            self.assertEqual(state["decision"], "final_review_required")
         self.assertEqual(calls, 0)
         self.assertEqual(state["routing_plan"]["action"], "company_match")
         self.assertIn("report_validation", state)

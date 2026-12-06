@@ -290,3 +290,32 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
     print("app OK")
+
+
+def test_director_decision_resumes_langgraph_final_review() -> None:
+    """결재(본부장 결정)가 LangGraph final_review 중단 지점을 재개한다. 결재 기능과 그래프가 두 갈래로 나뉘지 않는다."""
+    from unittest.mock import patch
+    from bid_review.rag import hitl_runtime
+    c = client()
+    run_id = events(c, upload(c).json()["job_id"])[-1]["run_id"]
+    staff, director = {"X-Role": "staff"}, {"X-Role": "director"}
+    path = runs.decode_run_id(run_id)
+    runs.core_review_path(path.parent).write_text(json.dumps({
+        "reviewed_report": path.name, "decision": "final_review_required",
+        "report": {"decision_status": "조건부 Go"},
+        "hitl": {"thread_id": "web-final", "status": "paused", "interrupt_id": "int-final"}}), encoding="utf-8")
+    assert c.put(f"/api/runs/{run_id}/workflow", json={"action": "submit"}, headers=staff).status_code == 200
+    done = {"thread_id": "web-final", "status": "completed", "interrupts": [], "task_errors": [],
+            "state": {"decision": "final_review_complete", "final_decision": "Go", "report": {"decision_status": "조건부 Go"}}}
+    with patch.object(hitl_runtime, "resume_review", return_value=done) as resume:
+        saved = c.put(f"/api/runs/{run_id}/decision", json={"decision": "Go", "reason": "공동수급 확보 확인"}, headers=director)
+    assert saved.status_code == 200, saved.text
+    thread, interrupt, response = resume.call_args.args
+    assert (thread, interrupt) == ("web-final", "int-final")
+    assert response == {"action": "override", "reviewer": "director", "note": "공동수급 확보 확인", "final_decision": "Go"}
+    state = runs.load_core_review(path.parent, path)
+    assert state["decision"] == "final_review_complete" and state["final_decision"] == "Go"
+    # 그래프가 이미 끝난 뒤 다시 결정하면 그래프는 건드리지 않고 웹 기록만 바꾼다
+    with patch.object(hitl_runtime, "resume_review") as again:
+        assert c.put(f"/api/runs/{run_id}/decision", json={"decision": "보류", "reason": "재검토"}, headers=director).status_code == 200
+    again.assert_not_called()

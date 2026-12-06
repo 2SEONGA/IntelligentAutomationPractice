@@ -60,6 +60,7 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
           </Typography>
         </Card>
       </div>
+      <FinalReviewNote review={run.core_review as Record<string, any> | null} />
       {report.participation && <ParticipationPanel participation={report.participation} />}
       {recommendationsDiffer(report.decision_status, summary.recommendation) && (
         <SectionMessage variant="cautionary" description={`보고서는 '${report.decision_status}', 체크리스트는 '${summary.recommendation}'입니다.`}>
@@ -68,6 +69,35 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
       )}
     </>
   );
+}
+
+/** LangGraph t4_route → final_review 상태. 결재(본부장 결정)가 이 중단 지점을 재개한다. */
+function FinalReviewNote({ review }: { review: Record<string, any> | null }) {
+  if (!review) return null;
+  const reason = review.routing_plan_after_report?.reason as string | undefined;
+  if (review.decision === "final_review_required") {
+    return (
+      <SectionMessage variant="cautionary" description={`${reason ?? "보고서 검증에서 사람 확인이 필요해요."} 결재를 올리면 본부장 결정으로 검토 흐름이 끝나요.`}>
+        최종 검토가 필요해요
+      </SectionMessage>
+    );
+  }
+  if (review.decision === "final_review_complete" || review.decision === "final_review_rejected") {
+    const last = (review.final_review_history ?? []).at(-1) ?? {};
+    return (
+      <SectionMessage variant="info" description={`${last.reviewer ?? ""} · ${last.note ?? ""}`}>
+        {review.decision === "final_review_complete" ? `최종 검토 완료: ${review.final_decision}` : "최종 검토에서 반려됨"}
+      </SectionMessage>
+    );
+  }
+  if (review.routing_plan_after_report?.action === "end") {
+    return (
+      <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">
+        보고서 검증 통과 · 판정이 정해져 자동 검토 흐름은 끝났어요({reason}).
+      </Typography>
+    );
+  }
+  return null;
 }
 
 const STATUS_TONE: Record<string, string> = { "충족": "Go", "미충족": "No-Go", "정보 없음": "보류", "확보 필요": "조건부 Go", "제출 준비": "none", "참고": "none" };

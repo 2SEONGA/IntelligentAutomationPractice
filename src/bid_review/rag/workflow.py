@@ -40,6 +40,7 @@ COMPANY_MIN_SCORE = 0.36
 from .retriever import RetrievedEvidence, search_keyword
 from ..models import RFPAnalysisResult, RetrievedCompanyEvidenceCandidate
 from ..money import parse_krw
+from .final_review import make_final_review_node, plan_after_report, route_after_report
 from .verification import (
     CoreInfoVerification, EvidenceCitation, T15Verifier, VerificationCheck,
     VerificationStatus, _category_state,
@@ -89,6 +90,10 @@ class BidReviewState(TypedDict, total=False):
     t4_status: str
     report_details: dict[str, Any] | None
     report_validation: dict[str, Any]
+    report_attempts: int  # T4 보고서 재생성 횟수(t4_route가 검증 실패 시 한 번 다시 만든다)
+    routing_plan_after_report: dict[str, Any]  # t4_route 분기 결정(action·reason)
+    final_decision: str | None  # 최종 검토에서 사람이 정한 결정(Go/조건부 Go/No-Go/보류). AI는 쓰지 않는다
+    final_review_history: list[dict[str, Any]]
     run_id: str
     source_fingerprints: dict[str, dict[str, str]]
     review_history: list[dict[str, Any]]
@@ -604,6 +609,15 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
                 "routing_reasons": state.get("routing_reasons") or verification.routing_reasons or [
                     "핵심정보 검증 결과를 담당자가 확인해야 합니다."]}
 
+    def route_report(state: BidReviewState) -> dict[str, Any]:
+        """T4 검증 뒤 예외 여부 판단: 재생성 / 최종 검토 / 종료."""
+        plan = plan_after_report(state)
+        update: dict[str, Any] = {"routing_plan_after_report": plan,
+                                  "routing_reasons": [*(state.get("routing_reasons") or []), f"T4 이후: {plan['reason']}"]}
+        if plan["action"] == "regenerate":
+            update["report_attempts"] = int(state.get("report_attempts") or 0) + 1
+        return update
+
     graph = StateGraph(BidReviewState)
     def tracked(name, node):
         def execute(state):
@@ -618,7 +632,8 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
         ("t1_reanalyze", reanalyze_interpretation), ("t2_company_rag_retrieval", retrieve_company_evidence),
         ("t2_company_match", company_match), ("t3_similar_projects", similar_projects),
         ("t23_evaluate", evaluate_agent23), ("t4_report", generate_t4_report),
-        ("t4_validate", validate_t4_report), ("human_review", human_review),
+        ("t4_validate", validate_t4_report), ("t4_route", route_report),
+        ("final_review", make_final_review_node(checkpointer)), ("human_review", human_review),
     ):
         graph.add_node(name, tracked(name, node))
     if market_mode == "live_awards":
@@ -651,7 +666,11 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
         graph.add_edge("t3_similar_projects", "t3_live_awards")
     graph.add_edge("t23_evaluate", "t4_report")
     graph.add_edge("t4_report", "t4_validate")
-    graph.add_edge("t4_validate", END)
+    graph.add_edge("t4_validate", "t4_route")
+    graph.add_conditional_edges("t4_route", route_after_report, {
+        "regenerate": "t4_report", "final_review": "final_review", "end": END,
+    })
+    graph.add_edge("final_review", END)
     graph.add_conditional_edges("human_review", route_after_human_review, {
         "company_match": "analysis_fork" if workflow_mode == "parallel" else "t2_company_rag_retrieval",
         "reverify": "t15_verify", "end": END,

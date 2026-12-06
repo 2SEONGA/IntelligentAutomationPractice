@@ -223,7 +223,8 @@ def transition(run_id: str, action: str, role: str, reason: str = "", request: s
         if action in ("submit", "resubmit"):
             core_review = load_core_review(path.parent, path) or {}
             if core_review.get("decision") not in (
-                "company_matching_complete", "human_approved_company_matching_complete"
+                "company_matching_complete", "human_approved_company_matching_complete",
+                "final_review_required",  # T4 뒤 최종 검토에서 멈춘 건: 결재가 그 중단 지점을 재개한다
             ):
                 raise Conflict("결재를 올리기 전에 T1.5 핵심정보 검토와 T2 회사 역량 분석을 완료하세요.", workflow(path.parent)["status"])
         return _record(path, action, role, target, (source,), reason=reason.strip(), request=request)

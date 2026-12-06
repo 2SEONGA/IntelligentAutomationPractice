@@ -151,7 +151,7 @@ def record_stage(state: dict[str, Any], node: str, update: dict[str, Any],
     history = list(state.get("execution_history") or [])
     verification = update.get("verification") or {}
     evaluation = update.get("agent23_evaluation") or {}
-    plan = update.get("routing_plan") or {}
+    plan = update.get("routing_plan") or update.get("routing_plan_after_report") or {}
     reviewed = update.get("review_history") or []
     event: dict[str, Any] = {
         "event_id": uuid4().hex,

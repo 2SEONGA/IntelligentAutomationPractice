@@ -117,6 +117,7 @@ NODE_LABELS = {
     "analysis_fork": "T2·T3 병렬 분기", "t2_company_rag_retrieval": "T2 회사자료 검색", "t2_company_match": "T2 회사 역량 분석",
     "t3_similar_projects": "T3 유사 과거 사업", "t3_live_awards": "T3 낙찰 정보", "t23_evaluate": "T2·T3 평가",
     "t4_report": "T4 보고서 작성", "t4_validate": "T4 보고서 검증",
+    "t4_route": "T4 이후 다음 단계 결정", "final_review": "최종 검토(결재)",
 }
 
 
@@ -168,6 +169,13 @@ def start_review(pdf_path, *, company_path=None, notice_pdf_path=None, notice_no
         return _snapshot(graph, thread_id)
 
 
+def pending_kind(snapshot: dict[str, Any]) -> str | None:
+    """멈춘 지점의 종류: bid_review(T1.5 담당자 검토) / final_review(T4 뒤 최종 검토) / None."""
+    if snapshot.get("status") != "paused" or not snapshot.get("interrupts"):
+        return None
+    return (snapshot["interrupts"][0].get("value") or {}).get("kind")
+
+
 def review_status(thread_id, *, db_path=DEFAULT_DB, graph_factory=_factory):
     _config(thread_id)
     with _open(db_path, graph_factory) as graph:
@@ -186,8 +194,13 @@ def resume_review(thread_id, interrupt_id, response, *, db_path=DEFAULT_DB, grap
             if state.get(key) != stored["path"] or _fingerprint(stored["path"]) != stored:
                 raise ValueError(f"입력 파일이 변경됐습니다: {key}. 새 실행으로 검토해야 합니다.")
         # 잘못된 응답은 체크포인트에 전달하기 전에 거부한다. 중단 상태를 그대로 유지한다.
-        clean = validate_review_response(response, state)
-        # 정규화된 후보의 내부 메타데이터 대신 원래 네 필드 응답을 전달한다.
-        clean["corrections"] = response.get("corrections", {})
+        if (pending[0].get("value") or {}).get("kind") == "final_review":  # T4 뒤 최종 검토(결재)
+            from .final_review import validate_final_review_response  # noqa: PLC0415
+            validate_final_review_response(response, state)
+            clean = dict(response)
+        else:
+            clean = validate_review_response(response, state)
+            # 정규화된 후보의 내부 메타데이터 대신 원래 네 필드 응답을 전달한다.
+            clean["corrections"] = response.get("corrections", {})
         graph.invoke(Command(resume=clean), _config(thread_id))
         return _snapshot(graph, thread_id)

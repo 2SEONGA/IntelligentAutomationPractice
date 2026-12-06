@@ -364,9 +364,18 @@ class HITLTests(unittest.TestCase):
             result = resume_review("real-graph", first["interrupts"][0]["id"],
                 {"action": "approve", "reviewer": "테스트 담당자", "note": "연결 검증용 승인", "corrections": {}},
                 db_path=self.db, graph_factory=w.create_bid_review_graph)
-            self.assertEqual(result["status"], "completed")
+            # 승인 → T2·T3·T4 → t4_route. 검증 needs_review라 최종 검토(final_review)에서 다시 멈춘다.
+            self.assertEqual(result["status"], "paused")
+            self.assertEqual(result["interrupts"][0]["value"]["kind"], "final_review")
             self.assertIn("report", result["state"])
             self.assertEqual(result["state"]["report_validation"]["status"], "needs_review")
+            done = resume_review("real-graph", result["interrupts"][0]["id"],
+                {"action": "override", "reviewer": "본부장", "note": "근거 확인 후 보류", "final_decision": "보류"},
+                db_path=self.db, graph_factory=w.create_bid_review_graph)
+            self.assertEqual(done["status"], "completed")
+            self.assertEqual(done["state"]["final_decision"], "보류")
+            self.assertEqual(done["state"]["decision"], "final_review_complete")
+            self.assertEqual([e["node"] for e in done["state"]["execution_history"]][-3:], ["t4_validate", "t4_route", "final_review"])
             self.assertEqual(extractor.return_value.analyze.call_count, 1)
             self.assertEqual(verifier.return_value.verify.call_count, 1)
             self.assertEqual(matcher.return_value.analyze.call_count, 1)

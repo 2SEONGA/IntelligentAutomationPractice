@@ -48,8 +48,38 @@ def core_result(snapshot: dict) -> dict:
     result["hitl"] = {"thread_id": snapshot["thread_id"], "status": snapshot["status"],
                       "interrupt_id": snapshot["interrupts"][0]["id"] if snapshot["interrupts"] else None}
     if snapshot["status"] == "paused":
-        result["decision"] = "human_review_required"  # 중단 시점 State에는 아직 판정이 없다.
+        if _final_review_pending(snapshot):
+            result["decision"] = "final_review_required"  # T4 보고서까지 만들고 최종 검토(결재)에서 멈춤
+        else:
+            result["decision"] = "human_review_required"  # T1.5 담당자 검토에서 멈춤(아직 판정 없음)
     return result
+
+
+def _final_review_pending(snapshot: dict) -> bool:
+    return snapshot["status"] == "paused" and bool(snapshot["interrupts"]) and \
+        (snapshot["interrupts"][0].get("value") or {}).get("kind") == "final_review"
+
+
+def resume_final_review(case: Path, report: Path, *, decision: str | None, note: str, role: str) -> dict | None:
+    """결재(본부장 결정·반려)를 LangGraph final_review 중단 지점에 전달한다. 멈춰 있지 않으면 None(웹 기록만).
+
+    decision=None이면 반려(reject). AI 권고와 같으면 approve, 다르면 override(final_decision).
+    """
+    saved = runs.load_core_review(case, report) or {}
+    paused = saved.get("hitl") or {}
+    if saved.get("decision") != "final_review_required" or not paused.get("interrupt_id"):
+        return None
+    from ..rag import hitl_runtime  # noqa: PLC0415
+    recommended = ((saved.get("report") or {}).get("decision_status"))
+    if decision is None:
+        response = {"action": "reject", "reviewer": role, "note": note}
+    elif decision == recommended:
+        response = {"action": "approve", "reviewer": role, "note": note}
+    else:
+        response = {"action": "override", "reviewer": role, "note": note, "final_decision": decision}
+    snapshot = hitl_runtime.resume_review(paused["thread_id"], paused["interrupt_id"], response)
+    return runs.store_core_review(report, core_result(snapshot), action=f"final_review_{response['action']}",
+                                  reason=note, role=role)
 
 
 def _hold_report(state: dict, rfp: RFPAnalysisResult | None = None) -> BidReviewReport:
@@ -88,7 +118,8 @@ def write_artifacts(case: Path, snapshot: dict, *, action: str, reason: str, rol
     debug.mkdir(parents=True, exist_ok=True)
     BidReviewCrew._write(debug / "01_rfp_analysis", rfp, rfp_markdown(rfp))
     report_path = case / f"{_report_artifact_stem()}.json"
-    if snapshot["status"] == "completed" and state.get("report") and state.get("report_validation"):
+    finished = snapshot["status"] == "completed" or _final_review_pending(snapshot)
+    if finished and state.get("report") and state.get("report_validation"):
         from ..rag.report_export import _report_markdown  # noqa: PLC0415 - T4 보고서와 같은 표기
         capability = CapabilityMatchingResult.model_validate(state["capability"])
         market = MarketResearchResult.model_validate(state["market"])
@@ -140,7 +171,7 @@ def main() -> None:
         print("[실패] LangGraph 실행 오류: " + "; ".join(snapshot["task_errors"]), flush=True)
         sys.exit(1)
     print("[STAGE] agent1 done", flush=True)
-    if args.mode == "live" and snapshot["status"] == "completed":
+    if args.mode == "live" and (snapshot["status"] == "completed" or _final_review_pending(snapshot)):
         print("[CrewAI] T4 검증 결과로 브리핑 생성", flush=True)
     path = write_artifacts(case, snapshot, action="analyze", reason="웹 첫 실행(LangGraph)", role="system",
                            live=args.mode == "live")
