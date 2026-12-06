@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-STATUS_KO = {"confirmed": "확인 완료", "retrieve_more": "근거 부족", "human_review": "담당자 확인", "conflict": "충돌"}
+STATUS_KO = {"confirmed": "확인 완료", "retrieve_more": "근거 부족", "human_review": "근거 찾음·담당자 확인", "conflict": "충돌"}
 
 
 def _claim_status(state: dict[str, Any], category: str, field: str) -> str | None:
@@ -24,19 +24,26 @@ def _short(text: str, limit: int = 60) -> str:
 
 def build_rag_usage(state: dict[str, Any]) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
-    # 1) T1.5 추가 검색: 근거가 부족한 핵심정보(금액·일정·자격)를 공고 문서 색인에서 다시 찾아 재검증에 넣는다
+    # 1) T1.5 추가 검색: 근거가 부족한 핵심정보(금액·일정·자격)를 공고 문서 색인에서 다시 찾아 재검증에 넣는다.
+    #    대상(category, field)마다 그 대상에 쓴 질의·찾은 청크·재검색 전후 상태를 따로 적는다.
     for entry in state.get("t15_retrieval_log") or []:
-        found = ", ".join(f"{c.get('document_type') or '문서'} p.{c.get('page') or '?'}" for c in entry.get("chunks", [])[:4])
         for target in entry.get("targets", []):
-            after = _claim_status(state, target["category"], target["field"])
-            before = target.get("before")
-            change = f"{STATUS_KO.get(before, before)} → {STATUS_KO.get(after, after)}" if before != after else \
-                f"상태 그대로({STATUS_KO.get(after, after)}), 담당자 확인 대상"
+            chunks = target.get("chunks") or []
+            found = ", ".join(f"{c.get('document_type') or '문서'} p.{c.get('page') or '?'}" for c in chunks[:4])
+            before, after = target.get("before"), target.get("after")
+            if after is None:
+                after = _claim_status(state, target["category"], target["field"])
+            if not chunks:
+                effect = f"찾은 근거 없음 · {STATUS_KO.get(after, after)}로 남음"
+            elif before != after:
+                effect = f"재검증 근거로 사용 · {STATUS_KO.get(before, before)} → {STATUS_KO.get(after, after)}"
+            else:
+                effect = f"재검증 근거로 사용 · 상태 그대로({STATUS_KO.get(after, after)})"
             rows.append({"stage": f"T1.5 추가 검색 {entry.get('round')}회차",
-                         "query": _short(" / ".join(entry.get("queries", [])[:2])),
+                         "query": _short(" / ".join((target.get("queries") or [])[:2])),
                          "found": found or "찾은 청크 없음",
                          "used_for": f"{target['category']}:{target['field']}",
-                         "effect": f"재검증 근거로 사용 · {change}"})
+                         "effect": effect})
     # 2) T2 회사 RAG: 요구사항별 회사 자료 검색 후보 → 상태 변경(부분 충족) 또는 담당자 확인 후보
     capability = state.get("capability") or {}
     candidates = state.get("company_evidence_candidates") or {}

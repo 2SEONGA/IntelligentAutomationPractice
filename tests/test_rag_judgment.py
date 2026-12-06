@@ -64,9 +64,9 @@ def test_rag_usage_table_covers_t15_t2_t3() -> None:
     from bid_review.rag.rag_usage import build_rag_usage, rag_usage_markdown
     state = {
         "verification": {"categories": {"amount": {"claims": [{"field": "budget_krw", "status": "confirmed"}]}}},
-        "t15_retrieval_log": [{"round": 1, "queries": ["사업 금액"], "targets": [
-            {"category": "amount", "field": "budget_krw", "before": "retrieve_more"}],
-            "chunks": [{"chunk_id": "c1", "document_type": "notice_pdf", "page": 3}]}],
+        "t15_retrieval_log": [{"round": 1, "targets": [
+            {"category": "amount", "field": "budget_krw", "before": "retrieve_more", "after": "confirmed",
+             "queries": ["사업 금액"], "chunks": [{"chunk_id": "c1", "document_type": "notice_pdf", "page": 3}]}]}],
         "rfp": {"requirements": [{"id": "DAR-001", "name": "데이터 이관"}]},
         "company_evidence_candidates": {"DAR-001": [{"record_id": "CAP-TECH-002", "semantic_score": 0.52}]},
         "capability": {"requirement_matches": [{"requirement_id": "DAR-001", "score": 0.5,
@@ -77,8 +77,23 @@ def test_rag_usage_table_covers_t15_t2_t3() -> None:
     rows = build_rag_usage(state)
     stages = [r["stage"] for r in rows]
     assert stages == ["T1.5 추가 검색 1회차", "T2 회사 RAG", "T3 유사 사업"]
+    assert rows[0]["query"] == "사업 금액"
     assert rows[0]["effect"].endswith("근거 부족 → 확인 완료") and "notice_pdf p.3" in rows[0]["found"]
     assert "부분 충족" in rows[1]["effect"] and "CAP-TECH-002(0.52)" in rows[1]["found"]
     assert "S5" in rows[2]["used_for"]
     md = "\n".join(rag_usage_markdown(rows))
     assert "RAG 검색 근거 → 판단 반영" in md and md.count("\n| T") == 3
+
+
+def test_t15_rows_are_per_target() -> None:
+    """대상마다 질의·찾은 청크·전후 상태가 다르게 표시된다(예전: 회차 전체 질의 앞 2개를 모든 행에 붙임)."""
+    from bid_review.rag.rag_usage import build_rag_usage
+    log = [{"round": 1, "targets": [
+        {"category": "amount", "field": "budget_krw", "before": "retrieve_more", "after": "human_review",
+         "queries": ["사업금액", "배정예산"], "chunks": [{"chunk_id": "a", "document_type": "rfp_pdf", "page": 3}]},
+        {"category": "schedule", "field": "bid_deadline", "before": "retrieve_more", "after": "retrieve_more",
+         "queries": ["입찰 마감"], "chunks": []}]}]
+    rows = build_rag_usage({"t15_retrieval_log": log})
+    assert [r["query"] for r in rows] == ["사업금액 / 배정예산", "입찰 마감"]
+    assert rows[0]["found"] == "rfp_pdf p.3" and rows[1]["found"] == "찾은 청크 없음"
+    assert "근거 부족 → 근거 찾음·담당자 확인" in rows[0]["effect"] and rows[1]["effect"].startswith("찾은 근거 없음")
