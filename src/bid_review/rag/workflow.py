@@ -95,6 +95,7 @@ class BidReviewState(TypedDict, total=False):
     report_details: dict[str, Any] | None
     report_validation: dict[str, Any]
     report_attempts: int  # T4 보고서 재생성 횟수(t4_route가 검증 실패 시 한 번 다시 만든다)
+    report_regeneration_notes: list[str]  # 재생성 때 검증 실패 항목으로 보정한 내용
     routing_plan_after_report: dict[str, Any]  # t4_route 분기 결정(action·reason)
     final_decision: str | None  # 최종 검토에서 사람이 정한 결정(Go/조건부 Go/No-Go/보류). AI는 쓰지 않는다
     final_review_history: list[dict[str, Any]]

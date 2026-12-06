@@ -26,6 +26,60 @@ def g2b_overview(state: dict[str, Any]) -> dict[str, Any] | None:
             "api_fields": {"buyer": "dminsttNm", "bid_closing": "bidClseDt"}}
 
 
+REQUIRED_TOPICS = ("핵심 적합 요인", "핵심 리스크", "시장·경쟁 환경")
+
+
+def _confirmed_budget(state: dict[str, Any], rfp: RFPAnalysisResult) -> tuple[int | None, str]:
+    """T1.5가 확인한 사업금액(확인 완료 claim 값) → 없으면 T1 요약 값."""
+    for claim in (((state.get("verification") or {}).get("categories") or {}).get("amount") or {}).get("claims", []):
+        if claim.get("field") == "budget_krw" and claim.get("status") == "confirmed" and isinstance(claim.get("claim"), int):
+            return claim["claim"], "T1.5 확인값"
+    return rfp.project_summary.budget_krw, "T1 사업금액(T1.5 미확정)"
+
+
+def repair_report(report, rfp: RFPAnalysisResult, state: dict[str, Any], failed: list[dict[str, Any]]):
+    """직전 검증의 실패 항목으로 보고서를 보정한다. 불일치 값은 T1.5 확정값으로 다시 채우고,
+    원문 근거가 없는 값은 '확인 필요'로 내린다. 반환: (보정한 보고서, 보정 내용)."""
+    notes: list[str] = []
+    ids = {c.get("check_id") for c in failed}
+    if {"summary_budget", "budget_citation"} & ids and report.project_scale is not None:
+        amount, label = _confirmed_budget(state, rfp)
+        field = rfp.basic_info.budget_krw
+        located = bool(field.source_page and field.source_excerpt)
+        update = {"amount_krw": amount, "source_document": field.source_document,
+                  "source_page": field.source_page, "source_excerpt": field.source_excerpt}
+        if not located:  # 원문 근거가 없는 금액은 확정처럼 쓰지 않는다
+            update.update(status="확인 필요", rationale="재생성 보정: 사업금액의 원문 근거(쪽·발췌)가 없어 '확인 필요'로 내렸습니다.")
+        report = report.model_copy(update={"project_scale": report.project_scale.model_copy(update=update)})
+        notes.append(f"사업금액을 {label} {amount if amount is not None else '없음'}(으)로 다시 채움"
+                     + ("" if located else ", 원문 근거가 없어 '확인 필요'로 내림"))
+    if "report_sections" in ids:
+        present = {f.topic for f in report.key_findings}
+        for topic in REQUIRED_TOPICS:
+            if topic not in present:
+                report.key_findings.append(ReportFinding(topic=topic, assessment="확인 필요(재생성 보정: 원문 근거가 있는 내용을 찾지 못함)",
+                                                         evidence_references=["State.rfp"]))
+                notes.append(f"빠진 요약 영역 '{topic}'을 '확인 필요'로 추가")
+    if "source_references" in ids:
+        from ..policy import SOURCE_ARTIFACTS  # noqa: PLC0415
+        allowed = set(SOURCE_ARTIFACTS) | {"State.rfp", "State.capability", "State.market"}
+        removed = 0
+        for finding in report.key_findings:
+            kept = [ref for ref in finding.evidence_references if ref.split(" > ", 1)[0] in allowed]
+            removed += len(finding.evidence_references) - len(kept)
+            finding.evidence_references = kept or ["State.rfp"]
+        if removed:
+            notes.append(f"출처를 확인할 수 없는 참조 {removed}건 제거")
+    other = sorted(ids - {"summary_budget", "budget_citation", "report_sections", "source_references"})
+    if other:
+        notes.append("앞 단계 결과로 보고서 상세를 다시 만들어 대조: " + ", ".join(other))
+    if notes:
+        report.key_findings.append(ReportFinding(topic="보고서 재생성 보정", assessment="; ".join(notes),
+                                                 evidence_references=["State.rfp"],
+                                                 action="보정한 값은 원문으로 다시 확인"))
+    return report, notes
+
+
 def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
     """T2 완료·T1.5 통과 여부를 재확인하고 보고서 초안을 State에 남긴다."""
     verification = state.get("verification") or {}
@@ -59,6 +113,12 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
     except (ValidationError, ValueError) as exc:
         return {"report": None, "report_details": None, "market": None, "t4_status": "failed",
                 "errors": [*state.get("errors", []), f"T4 입력·생성 오류: {exc}"]}
+
+    # 재생성(t4_route regenerate) 때는 직전 검증의 실패 항목을 입력으로 받아 보고서를 보정한다.
+    regeneration_notes: list[str] = []
+    if int(state.get("report_attempts") or 0) > 0:
+        failed = [c for c in (state.get("report_validation") or {}).get("checks", []) if c.get("status") == "failed"]
+        report, regeneration_notes = repair_report(report, rfp, state, failed)
 
     # 기존 Writer의 시장 요약이 검색 후보를 확정 사실처럼 표현하지 않게 보완한다.
     if market.similar_projects:
@@ -106,5 +166,7 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
                 **({"agent23_evaluation": deepcopy(agent23)} if agent23 is not None else {}),
                 **({"g2b_overview": g2b_overview(state)} if g2b_overview(state) else {}),
                 "rag_usage": build_rag_usage(state),  # RAG 검색 근거 → 판단 반영
+                **({"regeneration_notes": regeneration_notes} if regeneration_notes else {}),
             },
-            "t4_status": "generated_pending_validation"}
+            "t4_status": "generated_pending_validation",
+            **({"report_regeneration_notes": regeneration_notes} if regeneration_notes else {})}
