@@ -10,7 +10,7 @@ import InfoBar from "../components/InfoBar";
 import LoadError from "../components/LoadError";
 
 type Lane = { tone: "pos" | "caut" | "neg"; title: string; note: string; items: string[] };
-type Knockout = { id: string; title: string; question: string };
+type Knockout = { id: string; title: string; question: string; group?: "required" | "judgment" | "other" };
 type Scoring = { id: string; title: string; levels: Record<string, string> };
 type DataLimit = { title: string; missing: string; impact: string; response: string };
 
@@ -243,13 +243,16 @@ export default function Criteria({ role }: { role: Role }) {
         <div className="row" style={{ gap: 8 }}>
           <span className="step-badge">1단계</span>
           <Typography variant="label1" weight="bold">참가 가능 여부</Typography>
-          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">하나라도 미충족이면 No-Go · 확인 필요가 있으면 보류</Typography>
+          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">필수 참가 조건(법적 자격·입찰 가능 여부)이 충족으로 확인되지 않으면 보류 · 판단 조건은 보고서 고려 사항</Typography>
         </div>
         <div className="kgrid">
           {(c.knockout as Knockout[]).map((k) => (
             <div key={k.id} className="kcard">
               <span className="kid">{k.id}</span>
               <Typography display="block" variant="label1" weight="bold">{k.title}</Typography>
+              <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">
+                {k.group === "judgment" || k.group === "other" ? "판단 조건 · 보류 사유 아님" : "필수 참가 조건 · 보류 사유"}
+              </Typography>
               <Typography display="block" variant="caption1" color="semantic.foreground.neutral.secondary">{k.question}</Typography>
             </div>
           ))}
@@ -258,7 +261,7 @@ export default function Criteria({ role }: { role: Role }) {
         <div className="row" style={{ gap: 8, marginTop: 6 }}>
           <span className="step-badge">2단계</span>
           <Typography variant="label1" weight="bold">매력도·수주 가능성 점수</Typography>
-          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">항목마다 0~2점, 합계 10점 · 미정 항목 때문에 구간이 바뀔 수 있으면 보류</Typography>
+          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">판단 조건 · 항목마다 0~2점, 합계 10점 · 미정 항목은 보류 사유가 아니라 보고서 고려 사항</Typography>
         </div>
         <ScoreBand go={c.decision.go} review={c.decision.review} />
         <div className="sgrid">

@@ -82,7 +82,8 @@ def make(knockout, points):
 
 def test_summarize_priority() -> None:
     ok = ["충족"] * 4
-    assert summarize(make(["충족", "미충족", "확인 필요", "충족"], [2] * 5), CHECKLIST)["recommendation"] == "No-Go 권고"
+    unmet = summarize(make(["충족", "미충족", "확인 필요", "충족"], [2] * 5), CHECKLIST)
+    assert unmet["recommendation"] == "보류" and unmet["required_unmet"] == ["K2", "K3"], "필수 참가 조건 미충족은 보류"
     held = summarize(make(["충족", "확인 필요", "충족", "충족"], [2] * 5), CHECKLIST)
     assert held["knockout_result"] == "보류" and held["recommendation"] == "보류" and held["knockout_passed"] == 3
     assert summarize(make(ok, [2, 2, 2, 0, 0]), CHECKLIST)["recommendation"] == "Go 권고"
@@ -92,14 +93,32 @@ def test_summarize_priority() -> None:
     assert partial["score"] == 3 and partial["undetermined"] == 2
 
 
-def test_undetermined_items_hold_the_recommendation() -> None:
-    """미정 항목으로 권고 구간이 바뀔 수 있으면 확정 권고 대신 보류 (원장 Task 9 시나리오)."""
+def test_only_required_group_holds() -> None:
+    """판단 조건(K4 등)은 미충족이어도 보류하지 않고 보고서 고려 사항으로 넘긴다."""
+    items = [{**item, "group": "judgment"} if item["id"] == "K4" else item
+             for item in make(["충족", "충족", "충족", "미충족"], [2, 2, 2, 0, 0])]
+    got = summarize(items, CHECKLIST)
+    assert got["knockout_result"] == "통과" and got["recommendation"] == "Go 권고"
+    assert any(line.startswith("K4") and "미충족" in line for line in got["considerations"]["판단 조건"])
+    assert any("제출 서류" in line for line in got["considerations"]["기타 조건"])
+
+
+def test_undetermined_items_become_considerations() -> None:
+    """미정 항목은 보류 사유가 아니다. 현재 점수 구간으로 권고하고, 바뀔 수 있는 범위를 고려 사항에 적는다."""
     ok = ["충족"] * 4
     task9 = summarize(make(ok, [1, None, None, None, 0]), CHECKLIST)
-    assert task9["recommendation"] == "보류" and task9["score"] == 1 and task9["score_max"] == 7
+    assert task9["recommendation"] == "No-Go 권고" and task9["score"] == 1 and task9["score_max"] == 7
+    assert "미정 3개" in task9["considerations"]["판단 조건"][0]
     assert summarize(make(ok, [2, 2, 2, None, 0]), CHECKLIST)["recommendation"] == "Go 권고", "미정이 있어도 이미 Go 구간"
     assert summarize(make(ok, [0, 0, 1, None, 0]), CHECKLIST)["recommendation"] == "No-Go 권고", "최대 3점이면 No-Go 확정"
     assert summarize(make(ok, [2, 2, 2, 0, 0]), CHECKLIST)["score_max"] == 6
+
+
+def test_config_groups() -> None:
+    groups = {item["id"]: item["group"] for item in [*CHECKLIST["knockout"], *CHECKLIST["scoring"]]}
+    assert [k for k, g in groups.items() if g == "required"] == ["K1", "K2", "K3"]
+    items = items_by_id(evaluate({"project_scale": None}, None, None, CHECKLIST, []))
+    assert items["K1"]["group"] == "required" and items["K4"]["group"] == "judgment" and items["S5"]["group"] == "judgment"
 
 
 def test_overrides() -> None:
@@ -145,7 +164,7 @@ def test_k2_k3_from_t15() -> None:
     got = k(core(clause="대기업 참여 제한 사업임"))
     assert got["K2"]["ai"] == "미충족" and "1.18억" in got["K2"]["evidence"] and "대기업 참여 제한" in got["K2"]["evidence"]
     assert got["K3"]["ai"] == "충족" and "공동수급불허" in got["K3"]["evidence"]
-    assert summarize(list(got.values()), CHECKLIST)["knockout_result"] == "No-Go"
+    assert summarize(list(got.values()), CHECKLIST)["knockout_result"] == "보류", "K2(입찰 가능 여부) 미충족은 보류"
     assert k(core(budget=40 * EOK))["K2"]["ai"] == "충족"
     assert k(core(budget=50 * EOK, clause="대기업 참여 제한"))["K2"]["ai"] == "확인 필요", "하한 이상 + 제한 조항은 사람이 확인"
     # RFP와 나라장터 금액이 일치하지 않으면(confirmed 아님) 자동 판정하지 않는다

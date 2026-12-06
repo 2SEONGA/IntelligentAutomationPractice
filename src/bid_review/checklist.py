@@ -1,6 +1,11 @@
 """Go/No-Go checklist auto-assessment (config/checklist.yaml).
 
 Missing evidence stays undecided: knockout items fall back to `확인 필요`, scoring items to None.
+
+조건 그룹(config condition_groups):
+- required(필수 참가 조건: 법적 자격·입찰 가능 여부): '충족'으로 확인되지 않으면 보류.
+- judgment(판단 조건: 사업 규모·경쟁 규모 등), other(기타 조건: 제출 서류·행정 조건):
+  보류 사유가 아니라 보고서에서 AI가 고려할 사항(considerations)으로 넘긴다.
 """
 from __future__ import annotations
 
@@ -11,6 +16,8 @@ from typing import Any
 from .notice_filter import normalized_amount
 
 UNKNOWN = "확인 필요"
+REQUIRED, JUDGMENT, OTHER = "required", "judgment", "other"
+GROUP_LABELS = {REQUIRED: "필수 참가 조건", JUDGMENT: "판단 조건", OTHER: "기타 조건"}
 EOK = 100_000_000
 SIMILAR_NAME_RATIO = 0.6
 
@@ -46,9 +53,35 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
     for kind, entries in (("knockout", checklist["knockout"]), ("scoring", checklist["scoring"])):
         for entry in entries:
             ai, evidence, page = judged[entry["id"]]
-            items.append({"id": entry["id"], "title": entry["title"], "kind": kind, "ai": ai, "value": ai,
-                          "overridden": False, "evidence": evidence, "source_page": page})
+            items.append({"id": entry["id"], "title": entry["title"], "kind": kind, "group": item_group(entry, kind),
+                          "ai": ai, "value": ai, "overridden": False, "evidence": evidence, "source_page": page})
     return items
+
+
+def item_group(entry: dict, kind: str | None = None) -> str:
+    """group이 없는 옛 기준 세트는 knockout → 필수 참가 조건, scoring → 판단 조건으로 본다."""
+    group = entry.get("group") or (REQUIRED if (kind or entry.get("kind")) == "knockout" else JUDGMENT)
+    return group if group in GROUP_LABELS else JUDGMENT
+
+
+def group_labels(checklist: dict) -> dict[str, str]:
+    configured = checklist.get("condition_groups") or {}
+    return {key: (configured.get(key) or {}).get("label") or label for key, label in GROUP_LABELS.items()}
+
+
+def considerations(items: list[dict], checklist: dict) -> dict[str, list[str]]:
+    """보류 사유가 아닌 판단·기타 조건을 보고서에 넘길 문장으로 정리한다. 키는 그룹 표시 이름."""
+    labels = group_labels(checklist)
+    grouped: dict[str, list[str]] = {labels[JUDGMENT]: [], labels[OTHER]: []}
+    for item in items:
+        group = item.get("group") or item_group(item)
+        if group == REQUIRED:
+            continue
+        value = item.get("value")
+        shown = "미정" if value is None else f"{value}점" if item.get("kind") == "scoring" else str(value)
+        grouped[labels[group]].append(f"{item['id']} {item.get('title', '')}: {shown} — {item.get('evidence') or '근거 없음'}")
+    grouped[labels[OTHER]] += [*checklist.get("other_conditions", []), *checklist.get("review_notes", [])]
+    return grouped
 
 
 def apply_overrides(items: list[dict], overrides: dict[str, Any]) -> list[dict]:
@@ -57,7 +90,8 @@ def apply_overrides(items: list[dict], overrides: dict[str, Any]) -> list[dict]:
 
 
 def summarize(items: list[dict], checklist: dict) -> dict:
-    knockout = [item["value"] for item in items if item["kind"] == "knockout"]
+    """보류는 필수 참가 조건이 '충족'으로 확인되지 않을 때만 낸다. 판단·기타 조건은 considerations로 넘긴다."""
+    required = [item["value"] for item in items if (item.get("group") or item_group(item)) == REQUIRED]
     points = [item["value"] for item in items if item["kind"] == "scoring"]
     score = sum(p for p in points if p is not None)
     undetermined = sum(p is None for p in points)
@@ -67,15 +101,18 @@ def summarize(items: list[dict], checklist: dict) -> dict:
     def band(total: int) -> str:
         return "Go 권고" if total >= decision["go"] else "사업본부장 검토" if total >= decision["review"] else "No-Go 권고"
 
-    result = "No-Go" if "미충족" in knockout else "보류" if UNKNOWN in knockout else "통과"
-    if result == "No-Go":
-        recommendation = "No-Go 권고"
-    elif result == "보류" or band(score) != band(score_max):  # undecided items could change the band
-        recommendation = "보류"
-    else:
-        recommendation = band(score)
-    return {"knockout_result": result, "knockout_passed": knockout.count("충족"), "score": score, "score_max": score_max,
-            "undetermined": undetermined, "recommendation": recommendation}
+    passed = all(value == "충족" for value in required)
+    result = "통과" if passed else "보류"
+    recommendation = band(score) if passed else "보류"
+    notes = considerations(items, checklist)
+    if passed and band(score) != band(score_max):  # 미정 항목은 보류 사유가 아니라 보고서 고려 사항
+        notes[group_labels(checklist)[JUDGMENT]].insert(
+            0, f"미정 {undetermined}개 항목에 따라 권고 구간이 '{band(score)}'에서 '{band(score_max)}'까지 바뀔 수 있음")
+    return {"knockout_result": result, "knockout_passed": required.count("충족"), "required_total": len(required),
+            "required_unmet": [item["id"] for item in items
+                               if (item.get("group") or item_group(item)) == REQUIRED and item["value"] != "충족"],
+            "score": score, "score_max": score_max, "undetermined": undetermined,
+            "recommendation": recommendation, "considerations": notes}
 
 
 def _claims(core_review: dict | None) -> dict[str, dict]:

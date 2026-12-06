@@ -25,6 +25,8 @@ export type ChecklistItem = {
   id: string;
   title: string;
   kind: "knockout" | "scoring";
+  /** required: 필수 참가 조건(보류 사유) · judgment: 판단 조건 · other: 기타 조건 */
+  group?: "required" | "judgment" | "other";
   ai: ChecklistValue;
   value: ChecklistValue;
   overridden: boolean;
@@ -39,6 +41,8 @@ export type ChecklistSummary = {
   score_max: number;
   undetermined: number;
   recommendation: string;
+  /** 보류 사유가 아닌 판단·기타 조건. 키는 그룹 표시 이름 */
+  considerations?: Record<string, string[]>;
 };
 
 export type Checklist = { version: string; criteria_set?: string; items: ChecklistItem[]; summary: ChecklistSummary };

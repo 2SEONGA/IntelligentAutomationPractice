@@ -377,7 +377,7 @@ class BidReviewCrew:
             "capability_matching": json_size({"RFPReviewSummary": summaries.get("rfp_analysis", {}), "company_summary": inputs.get("company_summary", {})}),
             "market_research": json_size({"RFPReviewSummary": summaries.get("rfp_analysis", {}), "market_summary": inputs.get("market_summary", {})}),
         }
-        sizes["report_writing"] = json_size(summaries)
+        sizes["report_writing"] = json_size({**summaries, "condition_groups": inputs.get("condition_groups", {})})
         return sizes
 
     @staticmethod
