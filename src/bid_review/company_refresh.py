@@ -245,7 +245,11 @@ def build_auto_records(g2b: dict | None, awards: list[dict], today: date, sw_reg
                                    "조달청 나라장터 사용자정보서비스 부정당제재업체정보"))
             qualifications["sanction"] = {"status": "없음", "source": "g2b_api", "detail": today.isoformat()}
 
-    if sw_registry and sw_registry.get("name"):
+    # 나라장터 등록 업종에 소프트웨어사업자가 정상으로 있으면 SW사업자 신고가 확인된 것이다(별도 CSV 불필요).
+    sw_industries = [i["name"] for i in qualifications.get("industries", []) if "소프트웨어사업자" in i["name"] and i["valid"]]
+    if sw_industries:
+        qualifications["sw_business"] = {"status": "확인", "source": "g2b_api", "detail": ", ".join(sw_industries)}
+    if sw_registry and sw_registry.get("name") and "sw_business" not in qualifications:
         year_note = f" (재무현황연도 {sw_registry['year']})" if sw_registry.get("year") else ""
         records.append(_record("AUTO-SWR-001", "소프트웨어사업자 신고(SW산업정보종합시스템 사업자 목록)", SW_KEYWORDS,
                                f"SW산업정보종합시스템 사업자 목록({sw_registry['file']})에 '{sw_registry['name']}'이 있음"

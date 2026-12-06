@@ -48,7 +48,7 @@ def test_knockout_aggregation() -> None:
 def test_business_type_keywords() -> None:
     assert run(name="2026년 자치단체 공통기반 유지관리")["S2"]["ai"] == 2
     assert run(name="학사 시스템 고도화")["S2"]["ai"] == 1
-    assert run(name="홍보 영상 제작")["S2"]["ai"] is None
+    assert run(name="홍보 영상 제작")["S2"]["ai"] == 0, "사업명을 읽었는데 주력 키워드가 없으면 0점(미정 아님)"
 
 
 def test_agency_history() -> None:
@@ -190,3 +190,33 @@ def test_knockouts_follow_participation() -> None:
     assert items["K4"]["ai"] == "충족" and "조건 없음" in items["K4"]["evidence"]
     small = items_by_id(evaluate({"project_scale": {"amount_krw": 700_000_000}, "participation": participation}, None, None, CHECKLIST, []))
     assert small["K2"]["ai"] == "미충족"
+
+
+
+def test_missing_rfp_fields_use_g2b_notice() -> None:
+    """RFP에서 사업명·발주기관·금액을 못 읽으면 나라장터 공고 API 값으로 채점한다."""
+    review = core(budget=12_000_000_000, bidNtceNm="차세대 정보시스템 구축", dminsttNm="국민건강보험공단")
+    items = items_by_id(evaluate({"project_scale": {"amount_krw": None}}, {}, None, CHECKLIST, [], review))
+    assert items["S1"]["ai"] == 2 and "나라장터 공고 금액" in items["S1"]["evidence"]
+    assert items["S2"]["ai"] is not None and items["S3"]["ai"] is not None and items["S4"]["ai"] is not None
+
+
+def test_competition_from_similar_projects_or_hold() -> None:
+    review = core(bidNtceNm="통합정보시스템 고도화", dminsttNm="어느기관")
+    review["similar_projects"] = [
+        {"title": "유사A", "rerank_label": "관련", "award": {"prtcptCnum": "3"}},
+        {"title": "유사B", "rerank_label": "부분", "award": {"prtcptCnum": "5"}},
+        {"title": "다른 분야", "rerank_label": "분야 다름", "award": {"prtcptCnum": "1"}},
+    ]
+    items = items_by_id(evaluate({"project_scale": {"amount_krw": 5_000_000_000}}, {}, None, CHECKLIST, [], review))
+    assert items["S5"]["ai"] == 0 and "유사 사업 2건" in items["S5"]["evidence"], "분야 다름은 빼고 중앙값 5개사 → 0점"
+
+    review["similar_projects"] = []
+    none = evaluate({"project_scale": {"amount_krw": 5_000_000_000}}, {}, None, CHECKLIST, [], review)
+    s5 = items_by_id(none)["S5"]
+    assert s5["ai"] is None and s5.get("hold_if_undetermined")
+    knockouts_ok = [{**i, "value": "충족"} if i["kind"] == "knockout" else i for i in none]
+    summary = summarize(knockouts_ok, CHECKLIST)
+    assert summary["recommendation"] == "보류" and summary["hold_items"] == ["S5"]
+    overridden = [{**i, "value": 0} if i["id"] == "S5" else i for i in knockouts_ok]
+    assert summarize(overridden, CHECKLIST)["hold_items"] == [], "담당자가 점수를 정하면 보류가 풀림"

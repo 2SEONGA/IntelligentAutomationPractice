@@ -114,7 +114,7 @@ company_profile_file: "data/company/company"
 company_bizno: "2028132975"  # ㈜아이티센엔텍(구 쌍용정보통신) — 낙찰 데이터의 사업자번호
 company_generated_file: "outputs/company/company_profile.json"
 # SW사업자 신고 확인: 정보통신산업진흥원 'SW산업정보종합시스템 사업자정보DB'(공공데이터포털 파일데이터 15052274, CSV, 연 1회 갱신).
-# API가 없어 파일을 내려받아 이 위치에 두면 회사 정보 갱신 때 읽는다. 없으면 낙찰 실적 추정·웹 검색으로 확인한다.
+# 선택 사항: 나라장터 등록 업종에 소프트웨어사업자가 있으면 그것으로 확인하므로 이 파일은 없어도 된다(현재 미사용).
 company_sw_registry_file: "data/company/sw_business_registry.csv"
 
 # 확인 필요한 법적 필수 조건 자동 확인(evidence_search.py): 회사 정보 RAG → 웹 검색(허용 도메인만) → 출처가 있는 분명한 판단만 반영.

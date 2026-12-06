@@ -31,6 +31,8 @@ export type ChecklistItem = {
   value: ChecklistValue;
   overridden: boolean;
   evidence: string;
+  /** 근거가 없어 정해지기 전까지 체크리스트를 보류로 두는 항목(예: 직전 차수·유사 사업 모두 없는 경쟁 강도) */
+  hold_if_undetermined?: boolean;
   source_page: number | null;
 };
 

@@ -21,8 +21,13 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
     rfp, capability = rfp or {}, capability or {}
     summary = rfp.get("project_summary") or {}
     scale = report.get("project_scale") or {}
-    buyer = _value(rfp.get("basic_info"), "procuring_entity") or summary.get("buyer")
-    name = summary.get("project_name") or _value(rfp.get("basic_info"), "project_name") or ""
+    # RFP에서 못 읽은 사업명·발주기관·금액은 나라장터 공고 API 값(T1.5 조회 결과)으로 채운다.
+    notice = ((core_review or {}).get("g2b_notice_lookup") or {}).get("notice") or {}
+    buyer = _value(rfp.get("basic_info"), "procuring_entity") or summary.get("buyer") \
+        or notice.get("dminsttNm") or notice.get("ntceInsttNm")
+    name = summary.get("project_name") or _value(rfp.get("basic_info"), "project_name") or notice.get("bidNtceNm") or ""
+    if scale.get("amount_krw") is None and _notice_amount(notice) is not None:
+        scale = {**scale, "amount_krw": _notice_amount(notice), "source_page": None, "from_g2b": True}
     previous = _previous_round(buyer, name, awards)
     scoring = {item["id"]: item for item in checklist["scoring"]}
 
@@ -32,16 +37,19 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
         "K2": _large_firm_limit(core_review, k2_rule) or (UNKNOWN, _scale_note(scale.get("amount_krw")), scale.get("source_page")),
         "K3": _joint_and_region(core_review) or (UNKNOWN, "공동수급·지역 조건은 공고문 원문으로 확인", None),
         "K4": (*_aggregate(capability.get("staffing_matches")), None),
-        "S1": (_amount_points(scale.get("amount_krw")), _scale_note(scale.get("amount_krw")), scale.get("source_page")),
+        "S1": (_amount_points(scale.get("amount_krw")),
+               _scale_note(scale.get("amount_krw")) + (" (나라장터 공고 금액)" if scale.get("from_g2b") else ""), scale.get("source_page")),
         "S2": _business_type(f"{name} {summary.get('scope') or ''}", scoring["S2"]["keywords"]),
         "S3": _agency_points(buyer, awards, scoring["S3"]["core_agencies"]),
         "S4": (None, "발주기관 또는 사업명 미확인", None) if not (buyer and name) else
               (2, f"직전 차수: {previous['bidNtceNm']} ({previous.get('fnlSucsfDate', '')})", None) if previous else
               (0, "같은 기관의 유사 사업 수주 이력 없음", None),
+        # 경쟁 강도: 직전 차수(우리가 수주한 같은 기관의 같은 사업) → 없으면 유사 사업(T3) 낙찰 참여 업체 수 → 없으면 미정(보류)
         "S5": (None, "발주기관 또는 사업명 미확인", None) if not (buyer and name) else
               (_competition_points(previous.get("prtcptCnum")), f"직전 차수 참여 {previous.get('prtcptCnum')}개사", None) if previous else
-              (None, "직전 차수 없음", None),
+              _similar_competition(core_review) or (None, "직전 차수·유사 사업 모두 없음 — 담당자 확인 필요", None),
     }
+    hold_if_undetermined = {"S5"}  # 직전 차수·유사 사업 모두 없으면 점수 구간과 관계없이 보류
     if report.get("participation"):  # 참가 조건 판정이 있으면 K1~K4는 그 결과를 그대로 쓴다(보고서와 같은 근거)
         judged.update(_knockouts_from_participation(report["participation"], scale.get("amount_krw"), k2_rule))
     items = []
@@ -49,7 +57,8 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
         for entry in entries:
             ai, evidence, page = judged[entry["id"]]
             items.append({"id": entry["id"], "title": entry["title"], "kind": kind, "ai": ai, "value": ai,
-                          "overridden": False, "evidence": evidence, "source_page": page})
+                          "overridden": False, "evidence": evidence, "source_page": page,
+                          **({"hold_if_undetermined": True} if entry["id"] in hold_if_undetermined and ai is None else {})})
     return items
 
 
@@ -103,14 +112,16 @@ def summarize(items: list[dict], checklist: dict) -> dict:
         return "Go 권고" if total >= decision["go"] else "사업본부장 검토" if total >= decision["review"] else "No-Go 권고"
 
     result = "No-Go" if "미충족" in knockout else "보류" if UNKNOWN in knockout else "통과"
+    # 판단 근거가 없는 항목(예: 직전 차수·유사 사업 모두 없는 경쟁 강도)은 담당자가 정하기 전까지 보류
+    blocking = [item["id"] for item in items if item.get("hold_if_undetermined") and item["value"] is None]
     if result == "No-Go":
         recommendation = "No-Go 권고"
-    elif result == "보류" or band(score) != band(score_max):  # undecided items could change the band
+    elif result == "보류" or blocking or band(score) != band(score_max):  # undecided items could change the band
         recommendation = "보류"
     else:
         recommendation = band(score)
     return {"knockout_result": result, "knockout_passed": knockout.count("충족"), "score": score, "score_max": score_max,
-            "undetermined": undetermined, "recommendation": recommendation}
+            "undetermined": undetermined, "recommendation": recommendation, "hold_items": blocking}
 
 
 def _claims(core_review: dict | None) -> dict[str, dict]:
@@ -186,11 +197,13 @@ def _amount_points(amount: int | None) -> int | None:
 
 
 def _business_type(text: str, keywords: dict) -> tuple[int | None, str, None]:
+    if not text.strip():
+        return None, "사업명·범위 미확인", None
     for points in (2, 1):
         hit = next((word for word in keywords[points] if word in text), None)
         if hit:
             return points, f"키워드 '{hit}'", None
-    return None, "주력 유형 키워드 없음", None
+    return 0, "주력 유형 키워드 없음", None
 
 
 def _agency_points(buyer: str | None, awards: list[dict], core: list[str]) -> tuple[int | None, str, None]:
@@ -217,6 +230,31 @@ def _previous_round(buyer: str | None, name: str, awards: list[dict]) -> dict | 
     matches = [a for a in awards if _same_agency(buyer, a.get("dminsttNm", ""))
                and SequenceMatcher(None, _core_name(a.get("bidNtceNm", "")), core).ratio() > SIMILAR_NAME_RATIO]
     return max(matches, key=lambda a: a.get("fnlSucsfDate", ""), default=None)
+
+
+def _notice_amount(notice: dict) -> int | None:
+    """나라장터 공고 금액(VAT 포함 기준): 배정예산(VAT 포함) 우선, 없으면 추정가격(VAT 별도)×1.1."""
+    for field, factor in (("asignBdgtAmt", 1.0), ("presmptPrce", 1.1)):
+        try:
+            value = int(float(notice.get(field) or 0) * factor)
+        except (TypeError, ValueError):
+            continue
+        if value > 0:
+            return value
+    return None
+
+
+def _similar_competition(core_review: dict | None) -> tuple[int, str, None] | None:
+    """직전 차수가 없을 때: T3 유사 사업 중 관련 있는 것들의 낙찰 참여 업체 수(중앙값)로 경쟁 강도를 정한다."""
+    projects = [p for p in (core_review or {}).get("similar_projects") or []
+                if p.get("rerank_label") not in ("분야 다름", "무관") and (p.get("award") or {}).get("prtcptCnum") not in (None, "")]
+    counts = sorted(int(float(p["award"]["prtcptCnum"])) for p in projects
+                    if str(p["award"]["prtcptCnum"]).replace(".", "", 1).isdigit())
+    if not counts:
+        return None
+    median = counts[len(counts) // 2]
+    names = ", ".join((p.get("title") or "")[:20] for p in projects[:3])
+    return _competition_points(median), f"직전 차수 없음 → 유사 사업 {len(counts)}건 참여 업체 중앙값 {median}개사 ({names})", None
 
 
 def _competition_points(participants: str | int | None) -> int | None:

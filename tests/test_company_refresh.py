@@ -82,6 +82,8 @@ def test_refresh_merges_g2b_and_award_inference(paths) -> None:
     assert data["qualifications"]["sanction"]["status"] == "없음"
     assert data["qualifications"]["g2b_registration"]["source"] == "g2b_api"
     assert data["qualifications"]["recent_awards"]["count"] == 2, "저장된 낙찰 + 이번 달 새 낙찰, 타사 제외"
+    assert data["qualifications"]["sw_business"] == {"status": "확인", "source": "g2b_api",
+                                                    "detail": "소프트웨어사업자(컴퓨터관련서비스사업)"}, "나라장터 업종으로 확인(CSV 불필요)"
     CompanyProfile.model_validate(data)  # 검토가 읽을 수 있는 형식
 
 
