@@ -59,7 +59,10 @@ def _hold_report(state: dict, rfp: RFPAnalysisResult | None = None) -> BidReview
         try:
             from ..agent04_report import ReportWriter  # noqa: PLC0415
             from ..settings import load_settings  # noqa: PLC0415
-            return ReportWriter(load_settings()).write_preliminary(rfp, t15_reasons=[str(r) for r in reasons])
+            notice = RFPAnalysisResult.model_validate(state["notice_pdf_analysis"]) if state.get("notice_pdf_analysis") else None
+            return ReportWriter(load_settings()).write_preliminary(
+                rfp, t15_reasons=[str(r) for r in reasons], notice=notice,
+                notice_present=notice is not None or state.get("notice_pdf_status") == "analyzed")
         except Exception as exc:  # noqa: BLE001 — 사전 판정이 실패해도 검토 대기 보고서는 남긴다
             print(f"[경고] 사전 판정 실패: {type(exc).__name__}: {exc}", flush=True)
     return BidReviewReport(

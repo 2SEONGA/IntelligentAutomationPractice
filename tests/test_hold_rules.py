@@ -64,8 +64,11 @@ def test_legal_unmet_is_no_go(tmp_path) -> None:
 
 
 def test_securable_conditions_are_conditional(tmp_path) -> None:
-    joint = write(tmp_path, extra=["공동이행방식으로만 입찰참여가 가능하며 공동수급체 구성원은 각각 입찰참가자격을 갖추어야 합니다."])
+    joint = write(tmp_path, extra=["본 사업은 공동수급체를 구성하여야 입찰에 참가할 수 있습니다."])
     assert joint.decision_status.value == "조건부 Go" and "공동수급(공동이행) 구성" in joint.executive_summary
+    # '공동수급체를 구성하여 참가하는 경우 공동이행방식으로만'은 구성 방식 제한이지 구성 의무가 아니다
+    method_only = write(tmp_path, extra=["공동수급체를 구성하여 입찰에 참가하는 경우 공동이행방식으로만 입찰참여가 가능합니다."])
+    assert "공동수급(공동이행) 구성" not in method_only.executive_summary
     optional = write(tmp_path, extra=["공동수급은 공동이행방식 또는 분담이행방식으로 할 수 있습니다."])
     assert optional.decision_status.value == "Go", "공동수급이 선택이면 조건부 Go 사유가 아님"
     pledge = write(tmp_path, extra=["입찰자는 시행령 제12조제3항 각 호에 해당하지 아니한다는 서약서를 제출하여야 합니다."])

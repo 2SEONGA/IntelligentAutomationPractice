@@ -437,6 +437,7 @@ class ReportWriter:
         company_path: str | Path | None = None,
         t15_conditions: list[str] | None = None,
         allow_web: bool = True,
+        notice: RFPAnalysisResult | None = None,
     ) -> BidReviewReport:
         """company_path: 회사 정보 파일(생략하면 기본·자동 갱신 회사 정보). t15_conditions: T1.5가 넘긴 조건부 Go 조건."""
         preliminary_only = not rfp.market_research_allowed
@@ -456,7 +457,7 @@ class ReportWriter:
         resolver = EvidenceResolver(profile_path, allow_web=allow_web) \
             if (self.settings.get("evidence_search") or {}).get("enabled", True) else None
         participation = evaluate_participation(
-            rfp, load_profile(profile_path), budget=budget, resolver=resolver,
+            rfp, load_profile(profile_path), budget=budget, resolver=resolver, notice=notice,
             large_firm_min=int(self.settings.get("large_firm_min_amount_krw", 4_000_000_000)))
         # 판정 4가지: 법적 필수 미충족 → No-Go / 법적 필수 정보 없음 → 보류 / 확보할 조건 남음 → 조건부 Go / 그 외 Go
         hold_reason = ""
@@ -540,7 +541,8 @@ class ReportWriter:
         )
 
     def write_preliminary(self, rfp: RFPAnalysisResult, *, t15_reasons: list[str], company_path: str | Path | None = None,
-                          allow_web: bool = True) -> BidReviewReport:
+                          allow_web: bool = True, notice: RFPAnalysisResult | None = None,
+                          notice_present: bool | None = None) -> BidReviewReport:
         """T1.5에서 멈춘 검토의 사전 판정. 공고 문서의 참가 조건과 회사 정보만으로도 결론이 분명하면(법적 필수 미충족,
         VAT를 더해도 내부 사업규모 기준 미달) No-Go를 내고, 아니면 무엇이 없어서 멈췄는지 적은 보류를 낸다."""
         budget = rfp.basic_info.budget_krw.value if isinstance(rfp.basic_info.budget_krw.value, int) else rfp.project_summary.budget_krw
@@ -548,9 +550,11 @@ class ReportWriter:
         resolver = EvidenceResolver(profile_path, allow_web=allow_web) \
             if (self.settings.get("evidence_search") or {}).get("enabled", True) else None
         participation = evaluate_participation(
-            rfp, load_profile(profile_path), budget=budget, resolver=resolver,
+            rfp, load_profile(profile_path), budget=budget, resolver=resolver, notice=notice,
             large_firm_min=int(self.settings.get("large_firm_min_amount_krw", 4_000_000_000)))
         scale = review_project_scale(rfp, self.minimum_krw)
+        if notice_present is None:
+            notice_present = notice is not None or rfp.analysis_scope != "rfp_only"
         # 금액이 아직 확정 전이므로 VAT(10%)를 더해도 기준에 못 미칠 때만 확실한 미달로 본다
         clearly_small = scale.status == "기준 미달" and scale.amount_krw is not None and scale.amount_krw * 1.1 < scale.minimum_krw
         t15 = t15_plain(t15_reasons)
@@ -562,13 +566,13 @@ class ReportWriter:
                         "이 결론을 바꾸지 않습니다. 최종 판단은 사업본부장이 합니다.")
         else:
             status = DecisionStatus.HOLD
-            if rfp.analysis_scope == "rfp_only":
+            if not notice_present:
                 hold_reason = NOTICE_MISSING
             elif participation.decision == "보류":
                 hold_reason = f"법적 참가자격({', '.join(participation.missing)}) 담당자 확인 필요"
             else:
-                hold_reason = "핵심정보(" + ", ".join(t.split(":")[0] for t in t15 if not t.startswith("참가자격")) + ") 담당자 확인 필요" \
-                    if any(not t.startswith("참가자격") for t in t15) else "핵심정보(T1.5) 담당자 확인 필요"
+                names = [t.split(":")[0] for t in t15 if t.split(":")[0] in T15_FIELDS.values() and not t.startswith("참가자격")]
+                hold_reason = f"핵심정보({', '.join(dict.fromkeys(names))}) 담당자 확인 필요" if names else "핵심정보 담당자 확인 필요"
             one_line = (f"{hold_reason}. 지금까지 확인한 참가 조건으로는 불참 사유가 없어서, 빠진 정보를 확인한 뒤 "
                         "회사 역량·유사 사업까지 분석해 결론을 냅니다.")
         rationale = build_rationale(status, participation, scale=scale, t15=t15, hold_reason=hold_reason, preliminary=True)
@@ -576,7 +580,7 @@ class ReportWriter:
             actions = ["결재를 올려 사업본부장이 불참 또는 전략적 예외 참여를 결정",
                        "판정 근거의 미충족 조건이 사실과 다르면 체크리스트에서 고치고 다시 검토"]
         else:
-            actions = (["입찰공고문을 추가해 다시 검토(검토 화면 '공고문 추가')"] if rfp.analysis_scope == "rfp_only" else []) + \
+            actions = (["입찰공고문을 추가해 다시 검토(검토 화면 '공고문 추가')"] if not notice_present else []) + \
                       ["핵심정보 검증 탭에서 확인할 항목을 보고 승인하면 회사 역량·유사 사업·종합 보고서까지 이어서 만듭니다"]
         return BidReviewReport(
             decision_status=status, executive_summary=one_line,

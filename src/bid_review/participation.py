@@ -64,18 +64,35 @@ def _rule_for(text: str, rules: list[dict]) -> dict | None:
     return next((rule for rule in rules if any(re.search(p, text) for p in rule["patterns"])), None)
 
 
-def extract_conditions(rfp: RFPAnalysisResult, config: dict[str, Any]) -> tuple[list[dict], int]:
-    """참가자격 절 문장을 규칙별로 묶는다. 반환: (조건 묶음, 조건이 아니라 버린 문장 수)."""
-    items = rfp.eligibility_requirements
+_BULLET = re.compile(r"\s(?=(?:ㅇ|○|◦|❍|∘|▪|•|※|-\s|\d{1,2}\)\s|[가-하]\.\s|\(\d{1,2}\)\s))")
+
+
+def _split_bullets(text: str) -> list[str]:
+    """공고문 참가자격 절이 한 덩어리로 읽힌 경우 글머리표(ㅇ, -, 1), 가. 등) 단위로 나눠 조건마다 따로 판정한다."""
+    parts = [p.strip(" ㅇ○◦❍∘▪•-") for p in _BULLET.split(text)]
+    return [p for p in parts if len(p) >= 6] or [text]
+
+
+def extract_conditions(rfp: RFPAnalysisResult, config: dict[str, Any],
+                       notice: RFPAnalysisResult | None = None) -> tuple[list[dict], int]:
+    """참가자격 절 문장을 규칙별로 묶는다. 반환: (조건 묶음, 조건이 아니라 버린 문장 수).
+    입찰공고문 분석(notice)이 있고 그 안에 참가자격 절이 있으면 공고문 문장만 쓴다(참가자격의 원본은 공고문)."""
     sections = config["qualification_sections"]
+    notice_items = [i for i in (notice.eligibility_requirements if notice else []) if _in_scope(i.evidence.section, sections)]
+    if notice_items:
+        for item in notice_items:
+            item.evidence.source_document = "notice_pdf"
+        items = notice.eligibility_requirements
+    else:
+        items = rfp.eligibility_requirements
     scoped = [item for item in items if _in_scope(item.evidence.section, sections)]
     if not scoped:  # 절 이름을 못 읽었으면 규칙에 걸리는 문장만 쓴다
         scoped = [item for item in items if _rule_for(_clean(item.details or item.name), config["rules"])]
     dropped = len(items) - len(scoped)
     groups: dict[str, dict] = {}
     seen: set[str] = set()
-    for item in scoped:
-        text = _clean(item.details or item.name)
+    pieces = [(item, piece) for item in scoped for piece in _split_bullets(_clean(item.details or item.name))]
+    for item, text in pieces:
         key = _norm(text)
         if len(key) < 4 or key in seen or any(key in other for other in seen):
             continue
@@ -110,8 +127,10 @@ def _required_amount(text: str) -> int | None:
 
 def _industry(texts: list[str], facts: dict) -> tuple[str, str, str]:
     q = facts["qualifications"]
-    joined = " ".join(texts)
-    codes = set(re.findall(r"(?<!\d)(\d{4})(?!\d)", joined))
+    joined = re.sub(r"운전\s*면허증?", "", " ".join(texts))
+    if not re.search(r"업종|사업자|면허|공사업|엔지니어링", joined):
+        return REFERENCE, "업종·면허 조건이 아닌 문장", ""
+    codes = set(re.findall(r"(?:업종\s*코드\s*:?\s*|\(|\[|:\s*)(\d{4})(?=\D|$)", joined))
     industries = q.get("industries") or []
     if industries:
         valid = [i for i in industries if i.get("valid")]
@@ -122,7 +141,12 @@ def _industry(texts: list[str], facts: dict) -> tuple[str, str, str]:
         if hit:
             return MET, f"나라장터 등록 업종 '{hit['name']}'", "g2b_api"
         names = ", ".join(i["name"] for i in valid) or "없음"
-        return UNMET, f"요구 업종이 나라장터 등록 업종({names})에 없음", "g2b_api"
+        if codes:  # 공고가 업종코드를 적었는데 그 코드로 등록돼 있지 않으면 분명한 미충족
+            return UNMET, f"공고 요구 업종코드 {', '.join(sorted(codes))}가 나라장터 등록 업종({names})에 없음", "g2b_api"
+        if "소프트웨어" in joined and any("소프트웨어사업자" in i["name"] for i in valid):
+            return MET, "나라장터 등록 업종에 소프트웨어사업자 있음(공고가 세부 업종을 적지 않음)", "g2b_api"
+        # 코드 없이 이름만 적은 경우 표기가 달라 못 맞춘 것일 수 있다 → 미충족으로 단정하지 않고 확인
+        return MISSING, f"공고 문장의 업종 이름을 나라장터 등록 업종({names})과 맞추지 못함", "g2b_api"
     sw = q.get("sw_business")
     if sw and ("소프트웨어" in joined or "1468" in codes):
         return MET, f"소프트웨어사업자 — {sw.get('detail', '')}", sw.get("source", "inferred_from_awards")
@@ -130,16 +154,22 @@ def _industry(texts: list[str], facts: dict) -> tuple[str, str, str]:
 
 
 def _firm_size(text: str, facts: dict, budget: int | None, large_firm_min: int) -> tuple[str, str, str]:
-    if re.search(r"중소기업(자)?만|중소기업(자)?로\s*제한|중소기업자에\s*한|중소기업자로서|중소기업확인서", text):
+    if re.search(r"중견기업[^.]{0,60}(참여|입찰)[^.]{0,30}(할\s*수\s*없|제한|불가)", text) and not facts.get("sme"):
+        return UNMET, "대기업·중견기업 참여 제한 사업인데 회사는 중소기업이 아님", "facts"
+    if re.search(r"중소기업(자)?만|중소기업(자)?로\s*제한|중소기업자에\s*한|중소기업자로서"
+                 r"|중[·ㆍ]?\s*소기업[^.]{0,120}(으로서|로서)[^.]{0,120}(소지|발급받은|보유)한?\s*(업체|자)", text):
         if facts.get("sme") is None:
             return MISSING, "중소기업 여부 정보 없음", ""
         return (MET, "중소기업", "facts") if facts["sme"] else \
             (UNMET, "중소기업만 참여할 수 있는데 회사는 중소기업이 아님(중소기업확인서 발급 불가)", "facts")
+    mutual = None
     if "상호출자제한" in text:
         flag = facts.get("mutual_investment_restricted")
         if flag is None:
             return MISSING, "상호출자제한기업집단 소속 여부 정보 없음", ""
-        return (UNMET, "상호출자제한기업집단 소속", "facts") if flag else (MET, "상호출자제한기업집단 소속 아님", "facts")
+        if flag:
+            return UNMET, "상호출자제한기업집단 소속", "facts"
+        mutual = (MET, "상호출자제한기업집단 소속 아님", "facts")  # 같은 문장의 매출 기준도 이어서 본다
     # 매출 기준은 '매출(액)' 바로 뒤의 금액이다. 같은 문장의 사업금액(예: 40억원 이상 80억원 미만)과 섞지 않는다.
     after_revenue = re.search(r"매출(?:액)?[^.。]{0,12}?(\d+(?:\.\d+)?\s*(?:조|천억|억))", text)
     threshold = _amount(after_revenue.group(1)) if after_revenue else None
@@ -150,8 +180,18 @@ def _firm_size(text: str, facts: dict, budget: int | None, large_firm_min: int) 
         shown = f"회사 매출 {revenue / 10**8:,.0f}억 원"
         return (UNMET, f"{shown} ≥ 제한 기준 {threshold / 10**8:,.0f}억 원", "company") if revenue >= threshold \
             else (MET, f"{shown} < 제한 기준 {threshold / 10**8:,.0f}억 원", "company")
-    if re.search(r"참여할\s*수\s*있|참여를\s*허용|예외", text):
+    if mutual:
+        return mutual
+    if re.search(r"참여할\s*수\s*있|참여를\s*허용|참여가\s*가능|예외", text):
         return MET, "공고가 대기업 참여를 허용함", "notice"
+    if not re.search(r"대기업|중견|제한|할\s*수\s*없|불가|만\s*(참여|입찰)", text):
+        return REFERENCE, "법·지침 안내(제한 내용 없음)", ""
+    band = re.search(r"(\d+(?:\.\d+)?\s*(?:억|천만))\s*원?\s*미만(?:인|의)?\s*(?:사업|용역)", text)
+    if band and re.search(r"중소|대기업|제48조", text) and not facts.get("sme"):
+        upper = _amount(band.group(1))
+        if upper and upper <= large_firm_min:
+            return UNMET, (f"공고가 '{band.group(1)} 미만 사업'으로 대기업 참여 제한 구간임을 밝힘 — 중소기업이 아닌 회사는 "
+                           f"{large_firm_min / 10**8:,.0f}억 원 미만 사업에 참여할 수 없음(SW진흥법 제48조)"), "notice"
     if budget is None:
         return MISSING, "사업금액을 몰라 대기업 참여 하한을 판단할 수 없음", ""
     if facts.get("sme"):
@@ -220,8 +260,10 @@ def judge(group: dict, facts: dict, budget: int | None, large_firm_min: int) -> 
     category = rule["category"]
     status, basis, source = REFERENCE, "", ""
     if category == "securable":
-        joined = " ".join(texts)
-        if rule.get("required_patterns") and not any(re.search(p, joined) for p in rule["required_patterns"]):
+        def mandatory(t: str) -> bool:  # 의무 표현이 있고, '구성하는 경우'처럼 조건부가 아닌 문장
+            return any(re.search(p, t) for p in rule["required_patterns"]) and \
+                not any(re.search(p, t) for p in rule.get("conditional_patterns", []))
+        if rule.get("required_patterns") and not any(mandatory(t) for t in texts):
             category, status, basis = "reference", REFERENCE, "허용(선택) 조건 — 필요하면 활용"
         else:
             status = PENDING if rule.get("blocks", True) else PREPARE
@@ -231,8 +273,9 @@ def judge(group: dict, facts: dict, budget: int | None, large_firm_min: int) -> 
         if rid == "industry_registration":
             status, basis, source = _industry(texts, facts)
         elif rid == "firm_size":
-            results = [_firm_size(t, facts, budget, large_firm_min) for t in texts]
-            status, _, source = max(results, key=lambda r: WORST[r[0]])
+            results = [r for r in (_firm_size(t, facts, budget, large_firm_min) for t in texts) if r[0] != REFERENCE] \
+                or [(REFERENCE, "법·지침 안내(제한 내용 없음)", "")]
+            status, _, source = max(results, key=lambda r: WORST.get(r[0], 0))
             basis = " / ".join(dict.fromkeys(r[1] for r in results if r[0] == status))  # 같은 판정의 이유를 모두 적는다
         elif rid == "g2b_registration":
             status, basis, source = _g2b_registration(facts)
@@ -258,10 +301,12 @@ def judge(group: dict, facts: dict, budget: int | None, large_firm_min: int) -> 
 # --- 3) 판정 ---------------------------------------------------------------------------------------
 
 def evaluate(rfp: RFPAnalysisResult, profile: dict[str, Any], *, budget: int | None, large_firm_min: int = 4_000_000_000,
-             config: dict[str, Any] | None = None, resolver=None) -> ParticipationResult:
-    """resolver: evidence_search.EvidenceResolver. 정보 없음인 법적 필수 조건을 RAG·웹 검색으로 확인한다."""
+             config: dict[str, Any] | None = None, resolver=None,
+             notice: RFPAnalysisResult | None = None) -> ParticipationResult:
+    """resolver: evidence_search.EvidenceResolver. 정보 없음인 법적 필수 조건을 RAG·웹 검색으로 확인한다.
+    notice: 입찰공고문 분석 결과(LangGraph State notice_pdf_analysis). 있으면 공고문 참가자격 절을 쓴다."""
     config = config or load_config("participation")
-    groups, dropped = extract_conditions(rfp, config)
+    groups, dropped = extract_conditions(rfp, config, notice)
     facts = company_facts(profile, config)
     conditions = [judge(group, facts, budget, large_firm_min) for group in groups]
     if resolver is not None:

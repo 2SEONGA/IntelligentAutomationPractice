@@ -46,7 +46,6 @@ function MatchRow({ match, rfp }: { match: any; rfp?: Record<string, any> | null
         <Typography display="block" variant="body2">{text || match.requirement_id}</Typography>
         {text && <Typography variant="caption1" color="semantic.foreground.neutral.tertiary">{match.requirement_id}</Typography>}
       </td>
-      <td style={{ verticalAlign: "top" }}><StatusBadge label={match.status} tone={TONE[match.status] ?? "none"} /></td>
       <td style={{ verticalAlign: "top" }}>
         {evidence.length > 0 && (
           <Typography display="block" variant="body2">
@@ -75,6 +74,7 @@ function MatchRow({ match, rfp }: { match: any; rfp?: Record<string, any> | null
           </details>
         )}
       </td>
+      <td style={{ verticalAlign: "top" }}><StatusBadge label={match.status} tone={TONE[match.status] ?? "none"} /></td>
     </tr>
   );
 }
@@ -119,7 +119,7 @@ export default function CapabilityTab({ capability, rfp }: { capability: Record<
         if (!rows.length) return null;
         const body = (
           <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>요구사항</th><th style={{ width: 100 }}>판단</th><th style={{ width: "45%" }}>근거와 확인할 것</th></tr></thead>
+            <thead><tr><th>요구사항</th><th style={{ width: "45%" }}>근거와 확인할 것</th><th style={{ width: 100 }}>판단</th></tr></thead>
             <tbody>{rows.map((m, i) => <MatchRow key={`${i}-${m.requirement_id}`} match={m} rfp={rfp} />)}</tbody>
           </table></div>
         );

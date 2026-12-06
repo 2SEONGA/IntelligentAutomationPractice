@@ -36,6 +36,26 @@ SUBMISSION_TERMS = tuple(_RFP_KEYWORDS["submission_terms"])
 GENERIC_TITLES = set(_RFP_KEYWORDS["generic_titles"])
 GENERIC_ENTITY_HEADERS = set(_RFP_KEYWORDS["generic_entity_headers"])
 REQ_ID = re.compile(r"\b([A-Za-z]{1,5}(?:FR|SR|PR|IR)?[-_]\d{2,4})\b")
+# 요구사항이 아닌 문장(평가 기준·계약 조건·서식·분류 설명)과 사업 개요 절 (config/settings.yaml rfp)
+NON_REQUIREMENT = {reason: [re.compile(p) for p in patterns]
+                   for reason, patterns in (_RFP_KEYWORDS.get("non_requirement_patterns") or {}).items()}
+OVERVIEW_SECTIONS = [re.compile(p) for p in _RFP_KEYWORDS.get("overview_section_patterns") or []]
+STAFFING_EXCLUSIONS = [re.compile(p) for p in _RFP_KEYWORDS.get("staffing_exclusion_patterns") or []]
+
+
+def non_requirement_reason(text: str, section: str = "") -> str | None:
+    """요구사항이 아니면 그 이유(분류 이름), 요구사항이면 None."""
+    # 'SFR-001 요구사항 명칭 … 세부내용', 'SER-004 요구사항 명 …', '요구사항 번호 | SFR-007 | 상세 설명' 같은 상세 요구사항 표
+    detailed = bool(re.search(r"고유번호|세부\s*내용|요구사항\s*(명|번호)|상세\s*설명", text))
+    if detailed:
+        return None  # 고유번호가 붙은 상세 요구사항은 세부내용에 하자보수·실적 같은 단어가 있어도 요구사항이다
+    if len(set(REQ_ID.findall(text))) >= 3:
+        return "요구사항 총괄표(상세 요구사항에 같은 내용이 있음)"
+    for reason, patterns in NON_REQUIREMENT.items():
+        # 문장 자체로만 판단한다(절 제목은 범위가 넓어 같은 절의 진짜 요구사항까지 빠진다).
+        if any(p.search(text) for p in patterns):
+            return reason
+    return None
 # 공동도급(공동수급) 금지 조항. "공동수급을 허용하며, 하도급은 불허"처럼 다른 대상의 금지를 잡지 않도록
 # 공동도급 단어와 금지 표현 사이에 하도급·허용 표현이 끼면 매칭하지 않는다.
 _JOINT_FORBID_PATTERN = re.compile(
@@ -901,6 +921,12 @@ class RFPExtractor:
                         mandatory_status=mandatory, evidence=source,
                         review_status=ReviewStatus.COMPLETE,
                     ))
+                elif self._is_staffing_text(text) and any(p.search(text) for p in STAFFING_EXCLUSIONS):
+                    unclassified.append(UnclassifiedRequirement(
+                        id=identifier("UNCL"), requirement_text=text[:500], mandatory=False,
+                        source_page=page.number, source_excerpt=text[:500], source_document=source_document,
+                        required_company_evidence=[], reason="요구사항 아님: 평가표·실적 산정 규칙(인력 조건 아님)",
+                    ))
                 elif self._is_staffing_text(text):
                     # ② 인력·경력 요건
                     staffing.append(self._make_requirement(
@@ -910,6 +936,13 @@ class RFPExtractor:
                     # ③ 제출 서류
                     submission.append(self._make_requirement(
                         identifier("SUB"), text, mandatory, page, source_document, "submission",
+                    ))
+                elif (skip := non_requirement_reason(text, section)) is not None:
+                    # 과업 내용이 아닌 안내(실적 평가 기준·계약 조건·서약서 서식 등): 회사 역량과 맞춰 볼 대상이 아니다
+                    unclassified.append(UnclassifiedRequirement(
+                        id=identifier("UNCL"), requirement_text=text[:500], mandatory=False,
+                        source_page=page.number, source_excerpt=text[:500], source_document=source_document,
+                        required_company_evidence=[], reason=f"요구사항 아님: {skip}",
                     ))
                 else:
                     # ④ 기술 요구사항 / ⑤ 미분류 내용
@@ -933,6 +966,18 @@ class RFPExtractor:
                             source_document=source_document, required_company_evidence=[],
                             reason="표 제목·상위 문맥 또는 본문 조건을 함께 확보하지 못해 범주를 확정할 수 없습니다.",
                         ))
+        # 상세 요구사항(고유번호)이 있는 문서에서는 사업 목적·개요 절 문장을 요구사항으로 보지 않는다(같은 내용의 요약).
+        if any(not item.id.startswith("TECH-") for item in technical):
+            overview = {item.id for item in legacy if item.id.startswith("TECH-")
+                        and any(p.search(item.evidence.section or "") for p in OVERVIEW_SECTIONS)}
+            for item in technical:
+                if item.id in overview:
+                    unclassified.append(UnclassifiedRequirement(
+                        id=identifier("UNCL"), requirement_text=item.requirement_text, mandatory=False,
+                        source_page=item.source_page, source_excerpt=item.source_excerpt, source_document=source_document,
+                        required_company_evidence=[], reason="요구사항 아님: 사업 목적·개요(상세 요구사항에 같은 내용이 있음)"))
+            technical = [item for item in technical if item.id not in overview]
+            legacy = [item for item in legacy if item.id not in overview]
         return eligibility, staffing, submission, technical, unclassified, legacy
 
     def _labelled_eligibility_requirements(self, pages: list[PageText], document: str, source_document: str) -> list[EligibilityRequirement]:

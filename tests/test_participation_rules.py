@@ -89,3 +89,51 @@ def test_rationale_names_rule_decisive_reason_and_what_would_change() -> None:
     assert any(l.startswith("[법적 필수 · 충족] 나라장터") for l in lines)
     assert lines[-1].startswith("[판정이 바뀌려면]")
     assert t15_plain(["amount: retrieve_more — 후보 누락"]) == ["사업금액: 문서에서 값을 다 찾지 못했거나 문서끼리 값이 다름"]
+
+
+def test_non_requirements_are_not_technical_requirements() -> None:
+    """실적 평가 기준·계약 조건·서약서·평가표는 기술 요구사항이 아니다. 고유번호가 붙은 상세 요구사항은 그대로 둔다."""
+    from bid_review.agent01_rfp import non_requirement_reason as why
+    assert why("라. 국외의 공공기관, 민간기업 등이 발주한 경우 가목 및 나목을 준용하되, 공공 기관 이외의 납품실적은 "
+               "이를 공증하거나 해당국가의 상공회의소 또는 해당국 가에 주재하는 대한민국 공관의 확인을 받은 경우") == "실적 평가·인정 기준"
+    assert why("마. 이행실적에 대한 입증책임은 입찰자가 부담하며 의무를 다하지 아니하여 실적확 인이 어려운 경우에는 실적으로 인정하지 않는다.")
+    assert why("다. 성과품 및 산출물 일체에 대한 지식재산권은 발주기관과 사업수행자가 공동 소유") == "계약 조건(지식재산권 등)"
+    assert why("1. 본인은 사업수행 중 취득한 모든 자료를 반납 및 파기 하였으며") == "서약서·확인서 서식"
+    assert why("1. 장시간장애 위약금 = 정보시스템 유지관리비 × (1/전체 계약일수)").startswith("서비스수준")
+    assert why("기능 | SFR-001 | GIS 관리 | 기능 | SFR-002 | 영상 관리 | 기능 | SFR-003 | 위치정보").startswith("요구사항 총괄표")
+    # 진짜 요구사항은 남는다
+    assert why("요구사항 고유번호 | PSR-001 요구사항 명칭 | 운영 안정화 … 세부내용 | 하자보수 기간 중 지원") is None
+    assert why("SER-004 요구사항 명 자료 관리 계약상대자는 수집된 모든 기록을 보관") is None
+    assert why("ㅇ 관리자 기능: 문항·배점·판정 기준 관리, 회원·증빙 관리") is None
+    assert why("4. 사업자는 사업 최종 산출물에 대해 정보보안전문가 또는 전문보안 점검 도구를 활용하여 보안약점을 점검") is None
+    assert why("- 하자보수기간 내에 DB구조가 변경된 경우, 변경 내용으로 재작성하여 제출해야 함") is None
+
+
+def test_misreadings_found_in_local_test_cases() -> None:
+    """LT-02·04·06·07·08, 에듀넷에서 잘못 읽던 문장."""
+    from bid_review.participation import _firm_size, _industry, _split_bullets
+    assert rule("직접생산확인증명서, 중소기업확인서 각 1부") != "firm_size", "제출서류 목록은 중소기업 제한이 아님"
+    assert rule("「중소기업 범위 및 확인에 관한 규정」제6조에 따른 중소기업확인서를 발급받고 공공구매종합정보망에 등재된 경우로서") != "firm_size", "가점 조건"
+    assert rule("사업자(부과대상자)는 수요기관의 위약금 부과 결정에 대한 이의가 있는 경우") != "industry_registration"
+    assert rule("신원을 확인하니 반드시 신분증(주민등록증, 운전면허증, 여권 등)을 지참") != "industry_registration"
+    edunet = "본 사업은 20억원 이상 40억원 미만인 사업(유지관리 연평균금액)으로 「중소 소프트웨어사업자의 사업 참여 지원에 관한 지침」에 따라 대기업 참여 제한"
+    assert _firm_size(edunet, {"sme": False}, 4_370_000_000, 4_000_000_000)[0] == "미충족", "총액이 40억 넘어도 공고가 밝힌 구간으로 판단"
+    lt06 = "40억원 이상 80억원 미만인 사업으로 매출액 8천억원 이상 대기업은 입찰에 참여할 수 없으며, 상호출자제한기업집단에 속하는 기업도 참여할 수 없습니다."
+    assert _firm_size(lt06, {"sme": False, "mutual_investment_restricted": False, "revenue_krw": 572_026_600_945}, None, 4_000_000_000)[0] == "충족"
+    assert _firm_size("「소프트웨어 진흥법」 제48조에 따른 지침 준수", {"sme": False}, None, 4_000_000_000)[0] == "참고"
+    facts = {"qualifications": {"industries": [{"name": "소프트웨어사업자(컴퓨터관련서비스사업)", "code": "1468", "valid": True}]}}
+    assert _industry(["정보통신공사업자(업종코드 : 0036)"], facts)[0] == "미충족", "코드가 있으면 분명한 미충족"
+    assert _industry(["소프트웨어사업자 신고를 필한 업체"], facts)[0] == "충족"
+    assert len(_split_bullets("아래 자격을 모두 갖춘 자 ㅇ 나라장터 등록 업체 ㅇ 부정당업자에 해당하지 않는 자")) == 3
+
+
+def test_joint_venture_method_is_not_obligation() -> None:
+    import re
+    jv = next(r for r in RULES if r["id"] == "joint_venture")
+    def mandatory(t):
+        return any(re.search(p, t) for p in jv["required_patterns"]) and not any(re.search(p, t) for p in jv["conditional_patterns"])
+    assert not mandatory("공동수급체를 구성하여 입찰에 참가하는 경우 공동이행방식으로만 입찰참여가 가능합니다")
+    assert not mandatory("공동이행방식으로만 입찰참여가 가능하며 공동수급체 구성원은 각각 입찰참가자격을 갖추어야 합니다.")
+    assert not mandatory("공동수급체의 경우 대표사는 반드시 구성원사의 입찰보증금 납부대상 여부를 확인")
+    assert mandatory("본 사업은 공동수급체를 구성하여야 입찰에 참가할 수 있습니다.")
+    assert mandatory("단독 입찰 불가, 공동수급만 허용")
