@@ -22,7 +22,6 @@ from .settings import load_config
 CATEGORY_LABELS = {"legal": "법적 필수", "securable": "기간 안에 확보 가능", "reference": "참고"}
 MET, UNMET, MISSING, PENDING, PREPARE, REFERENCE = "충족", "미충족", "정보 없음", "확보 필요", "제출 준비", "참고"
 SOURCE_LABELS = {"g2b_api": "나라장터 조회", "inferred_from_awards": "과거 낙찰 실적 추정", "company": "회사 자료",
-                 "swit_registry": "SW산업정보종합시스템 사업자 목록",
                  "facts": "회사 규모 설정(config/participation.yaml)", "notice": "공고 금액"}
 REGIONS = ("서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충청북", "충남", "충청남",
            "전북", "전라북", "전남", "전라남", "경북", "경상북", "경남", "경상남", "제주")

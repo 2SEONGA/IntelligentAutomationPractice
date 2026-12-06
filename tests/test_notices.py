@@ -375,9 +375,8 @@ def test_collect_prunes_expired_untouched_notices() -> None:
     assert summary["pruned"] == 2 and notices.load_notices()["runs"][-1]["pruned"] == 2, "OLD + 방금 받은 마감 40일 지난 GONE"
 
 
-def test_change_history_and_routing_reason() -> None:
-    """M17: 변경이력 해석(다른 공고 행 제외, 시간순) + 정정이 있으면 사람 검토 사유 생성."""
-    from bid_review.rag.verification import change_history_reason
+def test_change_history() -> None:
+    """M17: 변경이력 해석(다른 공고 행 제외, 시간순). 정정공고는 최신 차수로 진행하므로 멈춤 사유는 만들지 않는다."""
     sandbox()
     rows = [
         {"bidNtceNo": "R1", "bidNtceOrd": "001", "chgDt": "2026-10-12 09:00:00", "chgItemNm": "입찰마감일시",
@@ -394,10 +393,6 @@ def test_change_history_and_routing_reason() -> None:
     history = notices.fetch_notice_change_history("R1", session=HistorySession())
     assert history["status"] == "changes_found" and [c["chgItemNm"] for c in history["changes"]] == ["공고서", "입찰마감일시"]
     assert "test-key" not in json.dumps(history)
-    reason = change_history_reason(history)
-    assert reason and "2건" in reason and "입찰마감일시" in reason
-    assert change_history_reason({"status": "no_changes", "changes": []}) is None
-    assert change_history_reason({"status": "unavailable", "changes": []}) is None, "조회 실패는 기존 API 상태로 별도 표시"
 
 
 def test_eligibility_api_crosscheck() -> None:

@@ -47,9 +47,8 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
         # 경쟁 강도: 직전 차수(우리가 수주한 같은 기관의 같은 사업) → 없으면 유사 사업(T3) 낙찰 참여 업체 수 → 없으면 미정(보류)
         "S5": (None, "발주기관 또는 사업명 미확인", None) if not (buyer and name) else
               (_competition_points(previous.get("prtcptCnum")), f"직전 차수 참여 {previous.get('prtcptCnum')}개사", None) if previous else
-              _similar_competition(core_review) or (None, "직전 차수·유사 사업 모두 없음 — 담당자 확인 필요", None),
+              _similar_competition(core_review) or (None, f"{NO_PREVIOUS} 유사 사업도 없어 판단 불가 — 담당자 확인 필요", None),
     }
-    hold_if_undetermined = {"S5"}  # 직전 차수·유사 사업 모두 없으면 점수 구간과 관계없이 보류
     if report.get("participation"):  # 참가 조건 판정이 있으면 K1~K4는 그 결과를 그대로 쓴다(보고서와 같은 근거)
         judged.update(_knockouts_from_participation(report["participation"], scale.get("amount_krw"), k2_rule))
     items = []
@@ -57,8 +56,7 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
         for entry in entries:
             ai, evidence, page = judged[entry["id"]]
             items.append({"id": entry["id"], "title": entry["title"], "kind": kind, "ai": ai, "value": ai,
-                          "overridden": False, "evidence": evidence, "source_page": page,
-                          **({"hold_if_undetermined": True} if entry["id"] in hold_if_undetermined and ai is None else {})})
+                          "overridden": False, "evidence": evidence, "source_page": page})
     return items
 
 
@@ -112,16 +110,14 @@ def summarize(items: list[dict], checklist: dict) -> dict:
         return "Go 권고" if total >= decision["go"] else "사업본부장 검토" if total >= decision["review"] else "No-Go 권고"
 
     result = "No-Go" if "미충족" in knockout else "보류" if UNKNOWN in knockout else "통과"
-    # 판단 근거가 없는 항목(예: 직전 차수·유사 사업 모두 없는 경쟁 강도)은 담당자가 정하기 전까지 보류
-    blocking = [item["id"] for item in items if item.get("hold_if_undetermined") and item["value"] is None]
     if result == "No-Go":
         recommendation = "No-Go 권고"
-    elif result == "보류" or blocking or band(score) != band(score_max):  # undecided items could change the band
+    elif result == "보류" or band(score) != band(score_max):  # undecided items could change the band
         recommendation = "보류"
     else:
         recommendation = band(score)
     return {"knockout_result": result, "knockout_passed": knockout.count("충족"), "score": score, "score_max": score_max,
-            "undetermined": undetermined, "recommendation": recommendation, "hold_items": blocking}
+            "undetermined": undetermined, "recommendation": recommendation}
 
 
 def _claims(core_review: dict | None) -> dict[str, dict]:
@@ -244,6 +240,10 @@ def _notice_amount(notice: dict) -> int | None:
     return None
 
 
+# 직전 차수가 없어 유사 사업으로 판단했다는 사실은 결과(점수·미정)와 관계없이 항상 근거 맨 앞에 적는다.
+NO_PREVIOUS = "[직전 차수 없음 → 유사 사업 기준]"
+
+
 def _similar_competition(core_review: dict | None) -> tuple[int, str, None] | None:
     """직전 차수가 없을 때: T3 유사 사업 중 관련 있는 것들의 낙찰 참여 업체 수(중앙값)로 경쟁 강도를 정한다."""
     projects = [p for p in (core_review or {}).get("similar_projects") or []
@@ -254,7 +254,7 @@ def _similar_competition(core_review: dict | None) -> tuple[int, str, None] | No
         return None
     median = counts[len(counts) // 2]
     names = ", ".join((p.get("title") or "")[:20] for p in projects[:3])
-    return _competition_points(median), f"직전 차수 없음 → 유사 사업 {len(counts)}건 참여 업체 중앙값 {median}개사 ({names})", None
+    return _competition_points(median), f"{NO_PREVIOUS} 유사 사업 {len(counts)}건의 낙찰 참여 업체 중앙값 {median}개사로 판단 ({names})", None
 
 
 def _competition_points(participants: str | int | None) -> int | None:

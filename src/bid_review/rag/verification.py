@@ -171,16 +171,6 @@ def api_eligibility_claims(notice_record: dict[str, Any] | None, rfp_claims: lis
     return claims
 
 
-def change_history_reason(history: dict[str, Any] | None) -> str | None:
-    """Routing reason when G2B 변경이력 has rows; None when there is nothing to reconcile."""
-    changes = (history or {}).get("changes") or []
-    if not changes:
-        return None
-    items = sorted({str(row.get("chgItemNm") or "항목 미상") for row in changes})
-    return (f"g2b_change_history: human_review — 나라장터 변경이력 {len(changes)}건({', '.join(items)}). "
-            "정정 후 값과 인용한 공고문·RFP 판본을 담당자가 대조해야 합니다.")
-
-
 DATE_RE = re.compile(
     r"(?P<year>20\d{2})\s*(?:년|[./-])\s*"
     r"(?P<month>\d{1,2})\s*(?:월|[./-])\s*"

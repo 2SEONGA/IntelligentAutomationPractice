@@ -174,33 +174,7 @@ QUALIFICATION_KEYWORDS = ["나라장터", "경쟁입찰참가자격", "입찰참
 SW_KEYWORDS = ["소프트웨어사업자", "소프트웨어 사업자", "SW사업자", "소프트웨어산업", "소프트웨어 진흥법", "신고"]
 
 
-SW_NAMES = ("아이티센엔텍", "쌍용정보통신")
-
-
-def load_sw_registry(path: Path) -> dict | None:
-    """정보통신산업진흥원 SW산업정보종합시스템 사업자정보DB(CSV, 연 1회 갱신)에서 회사를 찾는다.
-
-    공공데이터포털 파일데이터 15052274를 내려받아 company_sw_registry_file 위치에 두면 쓴다(API는 없다).
-    """
-    if not path.is_file():
-        return None
-    import csv  # noqa: PLC0415
-    for encoding in ("utf-8-sig", "cp949"):
-        try:
-            rows = list(csv.DictReader(path.read_text(encoding=encoding).splitlines()))
-            break
-        except UnicodeDecodeError:
-            continue
-    else:
-        return None
-    for row in rows:
-        name = row.get("회사명") or row.get("COMP_NM") or ""
-        if any(n in name for n in SW_NAMES):
-            return {"name": name, "year": row.get("재무현황연도") or row.get("JAEMU_YY") or "", "file": path.name}
-    return {"name": None, "year": None, "file": path.name}
-
-
-def build_auto_records(g2b: dict | None, awards: list[dict], today: date, sw_registry: dict | None = None) -> tuple[list[dict], dict]:
+def build_auto_records(g2b: dict | None, awards: list[dict], today: date) -> tuple[list[dict], dict]:
     """자동 기록과 판정용 자격 요약(qualifications)을 만든다."""
     records: list[dict] = []
     qualifications: dict[str, Any] = {}
@@ -249,14 +223,6 @@ def build_auto_records(g2b: dict | None, awards: list[dict], today: date, sw_reg
     sw_industries = [i["name"] for i in qualifications.get("industries", []) if "소프트웨어사업자" in i["name"] and i["valid"]]
     if sw_industries:
         qualifications["sw_business"] = {"status": "확인", "source": "g2b_api", "detail": ", ".join(sw_industries)}
-    if sw_registry and sw_registry.get("name") and "sw_business" not in qualifications:
-        year_note = f" (재무현황연도 {sw_registry['year']})" if sw_registry.get("year") else ""
-        records.append(_record("AUTO-SWR-001", "소프트웨어사업자 신고(SW산업정보종합시스템 사업자 목록)", SW_KEYWORDS,
-                               f"SW산업정보종합시스템 사업자 목록({sw_registry['file']})에 '{sw_registry['name']}'이 있음"
-                               f"{year_note}.",
-                               "swit_registry", "정보통신산업진흥원 SW산업정보종합시스템 사업자정보DB"))
-        qualifications["sw_business"] = {"status": "확인", "source": "swit_registry",
-                                         "detail": f"SW사업자 목록 등재({sw_registry['file']})"}
     cutoff = today - timedelta(days=RECENT_MONTHS * 31)
     recent = sorted((a for a in awards if (_award_date(a) or date.min) >= cutoff), key=lambda a: _award_date(a) or date.min, reverse=True)
     unique = {f"{a.get('bidNtceNo')}-{a.get('bidNtceOrd')}": a for a in recent}
@@ -316,9 +282,7 @@ def refresh_company_profile(session=None, today: date | None = None, *, use_netw
         status["errors"] += errors
     status["awards"] = len(awards)
 
-    sw_registry = load_sw_registry(_path("company_sw_registry_file", "data/company/sw_business_registry.csv"))
-    status["sw_registry"] = "없음(파일 미배치)" if sw_registry is None else ("등재 확인" if sw_registry.get("name") else "목록에 없음")
-    records, qualifications = build_auto_records(g2b, awards, today, sw_registry)
+    records, qualifications = build_auto_records(g2b, awards, today)
     profile = dict(base)
     profile["records"] = [r for r in base.get("records", []) if not str(r.get("id", "")).startswith(AUTO_PREFIXES)] + records
     profile["qualifications"] = qualifications

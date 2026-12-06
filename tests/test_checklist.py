@@ -212,11 +212,14 @@ def test_competition_from_similar_projects_or_hold() -> None:
     assert items["S5"]["ai"] == 0 and "유사 사업 2건" in items["S5"]["evidence"], "분야 다름은 빼고 중앙값 5개사 → 0점"
 
     review["similar_projects"] = []
-    none = evaluate({"project_scale": {"amount_krw": 5_000_000_000}}, {}, None, CHECKLIST, [], review)
-    s5 = items_by_id(none)["S5"]
-    assert s5["ai"] is None and s5.get("hold_if_undetermined")
-    knockouts_ok = [{**i, "value": "충족"} if i["kind"] == "knockout" else i for i in none]
-    summary = summarize(knockouts_ok, CHECKLIST)
-    assert summary["recommendation"] == "보류" and summary["hold_items"] == ["S5"]
-    overridden = [{**i, "value": 0} if i["id"] == "S5" else i for i in knockouts_ok]
-    assert summarize(overridden, CHECKLIST)["hold_items"] == [], "담당자가 점수를 정하면 보류가 풀림"
+    none = items_by_id(evaluate({"project_scale": {"amount_krw": 5_000_000_000}}, {}, None, CHECKLIST, [], review))
+    assert none["S5"]["ai"] is None and none["S5"]["evidence"].startswith("[직전 차수 없음 → 유사 사업 기준]")
+
+
+def test_similar_basis_is_always_stated() -> None:
+    """직전 차수가 없어 유사 사업으로 판단하면 점수가 몇 점이든 근거 맨 앞에 명시한다."""
+    review = core(bidNtceNm="통합정보시스템 고도화", dminsttNm="어느기관")
+    for count in ("1", "2", "7"):
+        review["similar_projects"] = [{"title": "유사", "rerank_label": "관련", "award": {"prtcptCnum": count}}]
+        s5 = items_by_id(evaluate({"project_scale": {"amount_krw": 5_000_000_000}}, {}, None, CHECKLIST, [], review))["S5"]
+        assert s5["evidence"].startswith("[직전 차수 없음 → 유사 사업 기준]"), s5

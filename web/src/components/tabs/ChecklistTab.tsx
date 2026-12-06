@@ -101,9 +101,8 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
                           disabled={saving || !editable} onClick={() => set(item, p)}>{p}</button>
                       ))}
                     </span>
-                    {item.value == null && (item.hold_if_undetermined
-                      ? <StatusBadge label="담당자 확인 필요 · 보류 사유" tone="보류" />
-                      : <StatusBadge label="미정" tone="none" />)}
+                    {item.value == null && <StatusBadge label="미정" tone="none" />}
+                    {item.evidence?.startsWith("[직전 차수 없음 → 유사 사업 기준]") && <StatusBadge label="유사 사업 기준" tone="none" />}
                   </span>
                 </td>
               </tr>
