@@ -1,4 +1,5 @@
 """v2 API 검사: 역할 권한·공고 흐름·결재·다시 실행·대시보드 (가짜 실행·가짜 나라장터): `python tests/test_app_v2.py`."""
+import pytest
 import json
 from pathlib import Path
 import sys
@@ -198,6 +199,8 @@ def test_criteria_and_status() -> None:
 
 def test_index_html_is_not_cached() -> None:
     """다시 빌드한 뒤에도 브라우저가 예전 화면 파일을 쓰지 않도록 index.html은 매번 확인."""
+    if not (app_module.WEB_DIST / "index.html").is_file():
+        pytest.skip("web/dist가 빌드되지 않은 환경(cd web && npm run build 후 확인)")
     c, _ = client()
     response = c.get("/")
     assert response.status_code == 200 and "no-cache" in response.headers.get("cache-control", ""), response.headers

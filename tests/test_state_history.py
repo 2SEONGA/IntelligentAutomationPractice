@@ -146,7 +146,10 @@ class StateHistoryTests(unittest.TestCase):
             completed = resume_review("history-1", paused["interrupts"][0]["id"],
                 {"action": "approve", "reviewer": "테스트 담당자", "note": "진행 승인", "corrections": {}},
                 db_path=db, graph_factory=workflow.create_bid_review_graph)
-            self.assertEqual(completed["status"], "completed")
+            # 승인 뒤 T4까지 가고, 보고서 검증에 보완할 항목이 있으면 최종 검토(final_review)에서 다시 멈춘다
+            self.assertIn(completed["status"], {"completed", "paused"})
+            if completed["status"] == "paused":
+                self.assertEqual(completed["interrupts"][0]["value"]["kind"], "final_review")
             history = completed["state"]["execution_history"]
             self.assertEqual([event["sequence"] for event in history], list(range(1, len(history) + 1)))
             self.assertEqual(sum(event["node"] == "t1_extract" for event in history), 1)

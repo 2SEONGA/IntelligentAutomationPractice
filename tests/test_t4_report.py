@@ -106,7 +106,10 @@ class T4Tests(unittest.TestCase):
         self.assertIn(("t3_similar_projects", "t23_evaluate"), edges)
         self.assertIn(("t23_evaluate", "t4_report"), edges)
         self.assertIn(("t4_report", "t4_validate"), edges)
-        self.assertIn(("t4_validate", END), edges)
+        # T4 검증 뒤 조건부 분기(t4_route): 재생성 / 최종 검토 / 종료
+        self.assertIn(("t4_validate", "t4_route"), edges)
+        self.assertTrue({("t4_route", "t4_report"), ("t4_route", "final_review"), ("t4_route", END),
+                         ("final_review", END)} <= edges)
         self.assertNotIn(("t3_similar_projects", END), edges)
         self.assertIn(("human_review", END), edges)
 
