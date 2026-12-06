@@ -27,10 +27,3 @@ export const eok = (krw: number) => `${(krw / 100_000_000).toLocaleString("ko-KR
 
 /** "1~7" while undecided items could still add points, otherwise the score itself. */
 export const scoreLabel = (score: number, scoreMax: number) => (scoreMax > score ? `${score}~${scoreMax}` : `${score}`);
-
-/** 확인 필요(미정) 점수 항목은 빼고 계산한 점수. 예: "4 / 6점 · 10점 환산 6.7" */
-export function scoreText(s: { score: number; undetermined: number; score_base?: number; score_scaled?: number | null }): string {
-  if (!s.undetermined || s.score_base == null) return `${s.score} / 10점`;
-  if (!s.score_base) return "점수 산정 불가 (모두 확인 필요)";
-  return `${s.score} / ${s.score_base}점 · 10점 환산 ${s.score_scaled}`;
-}

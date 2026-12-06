@@ -144,8 +144,8 @@ class Agent23EvaluationTests(unittest.TestCase):
         self.state["decision"] = "human_review_required"
         self.assertEqual(evaluate_agent23(self.state)["agent23_evaluation"]["status"], "not_run")
 
-    def test_evaluation_reaches_report_as_consideration(self):
-        self.state["capability"]["company_name"] = "다른 법인"  # T2 확인 필요(법인 불일치) → 판단 조건
+    def test_evaluation_reaches_report_and_marks_hold(self):
+        self.state["capability"]["company_name"] = "다른 법인"  # 실제 보류 사유(법인 불일치)
         self.state.update(rfp=RFPAnalysisResult().model_dump(mode="json"),
                           verification={"status": "confirmed"})
         self.state.update(evaluate_agent23(self.state))
@@ -155,10 +155,7 @@ class Agent23EvaluationTests(unittest.TestCase):
              patch("bid_review.rag.report_nodes.ReportWriter") as writer:
             writer.return_value.write.return_value = draft
             generated = generate_t4_report(self.state)
-        # T2·T3 확인 항목은 판단 조건이라 판정(체크리스트)을 바꾸지 않고 고려 사항으로만 남는다.
-        self.assertEqual(generated["report"]["decision_status"], "Go")
-        self.assertTrue(any(line.startswith("T2·T3 확인 필요")
-                            for line in generated["report"]["condition_groups"]["판단 조건"]))
+        self.assertEqual(generated["report"]["decision_status"], "보류")
         self.assertEqual(generated["report_details"]["agent23_evaluation"], self.state["agent23_evaluation"])
         self.state.update(generated)
         result = validate_t4_report(self.state)

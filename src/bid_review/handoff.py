@@ -208,17 +208,9 @@ def build_agent_input_summaries(
         "market_observations": combined["market_summary"]["observations"][:3],
         "limitations": combined["market_summary"]["unknown_items"][:5],
     }
-    # 보고서 Agent 입력: 필수 참가 조건만 보류 사유, 판단·기타 조건은 보고서에서 고려할 사항.
-    from .agent04_report import build_condition_groups  # 지연 import: agent04_report가 이 모듈보다 무겁다
-    condition_groups = {
-        label: [_short(line, 200) for line in lines[:8]]
-        for label, lines in build_condition_groups(
-            rfp, capability, market, review_project_scale(rfp, minimum_project_amount_krw)).items()
-    }
     return {
         "notice_summary": notice_summary,
         "rfp_summary": rfp_summary,
         "company_summary": company_summary,
         "market_summary": market_summary,
-        "condition_groups": condition_groups,
     }

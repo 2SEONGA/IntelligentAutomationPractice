@@ -1,6 +1,6 @@
 import { SectionMessage, Typography } from "@montage-ui/core";
 import type { RunDetail } from "../types";
-import { amountRatio, eok, scoreText, toneOf } from "../summary";
+import { amountRatio, eok, recommendationsDiffer, scoreLabel, toneOf } from "../summary";
 import StatusBadge from "./StatusBadge";
 
 const TONE_COLOR = {
@@ -28,7 +28,7 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
   return (
     <>
       <div className="kpis">
-        <Card label="판정 (체크리스트 기준)">
+        <Card label="보고서 권고 (Agent 4)">
           <Typography display="block" variant="title2" weight="bold" color={TONE_COLOR[tone]}>
             {report.decision_status}
           </Typography>
@@ -48,29 +48,22 @@ export default function SummaryCards({ run }: { run: RunDetail }) {
           )}
         </Card>
         <Card label="체크리스트 1단계 · 참가 가능">
-          <Typography display="block" variant="title2" weight="bold">{summary.knockout_passed} / {summary.required_total ?? 4}</Typography>
+          <Typography display="block" variant="title2" weight="bold">{summary.knockout_passed} / 4</Typography>
           <Typography variant="caption1" color="semantic.foreground.neutral.secondary">
             {summary.knockout_result === "통과" ? "모두 충족" : summary.knockout_result === "No-Go" ? "미충족 항목 있음" : "담당자 확인 필요 항목 있음"}
           </Typography>
         </Card>
         <Card label="체크리스트 2단계 · 점수">
-          <Typography display="block" variant="title2" weight="bold">{scoreText(summary)}</Typography>
+          <Typography display="block" variant="title2" weight="bold">{scoreLabel(summary.score, summary.score_max)}<Typography variant="body2" color="semantic.foreground.neutral.secondary"> / 10점</Typography></Typography>
           <Typography variant="caption1" color="semantic.foreground.neutral.secondary">
-            {summary.undetermined > 0 ? `확인 필요 ${summary.undetermined}개는 점수에서 제외 · ` : ""}6점 이상 Go · 4~5점 검토
+            {summary.undetermined > 0 ? `${summary.undetermined}개 항목 미정 · 확인하면 점수가 정해져요 · ` : ""}6점 이상 Go · 4~5점 검토
           </Typography>
         </Card>
       </div>
-      {summary.knockout_result === "보류" && (summary.hold_actions?.length ?? 0) > 0 && (
-        <SectionMessage variant="cautionary"
-          description={[...(summary.hold_actions ?? []),
-            ...(summary.expected_if_confirmed ? [`모두 충족으로 확인되면 예상 권고: ${summary.expected_if_confirmed}`] : [])].join("\n")}>
-          필수 참가 조건을 확인하면 보류가 풀려요
+      {recommendationsDiffer(report.decision_status, summary.recommendation) && (
+        <SectionMessage variant="cautionary" description={`보고서는 '${report.decision_status}', 체크리스트는 '${summary.recommendation}'입니다.`}>
+          보고서 권고와 체크리스트 권고가 다릅니다. 근거를 확인하세요
         </SectionMessage>
-      )}
-      {report.generated_decision_status && (
-        <Typography variant="caption1" color="semantic.foreground.neutral.secondary">
-          보고서 생성 당시 판정은 '{report.generated_decision_status}'였어요. 담당자 수정·기준 변경을 반영한 현재 체크리스트 판정을 보여줍니다.
-        </Typography>
       )}
     </>
   );

@@ -1,26 +1,16 @@
 """Go/No-Go checklist auto-assessment (config/checklist.yaml).
 
 Missing evidence stays undecided: knockout items fall back to `확인 필요`, scoring items to None.
-
-조건 그룹(config condition_groups):
-- required(필수 참가 조건: 법적 자격·입찰 가능 여부): 명확한 미충족이면 No-Go, 확인 필요면 보류.
-- judgment(판단 조건: 사업 규모·경쟁 규모 등), other(기타 조건: 제출 서류·행정 조건):
-  보류 사유가 아니라 보고서에서 AI가 고려할 사항(considerations)으로 넘긴다.
 """
 from __future__ import annotations
 
 from difflib import SequenceMatcher
-import json
-from functools import lru_cache
 import re
 from typing import Any
 
 from .notice_filter import normalized_amount
-from .settings import PROJECT_ROOT, load_config
 
 UNKNOWN = "확인 필요"
-REQUIRED, JUDGMENT, OTHER = "required", "judgment", "other"
-GROUP_LABELS = {REQUIRED: "필수 참가 조건", JUDGMENT: "판단 조건", OTHER: "기타 조건"}
 EOK = 100_000_000
 SIMILAR_NAME_RATIO = 0.6
 
@@ -38,9 +28,7 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
 
     k2_rule = next(item for item in checklist["knockout"] if item["id"] == "K2")
     judged: dict[str, tuple[Any, str, int | None]] = {
-        # 공고문 원본(기본정보·통합 품질 게이트)이 확인되지 않으면 법적 자격을 확정하지 않는다.
-        "K1": (UNKNOWN, "공고문 원본 미확인 — 법적 참가자격 확정 불가", None) if rfp.get("market_research_allowed") is False
-              else (*_aggregate(capability.get("eligibility_matches")), None),
+        "K1": (*_aggregate(capability.get("eligibility_matches")), None),
         "K2": _large_firm_limit(core_review, k2_rule) or (UNKNOWN, _scale_note(scale.get("amount_krw")), scale.get("source_page")),
         "K3": _joint_and_region(core_review) or (UNKNOWN, "공동수급·지역 조건은 공고문 원문으로 확인", None),
         "K4": (*_aggregate(capability.get("staffing_matches")), None),
@@ -58,46 +46,9 @@ def evaluate(report: dict, rfp: dict | None, capability: dict | None, checklist:
     for kind, entries in (("knockout", checklist["knockout"]), ("scoring", checklist["scoring"])):
         for entry in entries:
             ai, evidence, page = judged[entry["id"]]
-            items.append({"id": entry["id"], "title": entry["title"], "kind": kind, "group": item_group(entry, kind),
-                          "ai": ai, "value": ai, "overridden": False, "evidence": evidence, "source_page": page})
+            items.append({"id": entry["id"], "title": entry["title"], "kind": kind, "ai": ai, "value": ai,
+                          "overridden": False, "evidence": evidence, "source_page": page})
     return items
-
-
-@lru_cache(maxsize=1)
-def _default_groups() -> dict[str, str]:
-    config = load_config("checklist")
-    return {entry["id"]: entry["group"] for entry in [*config.get("knockout", []), *config.get("scoring", [])]
-            if entry.get("group")}
-
-
-def item_group(entry: dict, kind: str | None = None) -> str:
-    """group이 없는 옛 기준 세트(실행별 criteria.json snapshot)는 현재 기본 설정의 같은 ID 그룹을 따른다.
-
-    기본 설정에도 없는 ID면 knockout → 필수 참가 조건, scoring → 판단 조건으로 본다.
-    """
-    group = entry.get("group") or _default_groups().get(entry.get("id", "")) \
-        or (REQUIRED if (kind or entry.get("kind")) == "knockout" else JUDGMENT)
-    return group if group in GROUP_LABELS else JUDGMENT
-
-
-def group_labels(checklist: dict) -> dict[str, str]:
-    configured = checklist.get("condition_groups") or {}
-    return {key: (configured.get(key) or {}).get("label") or label for key, label in GROUP_LABELS.items()}
-
-
-def considerations(items: list[dict], checklist: dict) -> dict[str, list[str]]:
-    """보류 사유가 아닌 판단·기타 조건을 보고서에 넘길 문장으로 정리한다. 키는 그룹 표시 이름."""
-    labels = group_labels(checklist)
-    grouped: dict[str, list[str]] = {labels[JUDGMENT]: [], labels[OTHER]: []}
-    for item in items:
-        group = item.get("group") or item_group(item)
-        if group == REQUIRED:
-            continue
-        value = item.get("value")
-        shown = "확인 필요(점수 산정 제외)" if value is None else f"{value}점" if item.get("kind") == "scoring" else str(value)
-        grouped[labels[group]].append(f"{item['id']} {item.get('title', '')}: {shown} — {item.get('evidence') or '근거 없음'}")
-    grouped[labels[OTHER]] += [*checklist.get("other_conditions", []), *checklist.get("review_notes", [])]
-    return grouped
 
 
 def apply_overrides(items: list[dict], overrides: dict[str, Any]) -> list[dict]:
@@ -106,63 +57,25 @@ def apply_overrides(items: list[dict], overrides: dict[str, Any]) -> list[dict]:
 
 
 def summarize(items: list[dict], checklist: dict) -> dict:
-    """필수 참가 조건만 판정을 막는다: 미충족이면 No-Go, 확인 필요면 보류.
-
-    판단 조건(점수) 중 미정인 항목은 '확인 필요'로 적고 점수 산정에서 뺀다. 남은 항목 점수를 10점 만점으로
-    환산해 권고 구간을 정한다. 필수 참가 조건이 확인 필요면 보류하되, 항목별 확인 방법과 확인 후 예상 권고를 함께 낸다.
-    """
-    required_items = [item for item in items if (item.get("group") or item_group(item)) == REQUIRED]
-    required = [item["value"] for item in required_items]
+    knockout = [item["value"] for item in items if item["kind"] == "knockout"]
     points = [item["value"] for item in items if item["kind"] == "scoring"]
     score = sum(p for p in points if p is not None)
     undetermined = sum(p is None for p in points)
-    score_base = 2 * (len(points) - undetermined)  # 확인 필요 항목을 뺀 만점
-    full = 2 * len(points) or 10
-    score_scaled = round(score * full / score_base, 1) if score_base else None
+    score_max = score + 2 * undetermined  # every undecided item could still score 2
     decision = checklist["decision"]
 
-    def band(total: float | None) -> str:
-        if total is None:
-            return "사업본부장 검토"
+    def band(total: int) -> str:
         return "Go 권고" if total >= decision["go"] else "사업본부장 검토" if total >= decision["review"] else "No-Go 권고"
 
-    passed = all(value == "충족" for value in required)
-    result = "통과" if passed else "No-Go" if "미충족" in required else "보류"
-    expected = band(score_scaled)
-    recommendation = expected if passed else "No-Go 권고" if result == "No-Go" else "보류"
-
-    notes = considerations(items, checklist)
-    judgment = group_labels(checklist)[JUDGMENT]
-    if undetermined:
-        notes[judgment].insert(0, (f"확인 필요 {undetermined}개 항목은 점수에서 빼고 나머지 {score_base}점 만점 기준 {score}점"
-                                   f"(10점 환산 {score_scaled}점)으로 산정" if score_base else
-                                   "점수 항목이 모두 확인 필요라 점수로 권고할 수 없음 — 사업본부장 검토"))
-    # 필수 참가 조건이 확인 필요(보류)일 때: 무엇을 어디서 확인하면 보류가 풀리는지 항목별로 남긴다.
-    sources = {entry["id"]: entry.get("source", "") for entry in checklist.get("knockout", [])}
-    hold_actions = [f"{item['id']} {item.get('title', '')}: 확인 필요 — 확인처: {sources.get(item['id']) or '공고문·RFP 원문'}"
-                    + (f" (현재 근거: {item['evidence']})" if item.get("evidence") else "")
-                    for item in required_items if item["value"] not in ("충족", "미충족")]
-    return {"knockout_result": result, "knockout_passed": required.count("충족"), "required_total": len(required),
-            "required_unmet": [item["id"] for item in required_items if item["value"] != "충족"],
-            "score": score, "score_max": score + 2 * undetermined, "score_base": score_base, "score_scaled": score_scaled,
-            "undetermined": undetermined, "recommendation": recommendation,
-            # 보류일 때 필수 참가 조건이 모두 충족으로 확인되면 나올 권고
-            "expected_if_confirmed": expected if result == "보류" else None,
-            "hold_actions": hold_actions, "considerations": notes}
-
-
-# 체크리스트 권고 → 보고서 판정(DecisionStatus 값). 보고서·웹·대시보드가 모두 이 하나의 판정을 쓴다.
-VERDICT = {"Go 권고": "Go", "사업본부장 검토": "조건부 Go", "No-Go 권고": "No-Go", "보류": "보류"}
-
-
-def verdict(summary: dict) -> str:
-    return VERDICT.get(summary["recommendation"], "보류")
-
-
-@lru_cache(maxsize=1)
-def load_awards() -> list[dict]:
-    path = PROJECT_ROOT / "data/market/itcen_group_awards_3y.json"
-    return json.loads(path.read_text(encoding="utf-8")).get("awards", []) if path.is_file() else []
+    result = "No-Go" if "미충족" in knockout else "보류" if UNKNOWN in knockout else "통과"
+    if result == "No-Go":
+        recommendation = "No-Go 권고"
+    elif result == "보류" or band(score) != band(score_max):  # undecided items could change the band
+        recommendation = "보류"
+    else:
+        recommendation = band(score)
+    return {"knockout_result": result, "knockout_passed": knockout.count("충족"), "score": score, "score_max": score_max,
+            "undetermined": undetermined, "recommendation": recommendation}
 
 
 def _claims(core_review: dict | None) -> dict[str, dict]:

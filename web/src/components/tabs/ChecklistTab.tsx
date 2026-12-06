@@ -4,7 +4,7 @@ import { saveChecklist } from "../../api";
 import type { Checklist, ChecklistItem, ChecklistValue, RunDetail } from "../../types";
 import PageLink from "../PageLink";
 import StatusBadge from "../StatusBadge";
-import { scoreText } from "../../summary";
+import { scoreLabel } from "../../summary";
 
 const KNOCKOUT = ["충족", "확인 필요", "미충족"];
 
@@ -58,7 +58,7 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
       <div className="panel stack" style={{ gap: 12 }}>
         <div className="row">
           <Typography className="grow" variant="headline2" weight="bold">1단계 · 참가 가능 여부</Typography>
-          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">필수 참가 조건(법적 자격·입찰 가능 여부): 미충족이면 No-Go, 확인 필요면 보류 · 판단 조건은 보고서 고려 사항</Typography>
+          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">하나라도 미충족이면 No-Go, 확인 필요가 있으면 보류</Typography>
         </div>
         <table className="data-table">
           <thead><tr><th style={{ width: 200 }}>항목</th><th>AI 판단 근거</th><th style={{ width: 300 }}>판정 (담당자 수정 가능)</th></tr></thead>
@@ -67,9 +67,7 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
               <tr key={item.id}>
                 <td>
                   <Typography display="block" variant="label1" weight="bold">{item.id} {item.title}</Typography>
-                  {item.group === "judgment" || item.group === "other"
-                    ? <StatusBadge label="판단 조건 · 보류 사유 아님" tone="none" />
-                    : item.value !== "충족" && <StatusBadge label="필수 참가 조건 · 미충족 No-Go / 확인 필요 보류" tone="보류" />}
+                  {item.value === "확인 필요" && <StatusBadge label="담당자 확인 필요" tone="보류" />}
                 </td>
                 <td>{evidence(item)}</td>
                 <td>
@@ -84,9 +82,9 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
       </div>
       <div className="panel stack" style={{ gap: 12 }}>
         <div className="row">
-          <Typography className="grow" variant="headline2" weight="bold">2단계 · 매력도·수주 가능성 {scoreText(summary)}</Typography>
+          <Typography className="grow" variant="headline2" weight="bold">2단계 · 매력도·수주 가능성 {scoreLabel(summary.score, summary.score_max)} / 10점</Typography>
           <Typography variant="caption1" color="semantic.foreground.neutral.secondary">판단 기준: {run.checklist.criteria_set ?? "기본"}</Typography>
-          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">판단 조건 · 6점 이상 Go · 4~5점 검토 · 3점 이하 No-Go · 확인 필요(미정) 항목은 점수에서 빼고 10점으로 환산</Typography>
+          <Typography variant="caption1" color="semantic.foreground.neutral.secondary">6점 이상 Go · 4~5점 검토 · 3점 이하 No-Go · 미정 항목으로 구간이 바뀔 수 있으면 보류</Typography>
         </div>
         <table className="data-table">
           <thead><tr><th style={{ width: 200 }}>항목</th><th>근거</th><th style={{ width: 300 }}>점수 (담당자 수정 가능)</th></tr></thead>
@@ -103,7 +101,7 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
                           disabled={saving || !editable} onClick={() => set(item, p)}>{p}</button>
                       ))}
                     </span>
-                    {item.value == null && <StatusBadge label="확인 필요 · 점수 제외" tone="보류" />}
+                    {item.value == null && <StatusBadge label="미정" tone="none" />}
                   </span>
                 </td>
               </tr>
@@ -111,18 +109,6 @@ export default function ChecklistTab({ run, pdfAvailable, editable, lockNote, on
           </tbody>
         </table>
       </div>
-      {summary.considerations && (
-        <div className="panel stack" style={{ gap: 12 }}>
-          <Typography variant="headline2" weight="bold">보고서 고려 사항 (보류 사유 아님)</Typography>
-          {Object.entries(summary.considerations).map(([label, lines]) => (
-            <div key={label} className="stack" style={{ gap: 4 }}>
-              <Typography variant="label1" weight="bold">{label}</Typography>
-              {lines.length ? lines.map((line) => <Typography key={line} variant="body2">· {line}</Typography>)
-                : <Typography variant="body2" color="semantic.foreground.neutral.secondary">해당 없음</Typography>}
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

@@ -427,8 +427,6 @@ class BidReviewReport(BaseModel):
     agent_executive_summary: ExecutiveDecisionSummary | None = None
     final_decision: str = "미결정"
     project_scale: ProjectScaleReview | None = None
-    # 조건 분류: 필수 참가 조건(법적 자격·입찰 가능 여부)만 보류 사유. 판단·기타 조건은 보고서 고려 사항.
-    condition_groups: dict[str, list[str]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def report_must_only_use_validated_artifacts(self) -> "BidReviewReport":

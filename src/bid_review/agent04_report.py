@@ -11,11 +11,9 @@ import re
 from typing import Any
 
 from .models import BidReviewReport, CapabilityMatchingResult, DecisionStatus, ExecutiveDecisionSummary, MarketResearchResult, MatchStatus, ReportFinding, RFPAnalysisResult
-from .checklist import evaluate as evaluate_checklist, load_awards, summarize as summarize_checklist, verdict
 from .money import format_krw
 from .policy import SOURCE_ARTIFACTS, VISIBLE_COMPANY_NAME
 from .project_scale import review_project_scale
-from .settings import load_config
 
 
 UNCONFIRMED = "원문 확인 필요"
@@ -309,51 +307,6 @@ def build_report_agent_context(rfp: RFPAnalysisResult, capability: CapabilityMat
     }
 
 
-REQUIRED_LABEL, JUDGMENT_LABEL, OTHER_LABEL = "필수 참가 조건", "판단 조건", "기타 조건"
-
-
-def build_condition_groups(rfp: RFPAnalysisResult, capability: CapabilityMatchingResult, market: MarketResearchResult,
-                           scale, blocked: list[str] | None = None, unresolved: list[str] | None = None) -> dict[str, list[str]]:
-    """조건을 세 그룹으로 나눈다.
-
-    - 필수 참가 조건: 법적 자격, 입찰 가능 여부(공고문 확인). 충족으로 확인되지 않으면 보류 사유.
-    - 판단 조건: 사업 규모, 경쟁 규모, 필수 기술·인력 등. AI가 보고서에서 고려할 사항.
-    - 기타 조건: 제출 서류, 행정·계약 조건. AI가 보고서에서 고려할 사항.
-    """
-    legal_status = _aggregate_status(capability.eligibility_matches)
-    required = [f"법적 참가자격: {legal_status} ({_counts_label(capability.eligibility_matches)})"]
-    required += [f"법적 참가자격 확인 항목: {item}" for item in _legal_condition_summaries(rfp)]
-    required.append("입찰 가능 여부(공고문 원본 확인): " + ("확인됨" if rfp.market_research_allowed else "확인 필요"))
-
-    judgment = [f"사업 규모: {scale.status} — {scale.rationale}"] if scale else []
-    market_status, market_reason, _ = _market_status(rfp, market)
-    judgment.append(f"경쟁 규모·시장: {market_status} — {market_reason}")
-    if blocked:
-        judgment.append("필수 수행조건 미충족: " + ", ".join(blocked))
-    if unresolved:
-        judgment.append("필수 수행조건 확인 필요: " + ", ".join(unresolved))
-    judgment.append(f"투입인력: {_aggregate_status(capability.staffing_matches)}")
-    judgment += [f"담당자 확인: {_compact(item, 160)}" for item in capability.human_review_items[:3]]
-
-    other = ["제출 서류: 제안서·가격입찰서·제출서식·필수 첨부증빙과 제출기한 확인"]
-    if rfp.project_summary.submission_deadline:
-        other.append(f"제출기한: {rfp.project_summary.submission_deadline}")
-    if rfp.basic_info.contract_method.value:
-        other.append(f"행정 조건 — 계약 방법: {rfp.basic_info.contract_method.value}")
-    if rfp.basic_info.joint_venture_policy.value:
-        other.append(f"행정 조건 — 공동수급·하도급: {rfp.basic_info.joint_venture_policy.value}")
-    return {REQUIRED_LABEL: required, JUDGMENT_LABEL: list(dict.fromkeys(judgment)), OTHER_LABEL: other}
-
-
-def active_checklist() -> dict:
-    """웹에서 고른 활성 기준 세트(없으면 config/checklist.yaml). 웹 실행 snapshot과 같은 기준으로 판정한다."""
-    try:
-        from .web.criteria import resolve  # 지연 import: 웹 의존성 없이도 CLI가 돌아가게
-        return resolve()["checklist"]
-    except Exception:  # 기준 세트 저장소가 없거나 읽을 수 없으면 기본 기준
-        return load_config("checklist")
-
-
 class ReportWriter:
     """Creates a decision brief from validated, already-structured artifacts."""
 
@@ -366,9 +319,7 @@ class ReportWriter:
         capability: CapabilityMatchingResult,
         market: MarketResearchResult,
         executive_summary: ExecutiveDecisionSummary | None = None,
-        core_review: dict | None = None,
     ) -> BidReviewReport:
-        """core_review: LangGraph T1.5 결과(State). 있으면 체크리스트 K2·K3를 나라장터 확인값으로 판정한다."""
         preliminary_only = not rfp.market_research_allowed
         legal_status = _aggregate_status(capability.eligibility_matches)
         scale = review_project_scale(rfp, self.minimum_krw)
@@ -376,27 +327,27 @@ class ReportWriter:
         mandatory_ids.update(item.id for item in rfp.staffing_requirements if item.mandatory)
         mandatory_matches = [item for item in capability.requirement_matches if item.requirement_id in mandatory_ids]
         blocked = [item.requirement_id for item in mandatory_matches if item.status == MatchStatus.UNMET]
-        unresolved = [item.requirement_id for item in mandatory_matches
-                      if item.status in {MatchStatus.NEEDS_REVIEW, MatchStatus.PARTIAL}]
-        groups = build_condition_groups(rfp, capability, market, scale, blocked, unresolved)
-        # 판정은 Go/No-Go 체크리스트 하나로 정한다(웹 체크리스트 탭·대시보드와 같은 값).
-        # 필수 참가 조건(K1~K4): 미충족 → No-Go, 확인 필요 → 보류. 통과하면 판단 조건 점수 구간으로 권고.
-        config = active_checklist()
-        items = evaluate_checklist({"project_scale": scale.model_dump(mode="json")}, rfp.model_dump(mode="json"),
-                                   capability.model_dump(mode="json"), config, load_awards(), core_review)
-        checklist = summarize_checklist(items, config)
-        status = DecisionStatus(verdict(checklist))
-        groups[REQUIRED_LABEL] = [f"{item['id']} {item['title']}: {item['value']} — {item['evidence']}"
-                                  for item in items if item["group"] == "required"] + groups[REQUIRED_LABEL]
-        for label in (JUDGMENT_LABEL, OTHER_LABEL):
-            groups[label] = list(dict.fromkeys(checklist["considerations"].get(label, []) + groups[label]))
-        considerations = groups[JUDGMENT_LABEL] + groups[OTHER_LABEL]
+        unresolved = any(item.status in {MatchStatus.NEEDS_REVIEW, MatchStatus.PARTIAL} for item in mandatory_matches)
+        if preliminary_only:
+            status = DecisionStatus.HOLD
+        elif legal_status == "미충족":
+            status = DecisionStatus.NO_GO
+        elif blocked or scale.status == "기준 미달":
+            status = DecisionStatus.NO_GO
+        elif legal_status != "충족":
+            status = DecisionStatus.HOLD
+        elif unresolved or scale.status == "확인 필요":
+            status = DecisionStatus.HOLD
+        elif capability.human_review_items or market.unknown_items:
+            status = DecisionStatus.CONDITIONAL
+        else:
+            status = DecisionStatus.GO
 
         risks = _top_risks(rfp, capability)
         market_status, market_reason, market_action = _market_status(rfp, market)
         conditions = [row["item"] for row in risks]
         if blocked:
-            conditions.append("필수 수행조건 미충족(판단 조건): " + ", ".join(blocked))
+            conditions.append("필수 수행조건 미충족: " + ", ".join(blocked))
         if scale.status in {"기준 미달", "확인 필요"}:
             conditions.append(scale.rationale)
         if preliminary_only:
@@ -406,18 +357,9 @@ class ReportWriter:
         actions = _checklist(rfp, capability, market)
         if scale.status == "기준 미달":
             actions.insert(0, "내부 최소 금액 미달 사업의 전략적 참여 예외를 사업본부장이 재검토")
-        if status == DecisionStatus.NO_GO and checklist["knockout_result"] == "No-Go":
-            one_line = (f"필수 참가 조건 미충족({', '.join(i for i in checklist['required_unmet'])})으로 No-Go 검토 대상입니다. "
-                        "최신 사실 여부는 원본으로 확인하고, 최종 판단은 사업본부장이 수행합니다.")
-        elif status == DecisionStatus.HOLD:
-            expected = checklist["expected_if_confirmed"]
-            one_line = (f"필수 참가 조건 확인 필요({', '.join(checklist['required_unmet'])})로 보류합니다. "
-                        f"확인되어 충족이면 예상 권고는 '{expected}'입니다.")
-            actions = list(dict.fromkeys(checklist["hold_actions"] + actions))[:7]
-        else:
-            one_line = (f"필수 참가 조건을 충족했습니다. 판단 조건 점수 {checklist['score']}/{checklist['score_base']}점"
-                        f"(10점 환산 {checklist['score_scaled']})으로 '{checklist['recommendation']}'입니다. "
-                        f"판단·기타 조건 {len(considerations)}건을 보고서에서 함께 고려합니다.")
+        one_line = "공고문 원본 기준의 참가자격과 핵심 증빙을 확인한 뒤 참여 여부를 결정해야 합니다." if status in {DecisionStatus.HOLD, DecisionStatus.NO_GO} else "핵심 증빙과 제출 요건을 보완하면 입찰 참여를 검토할 수 있습니다."
+        if status == DecisionStatus.NO_GO:
+            one_line = "확인된 필수조건 미충족 또는 내부 사업규모 기준 미달로 원칙적 No-Go 검토 대상입니다. 최종 판단은 사업본부장이 수행합니다."
         findings = [
             ReportFinding(topic="분석 범위", assessment=_analysis_scope(rfp), evidence_references=["debug/01_rfp_analysis.json > quality_gate"]),
             ReportFinding(topic="문서 품질", assessment=_document_status(rfp), evidence_references=["debug/01_rfp_analysis.json > quality_gate"]),
@@ -436,7 +378,6 @@ class ReportWriter:
             agent_executive_summary=executive_summary,
             final_decision="미결정",
             project_scale=scale,
-            condition_groups=groups,
         )
 
     def write_quality_gate_hold(self, rfp: RFPAnalysisResult) -> BidReviewReport:
@@ -471,18 +412,6 @@ def briefing_lines(agent) -> list[str]:
     for item in agent.top_blockers_or_risks:
         lines.append(f"- Agent 리스크: {_compact(item.statement, 180)} ({'; '.join(ref.reference for ref in item.evidence_references)})")
     lines.append("- 위 Agent 권고는 보조 의견이며, 보고서 권고와 최종 결정은 규칙 기반 검증 및 사업 담당자 확인을 따릅니다.")
-    return lines
-
-
-def condition_group_lines(report: BidReviewReport) -> list[str]:
-    """조건 분류 섹션. 필수 참가 조건만 보류 사유이고, 판단·기타 조건은 고려 사항이다."""
-    if not report.condition_groups:
-        return []
-    notes = {REQUIRED_LABEL: "K1~K4 · 미충족이면 No-Go, 확인 필요면 보류", JUDGMENT_LABEL: "보고서 고려 사항", OTHER_LABEL: "보고서 고려 사항"}
-    lines = ["", "### 조건 분류"]
-    for label, items in report.condition_groups.items():
-        lines += ["", f"**{label}** ({notes.get(label, '보고서 고려 사항')})"]
-        lines += [f"- {item}" for item in items] or ["- 해당 없음"]
     return lines
 
 
@@ -564,8 +493,6 @@ def report_markdown(report: BidReviewReport, rfp: RFPAnalysisResult | None = Non
         lines.extend(f"- 보완 필요: {row['item']}" for row in risks[:3])
     else:
         lines.append("- 보완 필요: 최종 참여 전 법적 참가자격과 제출증빙을 원문으로 확인해야 합니다.")
-
-    lines += condition_group_lines(report)
 
     if report.agent_executive_summary:
         lines += briefing_lines(report.agent_executive_summary)

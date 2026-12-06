@@ -125,19 +125,6 @@ def test_overrides_persist() -> None:
         raise AssertionError(f"거부되지 않음: {bad}")
 
 
-def test_report_verdict_follows_checklist_overrides() -> None:
-    """화면의 보고서 판정은 체크리스트 판정(담당자 수정 포함)과 항상 같다."""
-    tmp = sandbox()
-    run_id = runs.encode_run_id(report_path(tmp, NEW))
-    assert runs.load_run(run_id)["report"]["decision_status"] == "보류"
-    runs.save_overrides(run_id, {"K1": "미충족"})
-    loaded = runs.load_run(run_id)
-    assert loaded["report"]["decision_status"] == "No-Go" == runs.verdict(loaded["checklist"]["summary"])
-    assert loaded["report"]["generated_decision_status"] == "보류", "생성 당시 판정은 따로 남긴다"
-    listed = next(r for r in runs.list_runs() if r["id"] == run_id)
-    assert listed["ai_recommendation"] == "No-Go"
-
-
 def test_pdf_resolution() -> None:
     tmp = sandbox()
     run_id = runs.encode_run_id(report_path(tmp, NEW))
