@@ -371,7 +371,7 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
     def decide_next_step(state: BidReviewState) -> dict[str, Any]:
         plan = plan_verification(state)
         return {"routing_plan": plan, "routing_reasons": (
-            (state.get("verification") or {}).get("routing_reasons") or []) + [f"보완 4: {plan['reason']}"]}
+            (state.get("verification") or {}).get("routing_reasons") or []) + [f"T1.5 다음 단계({plan['action']}): {plan['reason']}"]}
 
     def route_after_verification(state: BidReviewState) -> Literal["retrieve_more", "reanalyze", "company_match", "human_review"]:
         return state["routing_plan"]["action"]

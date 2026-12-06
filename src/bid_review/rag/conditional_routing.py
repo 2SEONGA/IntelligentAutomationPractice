@@ -15,7 +15,9 @@ def _value(status: Any) -> str:
 def plan_verification(state: dict[str, Any]) -> dict[str, Any]:
     """claim 단위로 재검색/재분석/담당자 확인을 분류한다.
 
-    이전 재작업 후에도 동일 오류라면 다음 재작업을 실행하지 않고 담당자에게 보낸다.
+    순서: 공고 식별 충돌·문서 간 충돌 → 즉시 담당자 / 해석 오류 → 재분석 / 근거 부족 → 추가 검색 / 그다음 담당자.
+    담당자 판단 항목(manual)이 함께 있어도 자동 보완을 먼저 하고, 그 항목은 deferred_manual로 남겼다가
+    담당자에게 넘길 때 사유에 합친다. 이전 재작업 후에도 동일 오류라면 다음 재작업을 실행하지 않는다.
     """
     verification = state.get("verification") or {}
     identity = state.get("case_identity") or {}
@@ -30,7 +32,9 @@ def plan_verification(state: dict[str, Any]) -> dict[str, Any]:
     attempts = state.get("reanalysis_attempts") or {}
     limit = max(0, min(int(state.get("retrieval_limit", 2)), 3))
     round_no = state.get("retrieval_round", 0)
-    interpretation, missing, manual = [], [], []
+    # conflict: 서로 다른 문서·후보가 상충 → 자동 보완으로 풀 수 없어 즉시 사람에게.
+    # manual: 담당자 판단 항목(참가자격 등 human_review) → 자동 보완을 먼저 하고 마지막에 함께 넘긴다(deferred_manual).
+    interpretation, missing, manual, conflict = [], [], [], []
     for category_name, category in (verification.get("categories") or {}).items():
         for claim in category.get("claims", []):
             status = _value(claim.get("status"))
@@ -39,33 +43,40 @@ def plan_verification(state: dict[str, Any]) -> dict[str, Any]:
             target = {"category": category_name, "field": claim.get("field", ""),
                       "status": status, "queries": claim.get("retrieval_queries") or []}
             checks = claim.get("checks") or []
-            # 교차 문서 충돌이나 후보 간 상충은 사람이 원본 판본을 확인한다.
+            interp = any(c.get("check_id") in INTERPRETATION_CHECKS and _value(c.get("status")) != "confirmed"
+                         for c in checks)
             cross_source = any(_value(check.get("status")) == "conflict"
                                and check.get("check_id") not in INTERPRETATION_CHECKS for check in checks)
-            if cross_source or status == "human_review" and not any(
-                    c.get("check_id") in INTERPRETATION_CHECKS and _value(c.get("status")) != "confirmed"
-                    for c in checks):
-                manual.append(target)
-            elif any(c.get("check_id") in INTERPRETATION_CHECKS
-                     and _value(c.get("status")) != "confirmed" for c in checks):
+            if cross_source or (status == "conflict" and not interp):
+                conflict.append(target)
+            elif interp:
                 interpretation.append(target)
             elif status == "retrieve_more":
                 missing.append(target)
             else:
                 manual.append(target)
 
-    # 충돌은 다른 항목의 자동 검색 결과로 해소할 수 없다.
-    if manual:
-        return {"action": "human_review", "targets": manual,
-                "reason": "원문 충돌 또는 담당자 판단이 필요한 항목"}
+    def to_person(targets: list[dict[str, Any]], reason: str) -> dict[str, Any]:
+        if manual:
+            reason += f" · 담당자 판단 항목 {len(manual)}건 함께 확인"
+        return {"action": "human_review", "targets": targets + manual, "reason": reason, "deferred_manual": manual}
+
+    # 문서 간 충돌은 다른 항목의 자동 검색 결과로 해소할 수 없다 → 즉시 사람에게.
+    if conflict:
+        return {"action": "human_review", "targets": conflict + manual, "reason": "원문 충돌(문서·후보 간 상충)",
+                "deferred_manual": manual}
+    # 자동 보완(재분석 → 추가 검색)을 담당자 판단 항목보다 먼저 한다. 한도가 남아 있을 때만.
     fresh = [item for item in interpretation
              if attempts.get(f"{item['category']}:{item['field']}", 0) < 1]
     if fresh:
-        return {"action": "reanalyze", "targets": fresh, "reason": "T1 원문 값 해석 오류"}
+        return {"action": "reanalyze", "targets": fresh, "reason": "T1 원문 값 해석 오류",
+                "deferred_manual": manual}
+    searchable = [item for item in missing if item["queries"]]
+    if searchable and round_no < limit:
+        return {"action": "retrieve_more", "targets": searchable, "reason": "원문 근거 부족",
+                "deferred_manual": manual}
     if interpretation:
-        return {"action": "human_review", "targets": interpretation,
-                "reason": "재분석 뒤에도 원문 해석 오류가 남음"}
-    if missing and round_no < limit and any(item["queries"] for item in missing):
-        return {"action": "retrieve_more", "targets": missing, "reason": "원문 근거 부족"}
-    return {"action": "human_review", "targets": missing,
-            "reason": "재검색 횟수 초과 또는 자동 확인 가능한 원문 근거 없음"}
+        return to_person(interpretation + missing, "재분석 뒤에도 원문 해석 오류가 남음")
+    if missing:
+        return to_person(missing, "재검색 횟수 초과 또는 자동 확인 가능한 원문 근거 없음")
+    return to_person([], "담당자 판단이 필요한 항목")

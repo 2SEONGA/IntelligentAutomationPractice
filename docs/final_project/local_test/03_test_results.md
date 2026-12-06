@@ -237,3 +237,41 @@
   - 최종 보류는 오류가 아니라 원본 실적·인증·참여 인력 증빙이 입력 자료에 없기 때문이며, 자동 입찰참여 확정을 하지 않는 안전 동작이다.
 - 발표에 쓸 한 문장: "3년 장기 유지관리 공고의 공동수급·하도급·보안 조건을 분석했으며, 증빙이 부족한 참가자격은 자동 확정하지 않고 Human Review와 보류 판단으로 처리했다."
 
+
+## 2026-12-07 재실행: 조건부 라우팅 보강 뒤 LT-01 실행 경로
+
+라우팅 규칙을 두 군데 바꾼 뒤 LT-01을 **API 키 없이**(OpenAI·나라장터 키 제거, 회사 정보 자동 갱신·웹 검색 끔) 다시 실행했다.
+
+1. T1.5: 담당자 판단 항목(참가자격)이 있어도 근거 부족(`retrieve_more`)·해석 오류(`reanalyze`) 보완을 먼저 실행하고,
+   판단 항목은 `routing_plan.deferred_manual`에 남겼다가 담당자 검토로 넘길 때 함께 보낸다.
+2. T4 이후: `t4_validate → t4_route` 조건부 분기(재생성 / 최종 검토 / 종료)와 `final_review` 중단 지점을 추가했다.
+
+### 경로 1 — 키 없이 실행: 추가 검색이 실제로 실행됨
+
+명령: `python scripts/run_langgraph_review.py --rfp data/test_cases/LT-01/rfp.pdf --notice-pdf data/test_cases/LT-01/notice.pdf`
+
+```
+t1_extract → g2b_notice_lookup → t15_verify(human_review) → t15_route(retrieve_more)
+→ targeted_retrieval → t15_reverify(human_review) → t15_route(retrieve_more)
+→ targeted_retrieval → t15_reverify(human_review) → t15_route(human_review) → human_review
+```
+
+- 예전 경로는 `t15_verify → t15_route → human_review`였다(참가자격 claim이 거의 항상 `human_review`라 manual 우선 규칙 때문에 추가 검색이 실행되지 않음).
+- 추가 검색 2회(한도 `retrieval_limit=2`) 뒤에도 사업금액·일정 근거가 부족해 담당자 검토로 넘어갔다.
+  사유: `재검색 횟수 초과 또는 자동 확인 가능한 원문 근거 없음 · 담당자 판단 항목 11건 함께 확인`.
+
+### 경로 2 — 담당자 승인 후 재개: `t4_route`를 거쳐 `final_review`
+
+SQLite checkpoint(`hitl_runtime.start_review` / `resume_review`)로 위 지점에서 멈춘 뒤 담당자 승인(사업금액 직접 확인 포함)으로 재개했다.
+
+```
+… → human_review(approve) → t2_company_rag_retrieval → t2_company_match → t3_similar_projects
+→ t23_evaluate(needs_review) → t4_report → t4_validate(needs_review) → t4_route(final_review)
+→ final_review [중단] → (본부장 approve) → final_review(final_review_complete) → END
+```
+
+- `t4_route` 사유: `보고서 검증에서 근거·판단 보완 필요 / T2·T3 근거 평가 확인 항목 89건 → 담당자 최종 검토`.
+- AI 권고는 No-Go(내부 사업규모 기준 미달: 2.19억 < 40억). 최종 검토에서 본부장이 `approve`해 `final_decision = No-Go`로 끝났다.
+- 웹에서는 결재함의 본부장 결정(또는 반려)이 이 `final_review` 중단 지점을 재개한다(권고와 같으면 approve, 다르면 override).
+- 이 환경에는 과거 사업 색인이 없어 T3는 `unavailable`이었다(`scripts/build_past_projects.py` 실행 필요).
+- 판정이 확정(Go·조건부 Go·No-Go)이고 보고서 검증이 `passed`면 `t4_route(end) → END`로 바로 끝난다(단위 테스트 `tests/test_final_review.py`).
