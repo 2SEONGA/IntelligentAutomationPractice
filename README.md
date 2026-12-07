@@ -520,8 +520,7 @@ cd web && npm test && npm run build
 |---|---|
 | [docs/판정_규칙.md](docs/판정_규칙.md) | Go / 조건부 Go / No-Go / 보류 판정 규칙 |
 | [docs/go_no_go_checklist.md](docs/go_no_go_checklist.md) | 체크리스트 해설과 근거 |
-| [데이터_설명_요약.md](데이터_설명_요약.md) | 사용한 데이터 요약(데이터명·출처·실제/합성·역할·전처리·익명화·한계) |
-| [데이터_설명.md](데이터_설명.md) | 데이터 출처와 Level 상세 |
+| [데이터_설명.md](데이터_설명.md) | 사용한 데이터 설명(데이터명·출처·실제/합성·역할·전처리·익명화·한계), 데이터 Level |
 | [docs/final_project/langgraph_graph.md](docs/final_project/langgraph_graph.md) | LangGraph 그림 |
 | [docs/final_project/tasks/](docs/final_project/tasks/) | 기말 과제 설계(문제 정의·RAG·State·일정) |
 | [docs/final_project/implementation/](docs/final_project/implementation/) | 구현 기록(M1~M52, 팀원별 개선점) |
