@@ -7,6 +7,7 @@ unverified RFP silently flow into an automated fit conclusion.
 from __future__ import annotations
 
 import os
+import re as _re_workflow
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict
 from uuid import uuid4
@@ -341,6 +342,7 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
         for item in state.get("supplemental_evidence", []):
             for query in item.get("retrieval_queries", []):
                 by_query.setdefault(query.strip().casefold(), []).append(item)
+        rfp_corrections: dict[str, dict[str, Any]] = {}  # T1.5 자동 수정 추적 (field → {old, new, source})
         for cat_name, category in verification.categories.items():
             for claim in category.claims:
                 if claim.status != VerificationStatus.RETRIEVE_MORE:
@@ -408,6 +410,57 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
                             claim.status = VerificationStatus.CONFIRMED
                             auto_confirmed = True
                             break
+                # T1 자동 수정: 신뢰도 높은 출처에서 T1 추출값과 다른 값이 발견되면 T1 자체를 수정한다.
+                _RELIABLE_TYPES = {"rfp_pdf", "notice_pdf", "g2b_notice_metadata"}
+                if not auto_confirmed:
+                    for cand in selected:
+                        _ev = cand.evidence
+                        _meta = _ev.get("metadata", {})
+                        _doc_type = _meta.get("document_type", "")
+                        _semantic = float(_meta.get("semantic_score") or 0)
+                        if _doc_type not in _RELIABLE_TYPES and _semantic < 0.75:
+                            continue
+                        if cat_name == "amount" and isinstance(claim.claim, (int, float)):
+                            parsed = parse_krw(_ev.get("text", ""))
+                            if parsed is not None and abs(parsed - int(claim.claim)) > max(int(claim.claim) * 0.005, 100_000):
+                                old_val = int(claim.claim)
+                                claim.checks.append(VerificationCheck(
+                                    check_id="auto_correct_amount",
+                                    label="원문 근거로 T1 금액 자동 수정",
+                                    status=VerificationStatus.CONFIRMED,
+                                    detail=(f"공신력 있는 출처({_doc_type or '의미 검색'})에서 "
+                                            f"T1 추출값 {old_val:,}원과 다른 금액 {parsed:,}원을 확인했습니다. "
+                                            "T1을 자동 수정했습니다."),
+                                ))
+                                claim.claim = parsed
+                                claim.status = VerificationStatus.CONFIRMED
+                                auto_confirmed = True
+                                rfp_corrections[claim.field] = {"old": old_val, "new": parsed, "source": _doc_type}
+                                break
+                        elif cat_name == "schedule" and isinstance(claim.claim, str) and len(str(claim.claim)) >= 10:
+                            _quote = _ev.get("text", "")
+                            _claim_date = str(claim.claim)[:10].replace("-", "").replace("/", "")
+                            for dm in _re_workflow.findall(r'\d{4}[-./]\d{2}[-./]\d{2}|\d{8}', _quote):
+                                dm_norm = dm.replace("-", "").replace("/", "").replace(".", "")
+                                if len(dm_norm) == 8 and dm_norm != _claim_date:
+                                    new_date = f"{dm_norm[:4]}-{dm_norm[4:6]}-{dm_norm[6:8]}"
+                                    old_date = str(claim.claim)[:10]
+                                    claim.checks.append(VerificationCheck(
+                                        check_id="auto_correct_date",
+                                        label="원문 근거로 T1 날짜 자동 수정",
+                                        status=VerificationStatus.CONFIRMED,
+                                        detail=(f"공신력 있는 출처({_doc_type or '의미 검색'})에서 "
+                                                f"T1 추출값 {old_date}와 다른 날짜 {new_date}를 확인했습니다. "
+                                                "T1을 자동 수정했습니다."),
+                                    ))
+                                    claim.claim = new_date + (str(claim.claim)[10:] if len(str(claim.claim)) > 10 else "")
+                                    claim.status = VerificationStatus.CONFIRMED
+                                    auto_confirmed = True
+                                    rfp_corrections[claim.field] = {"old": old_date, "new": new_date, "source": _doc_type}
+                                    break
+                            if auto_confirmed:
+                                break
+
                 if not auto_confirmed:
                     claim.checks.append(VerificationCheck(
                         check_id="targeted_retrieval_hit", label="추가 검색 근거 후보 비교",
@@ -434,8 +487,33 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
             after = {(name, claim.field): claim.status.value
                      for name, category in verification.categories.items() for claim in category.claims}
             log[-1]["targets"] = [{**t, "after": after.get((t["category"], t["field"]))} for t in log[-1].get("targets", [])]
+        # rfp 보정: T1.5 자동 수정값을 state["rfp"]에도 반영한다
+        rfp_patch: dict[str, Any] = {}
+        if rfp_corrections:
+            _rfp_dict = dict(state.get("rfp") or {})
+            _basic = dict(_rfp_dict.get("basic_info") or {})
+            if "budget_krw" in rfp_corrections:
+                _corr = rfp_corrections["budget_krw"]
+                _bkw = dict(_basic.get("budget_krw") or {})
+                _bkw["value"] = _corr["new"]
+                _bkw["source_excerpt"] = (str(_bkw.get("source_excerpt") or "") +
+                                           f" [T1.5 자동 수정: {_corr['old']:,}원→{_corr['new']:,}원, 출처: {_corr['source']}]")
+                _basic["budget_krw"] = _bkw
+                _rfp_dict["basic_info"] = _basic
+                _proj = dict(_rfp_dict.get("project_summary") or {})
+                _proj["budget_krw"] = _corr["new"]
+                _rfp_dict["project_summary"] = _proj
+            for _field, _corr in rfp_corrections.items():
+                if _field in {"proposal_deadline", "bid_deadline", "announcement_date", "contract_deadline"}:
+                    _dl = dict(_basic.get(_field) or {})
+                    _dl["value"] = _corr["new"]
+                    _dl["source_excerpt"] = (str(_dl.get("source_excerpt") or "") +
+                                              f" [T1.5 자동 수정: {_corr['old']}→{_corr['new']}, 출처: {_corr['source']}]")
+                    _basic[_field] = _dl
+                    _rfp_dict["basic_info"] = _basic
+            rfp_patch = {"rfp": _rfp_dict}
         return {**update, "verification": verification.model_dump(mode="json"),
-                "routing_reasons": reasons, **({"t15_retrieval_log": log} if log else {})}
+                "routing_reasons": reasons, **({"t15_retrieval_log": log} if log else {}), **rfp_patch}
 
     def decide_next_step(state: BidReviewState) -> dict[str, Any]:
         plan = plan_verification(state)

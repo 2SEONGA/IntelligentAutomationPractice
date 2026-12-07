@@ -196,6 +196,47 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
                   for finding in report.key_findings for ref in finding.evidence_references)
     add("source_references", "passed" if refs_ok else "failed",
         "보고서 참조 식별자 검사. 실제 debug 파일 저장·존재 여부는 아직 검사하지 않습니다.")
+
+    # 독립 검증: T1.5 자동 수정값이 보고서에 반영됐는지 확인
+    _amount_claims = (((state.get("verification") or {}).get("categories") or {}).get("amount") or {}).get("claims", [])
+    for _claim in _amount_claims:
+        for _chk in _claim.get("checks", []):
+            if _chk.get("check_id") == "auto_correct_amount" and str(_chk.get("status", "")) == "confirmed":
+                _corrected = _claim.get("claim")
+                if isinstance(_corrected, int) and report.project_scale is not None:
+                    if report.project_scale.amount_krw != _corrected:
+                        add("t15_correction_applied", "needs_review",
+                            f"T1.5가 사업금액을 {_corrected:,}원으로 자동 수정했지만 보고서 project_scale에 "
+                            f"{report.project_scale.amount_krw:,}원이 남아 있습니다. 금액을 확인하세요.",
+                            blocking=False)
+
+    # 독립 검증: No-Go 판정의 사실적 근거 확인 (참가자격 미충족 없이 No-Go면 근거 불명확)
+    if report.decision_status.value == "No-Go":
+        _has_no_go_basis = (
+            (participation is not None and bool(participation.unmet)) or
+            any("No-Go" in (f.assessment or "") or "불합격" in (f.assessment or "")
+                for f in report.key_findings if f.topic == "체크리스트 종합 평가")
+        )
+        if not _has_no_go_basis:
+            add("no_go_factual_basis", "needs_review",
+                "No-Go 판정이지만 참가자격 미충족 항목이나 체크리스트 불합격 근거가 없습니다. "
+                "No-Go 사유를 원문에서 확인하세요.",
+                blocking=False)
+
+    # 독립 검증: 체크리스트 종합 평가 finding과 보고서 판정 교차 검증
+    _checklist_finding = next((f for f in report.key_findings if f.topic == "체크리스트 종합 평가"), None)
+    if _checklist_finding is not None:
+        _assessment = _checklist_finding.assessment or ""
+        if "K1-K4 No-Go" in _assessment and report.decision_status.value != "No-Go":
+            add("checklist_ko_inconsistency", "needs_review",
+                f"체크리스트 K1-K4 불합격인데 최종 판정은 {report.decision_status.value}입니다. "
+                "필수 조건 미충족 사유를 확인하고 판정을 재검토하세요.",
+                blocking=False)
+    elif report.decision_status.value == "Go":
+        add("checklist_integration", "needs_review",
+            "체크리스트 종합 평가 finding이 없습니다. T4 판정 전 K1-K4 필수 항목을 확인하세요.",
+            blocking=False)
+
     # 상태는 차단성 항목으로만 정한다. 참고 항목(advisories)은 보고서·결재 화면에 표시하고 흐름을 막지 않는다.
     blocking = [x for x in checks if x["blocking"]]
     status = ("failed" if any(x["status"] == "failed" for x in blocking)

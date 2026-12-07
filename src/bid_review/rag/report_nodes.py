@@ -1,6 +1,7 @@
 """LangGraph T4 보고서 생성. 보고서 내용 검증은 다음 Node에서 수행한다."""
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
@@ -8,10 +9,27 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..agent04_report import ReportWriter
+from ..checklist import evaluate as _checklist_evaluate, summarize as _checklist_summarize
 from ..models import CapabilityMatchingResult, DecisionStatus, ReportFinding, RFPAnalysisResult
-from ..settings import load_settings
+from ..settings import PROJECT_ROOT, load_config, load_settings
 from .rag_usage import build_rag_usage
 from .report_adapter import build_market_result
+
+_CHECKLIST_CFG: dict | None = None
+_AWARDS_DATA: list[dict] | None = None
+
+
+def _load_checklist_assets() -> tuple[dict, list[dict]]:
+    global _CHECKLIST_CFG, _AWARDS_DATA
+    if _CHECKLIST_CFG is None:
+        _CHECKLIST_CFG = load_config("checklist")
+    if _AWARDS_DATA is None:
+        _awards_path = PROJECT_ROOT / "data/market/itcen_group_awards_3y.json"
+        try:
+            _AWARDS_DATA = (json.loads(_awards_path.read_text(encoding="utf-8")) or {}).get("awards", [])
+        except Exception:
+            _AWARDS_DATA = []
+    return _CHECKLIST_CFG, _AWARDS_DATA
 
 
 def _t3_competition_note(similar_raw: list[dict]) -> str | None:
@@ -238,6 +256,36 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
     # 3단계 판단 근거 findings: 참가 가능성 → 수행 가능성 → 사업 매력도
     for finding in _structured_layer_findings(report, capability, similar_raw):
         report.key_findings.append(finding)
+
+    # 체크리스트 종합 평가 → T4 판정 통합
+    try:
+        _cfg, _awards = _load_checklist_assets()
+        _items = _checklist_evaluate(
+            report.model_dump(mode="json"), rfp.model_dump(mode="json"),
+            capability.model_dump(mode="json"), _cfg, _awards, state,
+        )
+        _summary = _checklist_summarize(_items, _cfg)
+        _ko = _summary.get("knockout_result", "")
+        _rec = _summary.get("recommendation", "")
+        _score = _summary.get("score", 0)
+        _score_max = _summary.get("score_max", 0)
+        # K1-K4 필수 조건 불합격이면 최종 판정도 No-Go로 확정한다
+        if _ko == "No-Go" and report.decision_status != DecisionStatus.NO_GO:
+            report.decision_status = DecisionStatus.NO_GO
+            report.bid_conditions.insert(0, "체크리스트 K1-K4 불합격 → No-Go (필수 조건 미충족)")
+        # 보류 권고는 판정을 바꾸지 않고 미결정 항목을 조건에만 남긴다(데이터 부족 보류와 경계 점수 보류 구분 불가)
+        elif _rec == "보류" and _summary.get("undetermined", 0) > 0 and report.decision_status == DecisionStatus.GO:
+            report.bid_conditions.append(f"체크리스트 미결정 항목 {_summary['undetermined']}건 — 확인 후 최종 판단")
+        _score_note = f"{_score}/{_score_max}점" if _score_max else f"{_score}점"
+        report.key_findings.append(ReportFinding(
+            topic="체크리스트 종합 평가",
+            assessment=f"K1-K4 {_ko or '확인 필요'}, 종합 {_score_note}, 권고: {_rec or '확인 필요'}",
+            evidence_references=["debug/01_rfp_analysis.json", "debug/02_capability_matching.json"],
+            action="State.checklist의 항목별 근거와 원문 대조",
+        ))
+    except Exception:
+        pass  # 체크리스트 통합 실패 시 보고서 생성은 계속
+
     report.key_findings.append(ReportFinding(
         topic="LangGraph 보고서 검증 상태",
         assessment="T4 초안 생성 완료. 보고서 내용 검증은 아직 수행하지 않았습니다.",
