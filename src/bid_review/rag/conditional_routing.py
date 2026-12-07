@@ -87,12 +87,8 @@ def plan_verification(state: dict[str, Any]) -> dict[str, Any]:
         return to_person(interpretation + missing, "재분석 뒤에도 원문 해석 오류가 남음")
     if missing:
         return to_person(missing, "재검색 횟수 초과 또는 자동 확인 가능한 원문 근거 없음")
-    # 차단성 담당자 항목이 있으면 human_review, 없으면 company_match로 진행한다.
+    # 차단성(법적 필수·금액·일정) 항목과 일반 참고 항목 모두 담당자 확인으로 보낸다.
+    # 구분 정보는 deferred_manual 메타데이터에서 확인할 수 있다(결재 UI에서 중요도 표시용).
     if legal_manual:
         return to_person([], "법적 필수·금액·일정 담당자 확인 필요")
-    if advisory_manual:
-        fields = ", ".join(t.get("field", "알 수 없음") for t in advisory_manual[:3])
-        more = len(advisory_manual) - 3
-        reason = f"일반 참고 담당자 항목 {len(advisory_manual)}건(차단성 없음): {fields}" + (f" 외 {more}건" if more > 0 else "")
-        return {"action": "company_match", "targets": [], "reason": reason, "deferred_manual": advisory_manual}
-    return {"action": "company_match", "targets": [], "reason": "모든 항목 확인 완료", "deferred_manual": []}
+    return to_person([], "담당자 판단이 필요한 항목")

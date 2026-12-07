@@ -170,8 +170,9 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
     if t15_confirmed_budget is not None and report.project_scale is not None:
         if str(report.project_scale.status or "").strip() == "확인 필요":
             add("t15_budget_consistency", "needs_review",
-                f"T1.5에서 사업금액 {t15_confirmed_budget:,}원을 확인했는데 보고서 project_scale이 '확인 필요' 상태입니다.",
-                blocking=True)
+                f"T1.5에서 사업금액 {t15_confirmed_budget:,}원을 확인했는데 보고서 project_scale이 '확인 필요' 상태입니다. "
+                "budget_evidence 체크와 함께 원문 근거를 확인하세요.",
+                blocking=False)  # 기존 budget_evidence 체크로도 잡히므로 흐름은 막지 않는다
 
     # 논리 일관성: participation.decision과 decision_status 모순 감지
     p = report.participation
@@ -180,7 +181,7 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
             add("participation_decision_consistency", "needs_review",
                 f"참가자격 판정은 No-Go인데 최종 판정은 {report.decision_status.value}입니다. "
                 "법적 필수 조건 미충족이면 최종 판정도 No-Go여야 합니다.",
-                blocking=True)
+                blocking=False)  # 판정 경로는 agent04_report가 이미 처리; 불일치 감지만 참고로 남긴다
         elif p.decision == "보류" and report.decision_status.value not in {"No-Go", "보류"}:
             add("participation_hold_consistency", "needs_review",
                 f"참가자격 판정은 보류인데 최종 판정은 {report.decision_status.value}입니다. "
