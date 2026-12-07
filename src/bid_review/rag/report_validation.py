@@ -161,6 +161,32 @@ def validate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
     ):
         add("company_matches", "needs_review", "회사 요건별 판단·증빙에 확인이 필요한 항목이 있습니다.", blocking=False)
 
+    # 논리 일관성: T1.5가 확인한 금액이 있는데 보고서 project_scale에 '확인 필요' 상태면 모순
+    t15_confirmed_budget = None
+    for _claim in (((state.get("verification") or {}).get("categories") or {}).get("amount") or {}).get("claims", []):
+        if _claim.get("field") == "budget_krw" and _claim.get("status") == "confirmed" and isinstance(_claim.get("claim"), int):
+            t15_confirmed_budget = _claim["claim"]
+            break
+    if t15_confirmed_budget is not None and report.project_scale is not None:
+        if str(report.project_scale.status or "").strip() == "확인 필요":
+            add("t15_budget_consistency", "needs_review",
+                f"T1.5에서 사업금액 {t15_confirmed_budget:,}원을 확인했는데 보고서 project_scale이 '확인 필요' 상태입니다.",
+                blocking=True)
+
+    # 논리 일관성: participation.decision과 decision_status 모순 감지
+    p = report.participation
+    if p is not None:
+        if p.decision == "No-Go" and report.decision_status.value != "No-Go":
+            add("participation_decision_consistency", "needs_review",
+                f"참가자격 판정은 No-Go인데 최종 판정은 {report.decision_status.value}입니다. "
+                "법적 필수 조건 미충족이면 최종 판정도 No-Go여야 합니다.",
+                blocking=True)
+        elif p.decision == "보류" and report.decision_status.value not in {"No-Go", "보류"}:
+            add("participation_hold_consistency", "needs_review",
+                f"참가자격 판정은 보류인데 최종 판정은 {report.decision_status.value}입니다. "
+                "법적 필수 조건 미확인이면 최종 판정도 보류 또는 No-Go여야 합니다.",
+                blocking=False)
+
     topics = {x.topic for x in report.key_findings}
     required_topics = {"핵심 적합 요인", "핵심 리스크", "시장·경쟁 환경", "LangGraph 보고서 검증 상태"}
     add("report_sections", "passed" if required_topics <= topics else "failed", "필수 요약 영역 누락 검사")

@@ -341,7 +341,7 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
         for item in state.get("supplemental_evidence", []):
             for query in item.get("retrieval_queries", []):
                 by_query.setdefault(query.strip().casefold(), []).append(item)
-        for category in verification.categories.values():
+        for cat_name, category in verification.categories.items():
             for claim in category.claims:
                 if claim.status != VerificationStatus.RETRIEVE_MORE:
                     continue
@@ -378,16 +378,47 @@ def create_bid_review_graph(checkpointer=None, *, store=None, workflow_mode: Lit
                         notice_order=meta.get("related_notice_order"),
                         field_name=meta.get("field_name"),
                     ))
-                claim.checks.append(VerificationCheck(
-                    check_id="targeted_retrieval_hit", label="추가 검색 근거 후보 비교",
-                    status=VerificationStatus.HUMAN_REVIEW,
-                    detail=(f"추가 검색 후보를 중복 제거하고 항목·값·조건을 비교해 {len(selected)}건을 선택했습니다. "
-                            + " | ".join(selection_notes) +
-                            " 선택은 관련성에 대한 규칙 기반 보조 결과이며 사실 확정이 아닙니다. "
-                            "원문 문맥·상충하는 값·예외 및 T1 반영 여부를 사람이 확인해야 합니다."),
-                ))
-                claim.unresolved_questions.append("검색된 원문 후보에서 항목명·값·예외를 확인하고 T1 후보로 반영할지 검토해 주세요.")
-                claim.status = VerificationStatus.HUMAN_REVIEW
+                # Agentic RAG: 원문이 T1 값과 일치하면 자동 확인, 그렇지 않으면 담당자에게 넘긴다.
+                auto_confirmed = False
+                for cand in selected:
+                    _ev = cand.evidence
+                    _quote = _ev.get("text", "")
+                    if cat_name == "amount" and isinstance(claim.claim, (int, float)):
+                        parsed = parse_krw(_quote)
+                        if parsed is not None and abs(parsed - int(claim.claim)) <= max(int(claim.claim) * 0.005, 100_000):
+                            claim.checks.append(VerificationCheck(
+                                check_id="auto_confirm_amount",
+                                label="원문 금액 자동 확인",
+                                status=VerificationStatus.CONFIRMED,
+                                detail=f"검색 원문에서 T1 금액 {int(claim.claim):,}원과 일치({parsed:,}원)하는 발췌를 찾았습니다.",
+                            ))
+                            claim.status = VerificationStatus.CONFIRMED
+                            auto_confirmed = True
+                            break
+                    elif cat_name == "schedule" and isinstance(claim.claim, str) and len(str(claim.claim)) >= 10:
+                        _claim_date = str(claim.claim)[:10].replace("-", "").replace("/", "")
+                        _quote_digits = "".join(c for c in _quote if c.isdigit())
+                        if len(_claim_date) == 8 and _claim_date in _quote_digits:
+                            claim.checks.append(VerificationCheck(
+                                check_id="auto_confirm_date",
+                                label="원문 날짜 자동 확인",
+                                status=VerificationStatus.CONFIRMED,
+                                detail=f"검색 원문에서 T1 날짜 {str(claim.claim)[:10]}와 일치하는 발췌를 찾았습니다.",
+                            ))
+                            claim.status = VerificationStatus.CONFIRMED
+                            auto_confirmed = True
+                            break
+                if not auto_confirmed:
+                    claim.checks.append(VerificationCheck(
+                        check_id="targeted_retrieval_hit", label="추가 검색 근거 후보 비교",
+                        status=VerificationStatus.HUMAN_REVIEW,
+                        detail=(f"추가 검색 후보를 중복 제거하고 항목·값·조건을 비교해 {len(selected)}건을 선택했습니다. "
+                                + " | ".join(selection_notes) +
+                                " 선택은 관련성에 대한 규칙 기반 보조 결과이며 사실 확정이 아닙니다. "
+                                "원문 문맥·상충하는 값·예외 및 T1 반영 여부를 사람이 확인해야 합니다."),
+                    ))
+                    claim.unresolved_questions.append("검색된 원문 후보에서 항목명·값·예외를 확인하고 T1 후보로 반영할지 검토해 주세요.")
+                    claim.status = VerificationStatus.HUMAN_REVIEW
             category.status = _category_state(category.claims, coverage_complete=category.coverage_complete)
         verification.status = _category_state(
             [claim for category in verification.categories.values() for claim in category.claims],

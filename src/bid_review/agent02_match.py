@@ -22,13 +22,25 @@ from .policy import SAMPLE_EVIDENCE_NOTICE, TARGET_LEGAL_ENTITY
 
 # RAG 후보를 기술·역량 판단에 반영하는 기준(T2 회사 RAG의 의미 검색 유사도 하한과 같다)
 COMPANY_MIN_SCORE = 0.36
+# 단일 후보만 있을 때 적용하는 강력 임계값 — '주제 관련'과 '역량 입증'을 구분하기 위해 더 높게 잡는다.
+COMPANY_STRONG_SCORE = 0.72
 OFFICIAL_EVIDENCE = {"official_disclosure", "official_website", "official_press_release", "g2b_api"}
 
 
 def rag_support(candidates) -> list:
-    """판단에 반영할 RAG 후보: 의미 유사도 ≥ COMPANY_MIN_SCORE, 또는 키워드+의미 검색에 함께 잡힌 공식 출처."""
-    return [c for c in candidates or []
-            if (c.semantic_score is not None and c.semantic_score >= COMPANY_MIN_SCORE)
+    """판단에 반영할 RAG 후보: 의미 유사도 ≥ COMPANY_MIN_SCORE, 또는 키워드+의미 검색에 함께 잡힌 공식 출처.
+
+    2개 이상의 후보가 수렴하면 역량 입증으로 간주한다. 단일 후보는 COMPANY_STRONG_SCORE 또는 공식
+    출처 조건을 충족해야만 반영한다('주제 관련'과 '역량 입증'의 혼동 방지).
+    """
+    qualified = [c for c in candidates or []
+                 if (c.semantic_score is not None and c.semantic_score >= COMPANY_MIN_SCORE)
+                 or (c.retrieval_method == "키워드+의미 검색" and c.evidence_level in OFFICIAL_EVIDENCE)]
+    if len(qualified) >= 2:
+        return qualified
+    # 단일 후보: 더 높은 기준 또는 공식 출처만 허용
+    return [c for c in qualified
+            if (c.semantic_score is not None and c.semantic_score >= COMPANY_STRONG_SCORE)
             or (c.retrieval_method == "키워드+의미 검색" and c.evidence_level in OFFICIAL_EVIDENCE)]
 
 

@@ -8,10 +8,92 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..agent04_report import ReportWriter
-from ..models import CapabilityMatchingResult, ReportFinding, RFPAnalysisResult
+from ..models import CapabilityMatchingResult, DecisionStatus, ReportFinding, RFPAnalysisResult
 from ..settings import load_settings
 from .rag_usage import build_rag_usage
 from .report_adapter import build_market_result
+
+
+def _t3_competition_note(similar_raw: list[dict]) -> str | None:
+    """T3 유사 사업 경쟁 강도. 치열하면(참여사 중앙값 ≥3개사) 조건부 Go 사유 문자열 반환."""
+    counts = []
+    for p in similar_raw or []:
+        if not isinstance(p, dict):
+            continue
+        if p.get("rerank_label") in ("분야 다름", "무관"):
+            continue
+        try:
+            n = int(float((p.get("award") or {}).get("prtcptCnum") or 0))
+            if n > 0:
+                counts.append(n)
+        except (TypeError, ValueError):
+            continue
+    if not counts:
+        return None
+    counts.sort()
+    median = counts[len(counts) // 2]
+    if median >= 3:
+        return f"시장 경쟁 강도 높음(유사 사업 참여사 중앙값 {median}개사) — 경쟁 전략·수익성 검토 필요"
+    return None
+
+
+def _structured_layer_findings(
+    report,
+    capability: CapabilityMatchingResult,
+    similar_raw: list[dict],
+) -> list[ReportFinding]:
+    """3단계 판단 근거 findings: 참가 가능성 → 수행 가능성 → 사업 매력도."""
+    findings = []
+
+    # 1단계: 참가 가능성
+    p = report.participation
+    if p:
+        if p.decision == "No-Go":
+            p1 = f"법적 필수 조건 미충족 → No-Go: {', '.join(p.unmet)}" if p.unmet else "법적 필수 조건 미충족 → No-Go"
+        elif p.decision == "보류":
+            p1 = f"법적 필수 조건 미확인 → 보류: {', '.join(p.missing)}" if p.missing else "법적 필수 조건 정보 부족 → 보류"
+        elif p.pending:
+            p1 = f"법적 필수 조건 충족. 마감 전 확보 필요: {', '.join(p.pending)}"
+        else:
+            p1 = "법적 필수 조건 모두 충족."
+        findings.append(ReportFinding(
+            topic="참가 가능성 — 1단계",
+            assessment=p1,
+            evidence_references=["debug/01_rfp_analysis.json"],
+        ))
+
+    # 2단계: 수행 가능성
+    matches = (capability.requirement_matches or []) + (capability.eligibility_matches or []) + (capability.staffing_matches or [])
+    if matches:
+        from collections import Counter  # noqa: PLC0415
+        cnt = Counter(m.status.value for m in matches)
+        p2 = (f"충족 {cnt.get('충족', 0)}/{len(matches)}건, 부분 충족 {cnt.get('부분 충족', 0)}건, "
+              f"미충족 {cnt.get('미충족', 0)}건, 확인 필요 {cnt.get('확인 필요', 0)}건.")
+        if cnt.get("미충족", 0):
+            p2 += " 미충족 필수 요건 존재 — 수행 가능성 별도 검토 필요."
+    else:
+        p2 = "요구사항 대조 결과 없음."
+    findings.append(ReportFinding(
+        topic="수행 가능성 — 2단계",
+        assessment=p2,
+        evidence_references=["debug/02_capability_matching.json"],
+    ))
+
+    # 3단계: 사업 매력도
+    competition = _t3_competition_note(similar_raw)
+    if competition:
+        p3 = competition
+    elif similar_raw:
+        p3 = f"유사 사업 {len(similar_raw)}건 검색. 경쟁 강도 낮음(참여사 중앙값 < 3개사)."
+    else:
+        p3 = "유사 사업 검색 결과 없음. 시장 경쟁 강도 미확인."
+    findings.append(ReportFinding(
+        topic="사업 매력도 — 3단계",
+        assessment=p3,
+        evidence_references=["debug/03_market_research.json"],
+    ))
+
+    return findings
 
 
 def g2b_overview(state: dict[str, Any]) -> dict[str, Any] | None:
@@ -53,6 +135,17 @@ def repair_report(report, rfp: RFPAnalysisResult, state: dict[str, Any], failed:
         report = report.model_copy(update={"project_scale": report.project_scale.model_copy(update=update)})
         notes.append(f"사업금액을 {label} {amount if amount is not None else '없음'}(으)로 다시 채움"
                      + ("" if located else ", 원문 근거가 없어 '확인 필요'로 내림"))
+    if "budget_evidence" in ids and report.project_scale is not None:
+        # 원문 근거가 없는 금액: 재생성에서도 같은 오류가 나지 않도록 '확인 필요' 상태로 내린다.
+        field = rfp.basic_info.budget_krw
+        if not (field.source_page and str(field.source_excerpt or "").strip()):
+            current_status = str(report.project_scale.status or "").strip()
+            if current_status != "확인 필요":
+                report = report.model_copy(update={"project_scale": report.project_scale.model_copy(
+                    update={"status": "확인 필요",
+                            "rationale": "재생성 보정: 사업금액의 원문 근거(쪽·발췌)가 없어 '확인 필요'로 내렸습니다."}
+                )})
+                notes.append("원문 근거 없는 사업금액을 '확인 필요'로 내림(budget_evidence 오류 재발 방지)")
     if "report_sections" in ids:
         present = {f.topic for f in report.key_findings}
         for topic in REQUIRED_TOPICS:
@@ -120,6 +213,17 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
         failed = [c for c in (state.get("report_validation") or {}).get("checks", []) if c.get("status") == "failed"]
         report, regeneration_notes = repair_report(report, rfp, state, failed)
 
+    # T3 경쟁 강도: Go 판정이면 경쟁이 치열한 경우 조건부 Go로 조정한다.
+    similar_raw = state.get("similar_projects") or []
+    competition_note = _t3_competition_note(similar_raw) if rfp.market_research_allowed else None
+    if competition_note and report.decision_status == DecisionStatus.GO:
+        report.decision_status = DecisionStatus.CONDITIONAL
+        report.bid_conditions.append(competition_note)
+        report.executive_summary = (
+            f"법적 필수 조건을 모두 충족했으나 {competition_note.split('—')[0].strip()}입니다. "
+            "경쟁 전략 및 수익성을 검토 후 최종 판단하세요."
+        )
+
     # 기존 Writer의 시장 요약이 검색 후보를 확정 사실처럼 표현하지 않게 보완한다.
     if market.similar_projects:
         for finding in report.key_findings:
@@ -130,6 +234,10 @@ def generate_t4_report(state: dict[str, Any]) -> dict[str, Any]:
                     if rfp.market_research_allowed else
                     "시장분석 허용 조건 미충족. T3 검색 후보는 별도 참고자료이며 판단에 사용하지 않았습니다."
                 )
+
+    # 3단계 판단 근거 findings: 참가 가능성 → 수행 가능성 → 사업 매력도
+    for finding in _structured_layer_findings(report, capability, similar_raw):
+        report.key_findings.append(finding)
     report.key_findings.append(ReportFinding(
         topic="LangGraph 보고서 검증 상태",
         assessment="T4 초안 생성 완료. 보고서 내용 검증은 아직 수행하지 않았습니다.",

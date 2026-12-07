@@ -56,27 +56,43 @@ def plan_verification(state: dict[str, Any]) -> dict[str, Any]:
             else:
                 manual.append(target)
 
+    # 차단성 담당자 항목(금액·일정·자격): 미확인이면 company_match를 막는다.
+    # 일반 참고 항목(그 외): 자동 보완을 먼저 하고 company_match에서 함께 확인한다.
+    _BLOCKING_CATS = {"amount", "schedule", "eligibility"}
+    legal_manual = [t for t in manual if t.get("category") in _BLOCKING_CATS]
+    advisory_manual = [t for t in manual if t.get("category") not in _BLOCKING_CATS]
+
     def to_person(targets: list[dict[str, Any]], reason: str) -> dict[str, Any]:
-        if manual:
-            reason += f" · 담당자 판단 항목 {len(manual)}건 함께 확인"
-        return {"action": "human_review", "targets": targets + manual, "reason": reason, "deferred_manual": manual}
+        all_manual = legal_manual + advisory_manual
+        if all_manual:
+            reason += f" · 담당자 판단 항목 {len(all_manual)}건 함께 확인"
+        return {"action": "human_review", "targets": targets + all_manual, "reason": reason,
+                "deferred_manual": all_manual}
 
     # 문서 간 충돌은 다른 항목의 자동 검색 결과로 해소할 수 없다 → 즉시 사람에게.
     if conflict:
-        return {"action": "human_review", "targets": conflict + manual, "reason": "원문 충돌(문서·후보 간 상충)",
-                "deferred_manual": manual}
+        return {"action": "human_review", "targets": conflict + legal_manual + advisory_manual,
+                "reason": "원문 충돌(문서·후보 간 상충)", "deferred_manual": legal_manual + advisory_manual}
     # 자동 보완(재분석 → 추가 검색)을 담당자 판단 항목보다 먼저 한다. 한도가 남아 있을 때만.
     fresh = [item for item in interpretation
              if attempts.get(f"{item['category']}:{item['field']}", 0) < 1]
     if fresh:
         return {"action": "reanalyze", "targets": fresh, "reason": "T1 원문 값 해석 오류",
-                "deferred_manual": manual}
+                "deferred_manual": legal_manual + advisory_manual}
     searchable = [item for item in missing if item["queries"]]
     if searchable and round_no < limit:
         return {"action": "retrieve_more", "targets": searchable, "reason": "원문 근거 부족",
-                "deferred_manual": manual}
+                "deferred_manual": legal_manual + advisory_manual}
     if interpretation:
         return to_person(interpretation + missing, "재분석 뒤에도 원문 해석 오류가 남음")
     if missing:
         return to_person(missing, "재검색 횟수 초과 또는 자동 확인 가능한 원문 근거 없음")
-    return to_person([], "담당자 판단이 필요한 항목")
+    # 차단성 담당자 항목이 있으면 human_review, 없으면 company_match로 진행한다.
+    if legal_manual:
+        return to_person([], "법적 필수·금액·일정 담당자 확인 필요")
+    if advisory_manual:
+        fields = ", ".join(t.get("field", "알 수 없음") for t in advisory_manual[:3])
+        more = len(advisory_manual) - 3
+        reason = f"일반 참고 담당자 항목 {len(advisory_manual)}건(차단성 없음): {fields}" + (f" 외 {more}건" if more > 0 else "")
+        return {"action": "company_match", "targets": [], "reason": reason, "deferred_manual": advisory_manual}
+    return {"action": "company_match", "targets": [], "reason": "모든 항목 확인 완료", "deferred_manual": []}
