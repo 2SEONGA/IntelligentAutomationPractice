@@ -104,8 +104,12 @@ cp .env.example .env
 .\.venv\Scripts\python.exe run_web.py    # Windows
 ```
 
-브라우저에서 **http://127.0.0.1:8000** 이 열린다. 화면 코드(`web/src`)가 빌드 결과보다 새로우면 처음 실행할 때 자동으로 다시 빌드한다(`npm` 필요).
-직접 빌드하려면 `cd web && npm install && npm run build`를 실행한다.
+브라우저에서 **http://127.0.0.1:8000** 이 자동으로 열린다(주소·포트는 고정). 끝낼 때는 터미널에서 `Ctrl+C`를 누른다.
+
+- 처음 실행하거나 화면 코드(`web/src`)가 빌드 결과보다 새로우면 자동으로 `npm install`·`npm run build`를 한다. 그래서 **Node.js 20.19 이상과 `npm`**이 필요하다.
+- 직접 빌드하려면 `cd web && npm install && npm run build`를 실행한다.
+- 화면을 고치면서 바로 확인하려면 터미널 두 개를 쓴다. 하나는 `run_web.py`(API 서버, 8000), 다른 하나는 `cd web && npm run dev`(Vite 개발 서버). 개발 서버는 `/api` 요청을 8000으로 넘긴다.
+- 키가 없어도 웹은 뜬다. 공고 수집·의미 검색처럼 키가 필요한 기능만 꺼진다([3장](#3-api-키env와-키별-동작)).
 
 ---
 
@@ -134,6 +138,7 @@ cp .env.example .env
 | 확인 필요 조건 웹 검색, live 브리핑 | × | — | ○ |
 
 키 없이 LT-01~08을 실행한 결과(추가 검색·t4_route 분기)는 [docs/final_project/local_test/03_test_results.md](docs/final_project/local_test/03_test_results.md)에 있다.
+조건 없는 Go 경로를 확인한 합성 사례 LT-09의 실행 조건·결과·재실행 방법은 [data/test_cases/LT-09/README.md](data/test_cases/LT-09/README.md)에 있다.
 
 ---
 
@@ -157,7 +162,8 @@ cp .env.example .env
 ```
 
 checkpointer 없이 끝까지 실행한다. 담당자 확인이 필요하면 `human_review_required`, 최종 검토가 필요하면 `final_review_required`로 끝난다.
-중단·재개(Human-in-the-loop)는 `scripts/run_hitl_review.py`(SQLite checkpoint)를 쓴다.
+그 밖의 옵션: `--company`(회사 JSON, 기본 `data/company/company`), `--notice-order`(공고 차수), `--output`(전체 State JSON 저장 경로).
+중단·재개(Human-in-the-loop)는 [4-2](#4-2-hitl-cli-중단재개)의 `scripts/run_hitl_review.py`(SQLite checkpoint)를 쓴다.
 
 예전 검토를 지금 규칙으로 다시 돌리려면 다음을 실행한다.
 
@@ -166,7 +172,31 @@ checkpointer 없이 끝까지 실행한다. 담당자 확인이 필요하면 `hu
 .venv/bin/python scripts/rerun_reviews.py --run    # 실제로 다시 실행
 ```
 
-### 4-2. CrewAI 경로 (`run.py`, 보조)
+### 4-2. HITL CLI (중단·재개)
+
+웹 없이 터미널에서 담당자 확인(T1.5 `human_review`)과 최종 검토(`final_review`)를 거쳐 끝까지 진행한다. 상태는 SQLite 체크포인트(기본 `outputs/langgraph_checkpoints/reviews.sqlite3`)에 저장되고, 결과는 `outputs/hitl/<thread_id>/`에 쌓인다.
+
+```bash
+# 1) 시작 — 멈추면 '응답 파일'과 '재개 명령'을 출력한다
+.venv/bin/python scripts/run_hitl_review.py start \
+  --rfp data/test_cases/LT-09/rfp.pdf --notice-pdf data/test_cases/LT-09/notice.pdf --thread-id lt09-demo-01
+
+# 2) 출력된 response_<id>.json을 열어 채운 뒤, 출력된 재개 명령을 그대로 실행한다
+.venv/bin/python scripts/run_hitl_review.py resume --response outputs/hitl/lt09-demo-01/response_<id>.json
+
+# 상태 확인 / 같은 수요기관의 예전 담당자 메모 조회
+.venv/bin/python scripts/run_hitl_review.py status --thread-id lt09-demo-01
+.venv/bin/python scripts/run_hitl_review.py memory --buyer "동덕여자대학교"
+```
+
+Windows는 `.venv/bin/python` 대신 `.\.venv\Scripts\python.exe`, 줄 바꿈 `\` 대신 한 줄로 쓴다. `--db`·`--output-root`를 바꿨다면 재개할 때도 같은 값을 쓴다. 같은 `--thread-id`로 다시 시작하지 말고 새 ID를 쓴다.
+
+| 멈춘 지점 | `action` | 함께 쓰는 항목 |
+|---|---|---|
+| T1.5 담당자 확인(`human_review`) | `approve` / `edit` / `reject` | `reviewer`·`note` 필수. `edit`이면 `corrections`(수정할 값), 사업금액 원문 확인을 요청받았으면 `approve`와 함께 `confirmed_budget_krw`(숫자, 원) |
+| 최종 검토(`final_review`) | `approve` / `override` / `reject` | `reviewer`·`note` 필수. `override`이면 `final_decision`(Go / 조건부 Go / No-Go / 보류) |
+
+### 4-3. CrewAI 경로 (`run.py`, 보조)
 
 LangGraph 이전에 만든 CrewAI 4-Agent 파이프라인(Agent 1 → Agent 2·3 병렬 → Agent 4)이다. 최종 판정·흐름은 LangGraph가 맡는다.
 
@@ -186,16 +216,17 @@ LangGraph 안에서 CrewAI를 쓰는 곳은 다음과 같다.
 - 그래프 Node 안에서는 CrewAI Agent를 실행하지 않는다. `BidReviewCrew._load_profile`로 회사 JSON을 읽는 도우미만 쓴다.
 - 웹 live 모드에서는 그래프가 T4까지 끝난 뒤 `langgraph_job.write_artifacts`가 `BidReviewCrew().brief`를 호출해 참고 브리핑을 붙인다. 이 브리핑은 판정을 바꾸지 않는다.
 
-### 4-3. VS Code에서 실행
+### 4-4. VS Code에서 실행
 
 1. **파일 → 폴더 열기**로 이 저장소 폴더를 연다.
 2. `Ctrl+Shift+P` → **Python: Select Interpreter** → `.venv\Scripts\python.exe`를 고른다.
 3. **실행 및 디버그**에서 실행 설정을 골라 F5를 누른다(`.vscode/launch.json`).
    - **1번**: `run.py` offline, 키 불필요
    - **2번**: `run.py` live, OpenAI 키 필요
-4. 디버거 없이 실행하려면 **터미널 → 작업 실행**을 쓴다(`.vscode/tasks.json`).
+4. 디버거 없이 실행하려면 **터미널 → 작업 실행**을 쓴다(`.vscode/tasks.json`: "처음 설치", "PDF 3개 검사").
+5. VS Code 설정은 CrewAI 경로용이다. 최종 시스템(웹·LangGraph)은 VS Code 터미널에서 [2-4](#2-4-웹-실행)·[4-1](#4-1-langgraph-cli-한-건-검토)·[4-2](#4-2-hitl-cli-중단재개)의 명령으로 실행한다.
 
-### 4-4. 보고서 해석 시 주의
+### 4-5. 보고서 해석 시 주의
 
 - 공고문 없이 RFP만 넣으면 확인할 수 없는 항목이 남아 최종 권고가 **보류**가 될 수 있다. 실행 실패가 아니다.
 - 금액 기준 미달은 내부 사업 검토 사유일 뿐이다. 법적 참가자격 미충족과는 다르며, 전략적 예외는 본부장이 재검토한다.
@@ -445,6 +476,7 @@ tests/                  자동 테스트
 data/                   입력 데이터(Git 포함)
   input/                  시연용 RFP
   test_cases/LT-01~08/    실제 공고 테스트 사례(rfp.pdf + notice.pdf)
+  test_cases/LT-09/       합성 검증 사례(교육용, 조건 없는 Go 확인) + README.md
   past_rfps/              T3 과거 사업 원본(나라장터 제안요청서 + meta.json)
   notice_attachments/     나라장터 첨부 공고문
   company/, market/       회사 정보, 그룹 낙찰 데이터
@@ -484,12 +516,14 @@ SQLite 체크포인트 DB도 `outputs/`에 있으므로, 중단된 검토를 이
 
 ```bash
 # 백엔드 — pytest로 실행한다(.venv에 없으면 먼저 pip install pytest)
-.venv/bin/pip install pytest
+.venv/bin/pip install pytest                              # Windows: .\.venv\Scripts\python.exe -m pip install pytest
 PYTHONPATH=src .venv/bin/python -m pytest tests -q        # Windows PowerShell: $env:PYTHONPATH="src"; .\.venv\Scripts\python.exe -m pytest tests -q
 
 # 프론트엔드
 cd web && npm test && npm run build
 ```
+
+2026-12-08 기준 백엔드 372개, 프론트엔드 39개 테스트가 모두 통과한다. 백엔드 전체는 몇 분 걸린다.
 
 `README.md`의 그래프 그림이 코드와 다르면 `test_final_review.py`가 실패한다. 그래프를 바꿨다면 `python scripts/draw_langgraph.py`를 실행한다.
 
@@ -525,4 +559,5 @@ cd web && npm test && npm run build
 | [docs/final_project/tasks/](docs/final_project/tasks/) | 기말 과제 설계(문제 정의·RAG·State·일정) |
 | [docs/final_project/implementation/](docs/final_project/implementation/) | 구현 기록(M1~M52, 팀원별 개선점) |
 | [docs/final_project/local_test/](docs/final_project/local_test/) | 팀 로컬 재현: 실행 환경·실행 안내·LT-01~08 결과 |
+| [data/test_cases/LT-09/README.md](data/test_cases/LT-09/README.md) | 합성 검증 사례 LT-09(조건 없는 Go) 설계·실측·재실행 |
 | [docs/final_project/회의_개선점/](docs/final_project/회의_개선점/) | 회의 피드백과 개선 작업 |
